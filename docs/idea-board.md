@@ -17,12 +17,13 @@ This file is the starting plan. Update it as decisions are made; keep "Decided" 
 | Hosting | Static web app on GitHub Pages, deployed by GitHub Actions. A Pages site from a private repo needs a paid plan, so the repo goes public before the first deploy. |
 | Rules numbers | **Public app, encrypted numbers, added at deploy time** (see "Licence"). No email to Darrington Press. |
 | Name | "Scene Ledger" for now. "Daggerheart" may not be in the title (DPCGL §2.5); "Compatible with Daggerheart" in the description is fine. |
+| Countdowns | **In v1**, with every SRD countdown type to pick from (block 6). |
+| Damage control | **Cycle light → typical → harsh, default typical.** A scene-level "consequence level" sets the default for the whole scene (low- or high-consequence fight); each suggestion can still be cycled on its own. |
+| House rules | The owner has none. Ship **suggested consequences** in our own words instead. A house-rules editor moves to the parking lot. |
+| Going public | As soon as there is a **first visual design** worth showing (roadmap step 4), before the first Pages deploy. |
 
 ## Open (ask the owner)
-1. **v1 scope:** building blocks 1–5 below, or move countdowns (6) into v1 too?
-2. **Damage control:** a light / typical / harsh pick within the tier's range (current plan), or one suggested number?
-3. **House rules:** does the owner already have habits for consequences to seed as the first house rules?
-4. **When to go public** (needed before the first Pages deploy).
+- None right now. Raise new questions here as they come up.
 
 ---
 
@@ -73,6 +74,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 ### Must-have (v1)
 1. **Scene card**
    - Scene name.
+   - **Consequence level** (low / typical / high), default typical. It sets the starting point of the damage cycle in the guide.
    - Scene type (Incidental → Climactic), with the SRD Fear budget for that type (locked numbers) and the Fear spent so far.
    - Context: combat, or an environment type.
    - Party tier, remembered between scenes.
@@ -84,10 +86,11 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - **Opens on the outcome** just logged, filtered by outcome, context and tier.
    - **Framing:** soft move (with Hope) or hard move (with Fear).
    - **Options:**
-     - Damage, with a light / typical / harsh pick within the tier's dice range. Shows the dice and the expected HP marked against the party's thresholds, if entered.
+     - Damage: tap to **cycle light → typical → harsh** within the tier's dice range (low end, middle, high end). It starts at the scene's consequence level. Shows the dice and the expected HP marked against the party's thresholds, if entered.
      - Stress, Hope loss, conditions, a countdown tick.
      - Story costs: separated, lost opportunity, new threat, raised stakes.
      - What a Fear spend looks like at this tier.
+   - **Suggested consequences:** a curated list per outcome × context (combat, Exploration, Social, Traversal, Event) × severity, written by us. For example, Traversal + Failure with Fear: "the path collapses behind them: separated, and mark a Stress". This stands in for house rules.
    - **Logging:** tap an option and it goes into the scene log.
    - **Wording:** all of it is ours. Don't copy the rulebook's sentences.
 4. **Tier reference**
@@ -98,14 +101,23 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - Range 0–cap, carried across sessions.
    - Quick + / − buttons.
 
+6. **Countdowns (v1, owner's request)**
+   - **Pick a type** when creating one:
+     - standard: ticks on every action roll;
+     - dynamic progress or consequence: ticks by outcome, from the locked chart;
+     - loop, increasing, decreasing;
+     - linked progress + consequence pair;
+     - long-term: ticks on rests;
+     - randomized starting value.
+   - **Automatic ticking:** logged rolls advance the scene's countdowns on their own, and you can tick or undo by hand.
+   - **Display:** show as counting down (the SRD way) or as counting up toward the goal ("3 / 6"); a per-countdown toggle.
+   - **Rules text:** the definitions go in our own words. The SRD names the types (p.91).
+
 ### Should-have (v1.x)
-6. **Countdowns**
-   - Standard and dynamic (progress/consequence), with advancement applied automatically from logged rolls.
-   - Later: loop and linked countdowns.
 7. **Scene recap:** the log becomes a short Markdown summary to paste into session notes.
-8. **House rules layer:** the owner's own options, stored apart from the base data, with export/import as JSON.
 
 ### Parking lot
+- House-rules layer: the GM's own options, stored apart from the base data, with export/import as JSON.
 - Party panel: per-PC thresholds, HP and Stress, for an exact damage readout.
 - Typed rolls: enter the actual dice and the app picks the outcome.
 - Battle Points calculator (exists elsewhere; low priority).
@@ -129,16 +141,21 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 | CI/CD | `ci.yml`: test + build on push/PR. `deploy.yml`: on push to main, build, encrypt the data from the secrets if present, deploy to Pages. |
 
 ## Roadmap (next sessions)
-1. **Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start. Settle the open questions above with the owner first.
-2. **Domain core (pure TS, fully tested):** outcomes, tiers, the dice-range → expected-HP helper, Fear counter, scene log model.
-3. **Guidance data in our own words** (`data/guidance/`), plus the consequence guide logic.
-4. **UI:** scene card, roll log, consequence guide, tier reference, Fear counter; persistence.
-5. **Locked numbers:**
+1. **Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.
+2. **Domain core (pure TS, fully tested):**
+   - outcomes and tiers;
+   - the dice-range → light/typical/harsh and expected-HP helper;
+   - the Fear counter and the scene log model;
+   - countdowns: every type, with automatic ticking from rolls.
+3. **Guidance data in our own words** (`data/guidance/`): suggested consequences per outcome × context × severity, plus the consequence guide logic.
+4. **First visual design:** a static mockup of the main screen (laptop/tablet landscape), checked with the owner. **Then the owner makes the repo public.**
+5. **UI:** scene card, roll log, consequence guide, countdowns, tier reference, Fear counter; persistence.
+6. **Locked numbers:**
    - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
    - The encrypt script and the unlock screen.
    - The owner sets both secrets (`gh secret set SCENE_LEDGER_DATA < file`, `gh secret set SCENE_LEDGER_PASSPHRASE`), then the local JSON is deleted.
-6. **Go public, `deploy.yml`, first Pages deploy** (owner's go-ahead).
-7. v1.x: countdowns, recap, house rules.
+7. **`deploy.yml`, first Pages deploy** (owner's go-ahead).
+8. v1.x: scene recap. Later: parking lot.
 
 ## Sources
 - DPCGL 2.0: https://darringtonpress.com/license/ · PDF https://darringtonpress.com/wp-content/uploads/2026/08/DPCGL_2.0_AUG_26_2026.pdf
