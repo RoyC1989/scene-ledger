@@ -110,7 +110,6 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
      - long-term: ticks on rests;
      - randomized starting value.
    - **Automatic ticking:** logged rolls advance the scene's countdowns on their own, and you can tick or undo by hand.
-   - **Display:** show as counting down (the SRD way) or as counting up toward the goal ("3 / 6"); a per-countdown toggle.
    - **Rules text:** the definitions go in our own words. The SRD names the types (p.91).
 
 ### Should-have (v1.x)
