@@ -1,0 +1,8 @@
+# Daggerheart source PDFs and extracted text: local reference only, never commit
+srd/
+# Unencrypted benchmark numbers: local only, they go into a GitHub secret
+data/*.local.json
+*.local.json
+node_modules/
+dist/
+.env*

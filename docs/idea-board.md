@@ -1,0 +1,146 @@
+# Scene Ledger: idea board and plan
+
+Working title: **Scene Ledger** (rename freely). A GM companion for the Daggerheart TTRPG.
+This file is the starting plan. Update it as decisions are made; keep "Decided" and "Open" accurate.
+
+**Pitch:** a table-side companion that answers *"how hard should this hit?"* in seconds and keeps a light log of the current scene. Guidelines, not a scenario generator. The GM decides the story; the app gives the right size for it.
+
+---
+
+## Decided (2026-12-02, by the owner)
+
+| Topic | Decision |
+|---|---|
+| Devices | Laptop and tablet first; usable on a phone, but we don't design around it. |
+| Scenes | One scene at a time. |
+| Open source | Yes, from the start: MIT for our code. The repo is private for now and goes public once there is something to show. |
+| Hosting | Static web app on GitHub Pages, deployed by GitHub Actions. A Pages site from a private repo needs a paid plan, so the repo goes public before the first deploy. |
+| Rules numbers | **Public app, encrypted numbers, added at deploy time** (see "Licence"). No email to Darrington Press. |
+| Name | "Scene Ledger" for now. "Daggerheart" may not be in the title (DPCGL §2.5); "Compatible with Daggerheart" in the description is fine. |
+
+## Open (ask the owner)
+1. **v1 scope:** building blocks 1–5 below, or move countdowns (6) into v1 too?
+2. **Damage control:** a light / typical / harsh pick within the tier's range (current plan), or one suggested number?
+3. **House rules:** does the owner already have habits for consequences to seed as the first house rules?
+4. **When to go public** (needed before the first Pages deploy).
+
+---
+
+## Research summary (verified 2026-12-02)
+
+Sources are kept locally in `srd/` (git-ignored, never commit them): SRD 2.0 PDF (25 Aug 2026), DPCGL 2.0 PDF, and text extracted from both (`*.txt`). Page numbers below are PDF pages.
+
+**What the SRD 2.0 offers for this app:**
+| Need | Where |
+|---|---|
+| Adversary stat benchmarks per tier (attack modifier, damage dice range, Difficulty, damage thresholds) | p.95 |
+| Environment benchmarks per tier (damage dice range, Difficulty) | p.159 |
+| Environment types (Exploration, Social, Traversal, Event) and stat block fields | p.158–159 |
+| Adversary types (Bruiser, Horde, Leader, Minion, Ranged, Skulk, Social, Solo, Standard, Support) | p.93–94 |
+| Tier ↔ level mapping | tier sections in Leveling Up |
+| Damage → HP marked via Major/Severe thresholds | p.50 |
+| GM guidance per roll outcome, soft vs hard moves, example GM moves | p.86–87 |
+| Fear rules (cap, carry-over, what to spend it on) and a **Fear-per-scene-type table** | p.87–88 |
+| Countdowns: standard, dynamic (progress/consequence advancement per outcome), advanced variants | p.91 |
+| Conditions: Hidden, Restrained, Vulnerable | p.52 |
+| Encounter building (Battle Points) | p.94 |
+
+**The gap we fill:** the SRD gives the ingredients, but not a quick answer to "they failed with Fear on this Traversal at tier 2: what does it cost?". Existing tools (Heartforge on iPad, which is closed source and paid; Foundry and Roll20 add-ons; Obsidian encounter calculators) cover Fear trackers, countdowns and encounter budgets. None has a per-scene roll log or tier-sized consequence guidance.
+
+## Licence
+
+DPCGL 2.0 (read in full, `srd/DPCGL_2.0_AUG_26_2026.txt`):
+- **Covered:** the rules, mechanics, stat blocks and SRD 2.0 are "Public Game Content" (§1.3, §1.6). The exact rulebook text, logos and art are prohibited (§1.5).
+- **Permitted Formats (§1.9):** print/digital print, streaming, podcasts, whitelisted VTTs. **A standalone web app is not listed.**
+- **Private use:** private, non-commercial play with your own group is not "Sharing" (§1.8).
+- **Our code licence:** no extra terms may be put on the game content (§2.2), so MIT covers our code only.
+- **Attribution text:** §4.3. Show it wherever SRD numbers are shown.
+
+**Our approach (owner's decision): public app, private numbers.**
+1. **No SRD text or numbers in git.** The repo holds our code, our own wording, and a *schema* for the numbers (`data/benchmarks.schema.md`), never the values.
+2. **The numbers come from two repo secrets.** They are a JSON file (`SCENE_LEDGER_DATA`) and a passphrase (`SCENE_LEDGER_PASSPHRASE`), stored as **GitHub Actions secrets**. The owner sets the passphrase themselves with `gh secret set`; it must never pass through Claude, chat, files or logs.
+3. **They are encrypted at deploy time.** The deploy workflow encrypts the JSON and publishes only the encrypted file on the site, never in git. Method: WebCrypto, PBKDF2-SHA256 with a high iteration count (≥ 600k) and a random salt, then AES-256-GCM with a random IV.
+4. **The app unlocks them on each device.** It asks for the passphrase once per device, decrypts in the browser and keeps the result locally. Without it, the app works with our own guidance only and shows "numbers locked" where benchmark figures would be.
+5. **Rotation, or a leak:** change the passphrase secret and redeploy. The old encrypted file disappears from the site, and the old passphrase opens nothing (there's no git history to clean). To remove everything: delete the data secret and redeploy.
+6. **If the secrets are missing, the build still works** (no locked data), so forks and PRs build fine.
+
+This is a good-faith reading for a hobby project, not legal advice: encrypted data only the owner's group can open is close to the "private play" the licence allows.
+
+---
+
+## Building blocks
+
+### Must-have (v1)
+1. **Scene card**
+   - Scene name.
+   - Scene type (Incidental → Climactic), with the SRD Fear budget for that type (locked numbers) and the Fear spent so far.
+   - Context: combat, or an environment type.
+   - Party tier, remembered between scenes.
+2. **Roll log**
+   - One tap per outcome: Crit, Success+Hope, Success+Fear, Failure+Hope, Failure+Fear, plus an optional note.
+   - Per-scene counts.
+   - A "with Fear" roll adds a Fear; undo is possible.
+3. **Consequence guide (the core)**
+   - **Opens on the outcome** just logged, filtered by outcome, context and tier.
+   - **Framing:** soft move (with Hope) or hard move (with Fear).
+   - **Options:**
+     - Damage, with a light / typical / harsh pick within the tier's dice range. Shows the dice and the expected HP marked against the party's thresholds, if entered.
+     - Stress, Hope loss, conditions, a countdown tick.
+     - Story costs: separated, lost opportunity, new threat, raised stakes.
+     - What a Fear spend looks like at this tier.
+   - **Logging:** tap an option and it goes into the scene log.
+   - **Wording:** all of it is ours. Don't copy the rulebook's sentences.
+4. **Tier reference**
+   - Adversary and environment benchmarks per tier (locked numbers).
+   - Adversary types and what each is for (in our own words).
+   - Rules reminders: conditions, and damage → HP.
+5. **Fear counter**
+   - Range 0–cap, carried across sessions.
+   - Quick + / − buttons.
+
+### Should-have (v1.x)
+6. **Countdowns**
+   - Standard and dynamic (progress/consequence), with advancement applied automatically from logged rolls.
+   - Later: loop and linked countdowns.
+7. **Scene recap:** the log becomes a short Markdown summary to paste into session notes.
+8. **House rules layer:** the owner's own options, stored apart from the base data, with export/import as JSON.
+
+### Parking lot
+- Party panel: per-PC thresholds, HP and Stress, for an exact damage readout.
+- Typed rolls: enter the actual dice and the app picks the outcome.
+- Battle Points calculator (exists elsewhere; low priority).
+- Printable GM cards (PDF): "digital print … cards" *is* a permitted format.
+- Read-only player view showing Fear and countdowns.
+- E-ink display at the table (homewizard-eink know-how).
+- GitHub topic `tabletop-rpg` so the project lights up on the owner's homepage once public.
+
+---
+
+## Technical plan
+
+| Choice | Plan |
+|---|---|
+| Stack | TypeScript, Vite, no heavy framework (vanilla or a tiny one); Vitest for tests. Node: current LTS (26). |
+| Pi limits | Builds and tests run on a Raspberry Pi 4 (4 GB): keep dependencies few, avoid heavy toolchains. |
+| App shape | PWA, works offline; all state on the device (localStorage/IndexedDB); export/import JSON. |
+| Layout | Laptop/tablet landscape first (log left, guide right); single column on phone. |
+| Data | `data/guidance/*.json`: our own wording (in git). Locked numbers: a JSON file following `data/benchmarks.schema.md`, from secrets only. House rules: on the device, exportable. |
+| Tests | Given/When/Then, one concept per test (outcome → options; dice range → expected HP; dynamic countdown advancement; encrypt → decrypt round trip; wrong passphrase fails cleanly). |
+| CI/CD | `ci.yml`: test + build on push/PR. `deploy.yml`: on push to main, build, encrypt the data from the secrets if present, deploy to Pages. |
+
+## Roadmap (next sessions)
+1. **Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start. Settle the open questions above with the owner first.
+2. **Domain core (pure TS, fully tested):** outcomes, tiers, the dice-range → expected-HP helper, Fear counter, scene log model.
+3. **Guidance data in our own words** (`data/guidance/`), plus the consequence guide logic.
+4. **UI:** scene card, roll log, consequence guide, tier reference, Fear counter; persistence.
+5. **Locked numbers:**
+   - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
+   - The encrypt script and the unlock screen.
+   - The owner sets both secrets (`gh secret set SCENE_LEDGER_DATA < file`, `gh secret set SCENE_LEDGER_PASSPHRASE`), then the local JSON is deleted.
+6. **Go public, `deploy.yml`, first Pages deploy** (owner's go-ahead).
+7. v1.x: countdowns, recap, house rules.
+
+## Sources
+- DPCGL 2.0: https://darringtonpress.com/license/ · PDF https://darringtonpress.com/wp-content/uploads/2026/08/DPCGL_2.0_AUG_26_2026.pdf
+- Daggerheart SRD 2.0: https://www.daggerheart.com/srd/ · PDF https://www.daggerheart.com/wp-content/uploads/2026/08/DH_SRD_2_2026_08_25.pdf
+- Existing tools: Heartforge (App Store id6749210068), Foundryborne/daggerheart (GitHub), Foundry fear/countdown modules, Roll20 "Hope and Fear Trackers and Countdown Clocks", DaggerForge and daggerheart-tracker (Obsidian).
