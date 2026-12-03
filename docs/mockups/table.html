@@ -36,7 +36,7 @@
 
   /* App shell: slim rail + content */
   .app { display: grid; grid-template-columns: 64px 1fr; min-height: 100vh; }
-  .rail { background: #100e14; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; }
+  .rail { position: sticky; top: 0; height: 100vh; background: #100e14; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; }
   .mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; margin-bottom: 12px;
           background: linear-gradient(135deg, var(--hope), var(--fear)); color: #15131a; }
   .rail a { width: 52px; padding: 8px 0 6px; border-radius: 10px; color: var(--muted); text-decoration: none; display: grid; justify-items: center; gap: 2px; font-size: 10px; }
@@ -155,7 +155,10 @@
   body.locked .lock-badge { display: inline; }
 
   /* Mockup-only controls, not part of the app */
-  .mock-ctl { position: fixed; right: 12px; bottom: 34px; background: #000c; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12px; display: flex; gap: 8px; align-items: center; }
+  .mock-ctl { position: fixed; right: 12px; top: 12px; transform: translateY(-120%); transition: transform .2s; z-index: 5; background: #000c; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12px; display: flex; gap: 8px; align-items: center; }
+
+  .mock-ctl:hover, .mock-ctl:focus-within { transform: none; }
+  .mock-ctl::after { content: "Mockup ▾"; position: absolute; right: 8px; bottom: -22px; padding: 2px 8px; font-size: 11px; color: var(--muted); background: #000c; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; }
 
   /* Phone: one column (usable, not designed around) */
   @media (max-width: 760px) {
