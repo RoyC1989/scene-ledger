@@ -14,6 +14,7 @@ Start every session by reading `docs/idea-board.md`: it holds the decisions, the
 - Keep the domain logic (outcomes, tiers, dice → expected HP, countdowns, Fear) as pure TypeScript with tests, separate from the UI.
 
 ## Git
-- The repo is private until the owner says to make it public. That must happen before the first GitHub Pages deploy.
-- Work on a feature branch and open a PR when a step of the roadmap is done; the owner merges. Ask before anything that publishes (deploy, visibility change).
+- The repo is public (since 2026-12-03). Never commit anything the licence rules above forbid: it would be published at once.
+- `main` is protected by the ruleset "Protect main": no direct pushes, a PR with a passing `test-and-build` check is required, and force-pushes and deletion are blocked.
+- Work on a feature branch and open a PR when a step of the roadmap is done (or a small piece of one). The owner merges, or tells Claude to. Ask before anything else that publishes (settings, secrets, topics).
 - No global git identity on this Pi: commit with `-c user.name=RoyC1989 -c user.email=36842835+RoyC1989@users.noreply.github.com`.
