@@ -225,7 +225,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 - **Later (parking lot):** sync through a file in a cloud folder the GM already uses, or a private GitHub gist.
 
 ## Roadmap (next sessions)
-**Next up: finish step 5** (the owner turns on Pages), then step 6 (UI). Steps 1–4 are merged, the repo is public and `main` is protected, so every change goes through a PR with a green CI check.
+**Next up: step 6** (UI), in small PRs. Step 5 is live at https://royc1989.github.io/scene-ledger/. Steps 1–4 are merged, the repo is public and `main` is protected, so every change goes through a PR with a green CI check.
 
 1. ~~**Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.~~ Done (2026-12-03).
 2. ~~**Domain core (pure TS, fully tested):**~~ Done (2026-12-03), in `src/core/`. Notes:
@@ -248,7 +248,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
      - a pull request is required, with no required approvals, because the owner can't approve their own PRs;
      - the CI check (`test-and-build`) must pass;
      - force-pushes and deleting `main` are blocked.
-5. **Pages deploy with PR previews.** The owner decided (2026-12-03) to deploy *before* building the UI: feedback is easier on something you can click.
+5. ~~**Pages deploy with PR previews.**~~ Done (2026-12-03). The owner decided (2026-12-03) to deploy *before* building the UI: feedback is easier on something you can click.
    - **Main site:** on push to `main`, build and publish to `royc1989.github.io/scene-ledger/` Vite keeps `base: './'` (relative paths), so the same build works at the root and in any preview folder.
    - **Previews:** every PR gets its own copy at `/scene-ledger/preview/<branch>/`, with the link posted as a PR comment. Closing or merging the PR removes it.
    - **How:** Pages serves one site per repo, so both workflows publish into folders of a `gh-pages` branch (Pages source: "Deploy from a branch", `gh-pages` / root). Use one concurrency group so two publishes never race. Keep it to `actions/checkout` and plain `git` commands, no third-party actions unless they really save work.
@@ -256,12 +256,18 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - **Until the app exists**, the build also copies `docs/mockups/` to `/scene-ledger/mockups/`, so the owner can click through the mockup on a tablet.
    - The build must keep working without any secrets (forks, PRs).
    - **Built (2026-12-03):** `deploy.yml`, `preview.yml` and `scripts/publish-pages.sh` (one script both use; the main site never touches `preview/`). `npm run build:pages` = build + copy the mockups. Concurrency group `gh-pages`, shared by both.
-   - **Still to do (owner, a settings change):** Settings → Pages → "Deploy from a branch", `gh-pages` / root. The branch appears after the first workflow run.
+   - **Live (2026-12-03):** Pages serves `gh-pages` / root. Merging PR #7 published the main site and removed its preview, as designed.
    - **Later (step 6, PWA):** a service worker at `/scene-ledger/` would also control the previews under it. Register it only on the main site, or scope it so previews stay out.
    - Once the site is live: add the GitHub topic `tabletop-rpg` and a homepage URL to the repo, so it shows up on the owner's homepage (royc1989.github.io picks projects up by topic).
 6. **UI:** app shell with navigation, Table view (scene card, roll log, consequence guide, countdowns, party tokens, Fear), Reference view; campaign save in IndexedDB plus export/import.
    - Follow the mockup and the "Look" / "Portraits" decisions; port `docs/mockups/portraits.js` into `src/` with tests.
-   - Build it in small PRs, each with a preview link for the owner to try.
+   - Build it in small PRs, each with a preview link for the owner to try:
+     - 6a **app shell** (house style in `src/styles.css`, top bar with tabs, hash router, module list in `src/modules/index.ts`, placeholder views; on a phone the tabs move to a bottom bar);
+     - 6b campaign save (IndexedDB) with export/import;
+     - 6c Table view: scene line, Fear, outcome buttons, roll log, consequence guide;
+     - 6d countdowns;
+     - 6e party tokens and portraits;
+     - 6f Reference view.
 7. **Locked numbers:**
    - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
    - The encrypt script, the unlock screen, and the encrypt step in the main deploy.

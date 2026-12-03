@@ -1,0 +1,94 @@
+/* House style, from docs/mockups/table.html: the royc1989.github.io night sky, frosted glass,
+   one accent colour (teal) for everything clickable, gold and violet only for Hope and Fear. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0e17;
+  --glass: rgb(14 17 28 / .72);
+  --glass-strong: rgb(14 17 28 / .88);
+  --line: rgb(255 255 255 / .10);
+  --text: #e6e9f0;
+  --muted: #8f97ab;
+  --accent: #5fd0bf;
+  --accent-soft: rgb(95 208 191 / .14);
+  --hope: #f4b860;
+  --fear: #b08cf5;
+  --hp: #ef7a6b;
+  --stress: #8fa3c7;
+  --radius: 12px;
+  --gap: 14px;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html {
+  background:
+    radial-gradient(1px 1px at 12% 8%, #fff8 50%, transparent),
+    radial-gradient(1px 1px at 33% 22%, #fff6 50%, transparent),
+    radial-gradient(1.5px 1.5px at 52% 5%, #fffa 50%, transparent),
+    radial-gradient(1px 1px at 71% 35%, #fff5 50%, transparent),
+    radial-gradient(1px 1px at 90% 15%, #fff7 50%, transparent),
+    radial-gradient(1px 1px at 6% 48%, #fff5 50%, transparent),
+    radial-gradient(1.5px 1.5px at 44% 62%, #fff6 50%, transparent),
+    radial-gradient(1px 1px at 82% 70%, #fff5 50%, transparent),
+    radial-gradient(1px 1px at 20% 88%, #fff6 50%, transparent),
+    radial-gradient(1px 1px at 63% 93%, #fff5 50%, transparent),
+    radial-gradient(ellipse at 70% 0%, #f4b86014, transparent 50%), var(--bg);
+  background-attachment: fixed;
+}
+body { margin: 0; color: var(--text); min-height: 100vh; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+/* Backdrop: a gold Hope d12 and a violet Fear d12 behind the glass. */
+.die { position: fixed; z-index: -1; pointer-events: none; }
+.die.hope { width: 62vmax; left: -16vmax; bottom: -24vmax; rotate: -14deg; opacity: .75;
+  --d1: #6e5226; --d2: #4b3818; --d3: #2e2210; --d4: #1a1309; --rim: #f4b86099; }
+.die.fear { width: 30vmax; right: -9vmax; top: 18vh; rotate: 22deg; opacity: .65;
+  --d1: #4f3c78; --d2: #362a55; --d3: #221a38; --d4: #140f22; --rim: #b08cf599; }
+.f1 { fill: var(--d1); } .f2 { fill: var(--d2); } .f3 { fill: var(--d3); } .f4 { fill: var(--d4); }
+.edge { fill: none; stroke: var(--rim); stroke-width: .6; }
+#d12 text { fill: var(--rim); font: 600 16px Georgia, serif; text-anchor: middle; dominant-baseline: central; }
+
+/* THE CLICK RULE: anything clickable is teal or sits in a teal outline, and lifts on hover.
+   Plain text is never clickable. */
+button, .click { font: inherit; color: var(--accent); background: var(--accent-soft); border: 1px solid rgb(95 208 191 / .35);
+  border-radius: 9px; padding: 6px 12px; cursor: pointer; text-decoration: none; display: inline-block;
+  transition: transform .15s, border-color .15s, background .15s; }
+button:hover, .click:hover { transform: translateY(-2px); border-color: var(--accent); background: rgb(95 208 191 / .22); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ghost { background: none; border-color: transparent; padding: 4px 8px; }
+.ghost:hover { background: var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) { button, .click { transition: none; } button:hover, .click:hover { transform: none; } }
+
+.glass { background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: var(--radius); }
+.panel { padding: 14px 16px; }
+
+/* Top bar */
+.bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 18px; padding: 10px 20px;
+  background: var(--glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; }
+.brand .logo { width: 26px; height: 26px; --d1: #2c6f66; --d2: #1f524b; --d3: #163c37; --d4: #0f2925; --rim: #5fd0bf;
+  transition: transform .3s; }
+.brand:hover .logo { transform: rotate(30deg); }
+.brand small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.tabs { display: flex; gap: 2px; margin-left: auto; }
+.tabs a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 8px; transition: color .15s, background .15s; }
+.tabs a:hover { color: var(--accent); background: var(--accent-soft); }
+.tabs a.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+
+.page { max-width: 1320px; margin: 0 auto; padding: 18px 20px 28px; display: grid; gap: var(--gap); }
+
+/* Views that aren't built yet */
+.placeholder { max-width: 62ch; display: grid; gap: 10px; padding: 22px; }
+.placeholder h1 { font-size: 26px; font-weight: 650; }
+.placeholder p { color: var(--muted); }
+
+/* Phone: usable, not designed around. The tabs move to a bar at the bottom. */
+@media (max-width: 820px) {
+  .bar { padding: 10px 14px; }
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; overflow-x: auto; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: var(--glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+  .tabs a { flex: none; }
+  .tabs a.on { box-shadow: inset 0 2px 0 var(--accent); }
+  .page { padding: 14px 14px 80px; }
+}
