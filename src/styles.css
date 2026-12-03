@@ -256,3 +256,24 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
 .pc-form h2, .pc-form .row, .pc-form .warn { flex-basis: 100%; }
 .pc-form input[type="number"] { width: 5em; }
 @media (max-width: 820px) { .party { grid-template-columns: 1fr 1fr; } .token .portrait { width: 40px; height: 40px; } .meter { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Reference */
+.ref-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.ref-head h1 { font-size: 26px; font-weight: 650; }
+.ref-head .click { font-size: 14px; padding: 4px 10px; }
+.ref { max-width: 90ch; scroll-margin-top: 70px; }
+.ref h2 { margin-bottom: 8px; }
+.ref h3 { font-size: 14px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+.ref-list { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.ref-list dt { font-weight: 600; }
+.ref-list dd { margin: 0; }
+@media (max-width: 820px) { .ref-list { grid-template-columns: 1fr; gap: 2px; } .ref-list dd { margin-bottom: 8px; } }
+
+/* Print: plain ink on paper (print mode in v1.x makes this complete) */
+@media print {
+  :root { --text: #000; --muted: #444; --line: #bbb; }
+  html { background: #fff; }
+  .die, .bar, .tabs { display: none !important; }
+  .glass { background: none; backdrop-filter: none; border-color: #bbb; break-inside: avoid; }
+  .page { padding: 0; }
+}

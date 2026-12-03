@@ -1,5 +1,6 @@
 import { campaigns } from './campaigns';
 import { placeholder, type Module } from './module';
+import { referenceView } from './reference';
 import { table } from './table';
 
 /**
@@ -12,7 +13,7 @@ export const modules: readonly Module[] = [
   placeholder('places', 'Places', 'Location cards. Coming later.'),
   placeholder('fights', 'Fights', 'The fight builder, with the adversary types explained plainly. Coming later.'),
   placeholder('threads', 'Threads', 'Story threads. Coming later.'),
-  placeholder('reference', 'Reference', 'Tiers, adversary types and conditions at a glance. Part of this step.'),
+  referenceView,
   placeholder('print', 'Print', 'Choose what to print for a paper campaign. Coming later.'),
   campaigns,
 ];

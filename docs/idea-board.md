@@ -225,7 +225,9 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 - **Later (parking lot):** sync through a file in a cloud folder the GM already uses, or a private GitHub gist.
 
 ## Roadmap (next sessions)
-**Next up: step 6** (UI), in small PRs. Step 5 is live at https://royc1989.github.io/scene-ledger/. Steps 1–4 are merged, the repo is public and `main` is protected, so every change goes through a PR with a green CI check.
+**Next up: step 7** (locked numbers), once the owner has tried step 6 (PRs #9–#13, stacked: merge in order). Step 5 is live at https://royc1989.github.io/scene-ledger/.
+
+**Good to know:** previews live on the same origin as the main site (`royc1989.github.io`), so they share the save in IndexedDB. Trying a preview can change the campaign the main site opens; export first if it matters. Steps 1–4 are merged, the repo is public and `main` is protected, so every change goes through a PR with a green CI check.
 
 1. ~~**Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.~~ Done (2026-12-03).
 2. ~~**Domain core (pure TS, fully tested):**~~ Done (2026-12-03), in `src/core/`. Notes:
@@ -267,7 +269,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
      - 6c **Table view** (`src/modules/table/`): scene line with an "Edit scene / next scene" panel, the Fear pool (− / +, spent this scene), an optional note per roll, the five outcome buttons with counts, undo, the log (newest first), and the consequence guide for the last roll: how hard (starts at the scene's stakes), ready-made suggestions and more kinds of cost to log with one tap, damage (shows "Locked" until step 7) and a Fear idea. The severity pick and the half-typed note are screen-only, not saved;
      - 6d **countdowns** (Table view, left column): every kind, loops, a linked "race" pair, random start with dice (e.g. 1d6), tick / wind back / remove, and a Rest button for long-term ones. A countdown that reaches 0 lights up, and the log names it. Progress and consequence countdowns are ticked by hand until the chart unlocks (step 7);
      - 6e **party tokens and portraits**: PCs live in the campaign (save format version 2; older saves and exports are upgraded). A token strip on the Table view (HP and Stress meters, conditions, the spotlight beam); tapping a token opens its card: HP / Stress / Hope steppers, conditions (Hidden, Restrained, Vulnerable, or typed), spotlight, edit, remove. All maximums and thresholds come from the character sheet: no rules numbers in the code. Portraits ported to `src/ui/portraits.ts` with tests. The guide already receives the party's thresholds, so per-PC HP shows once the numbers unlock. "Rolls since last spotlight" waits for the spotlight tracker (v1.x);
-     - 6f Reference view.
+     - 6f **Reference view**: roll results, kinds of cost, adversary types (explained plainly, with a tip for using each), conditions, countdowns and tiers, all in our own words (`data/guidance/reference.json`, covered by the no-digits test, and checked for no six-word overlap with the SRD text). A first print style (ink on white, no chrome) comes with it.
 7. **Locked numbers:**
    - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
    - The encrypt script, the unlock screen, and the encrypt step in the main deploy.
