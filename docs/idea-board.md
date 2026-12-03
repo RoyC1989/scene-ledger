@@ -27,6 +27,7 @@ Design every feature so it works in both: the screen first, with a clean print v
 | Damage control | **Cycle light → typical → harsh, default typical.** A scene-level "consequence level" sets the default for the whole scene (low- or high-consequence fight); each suggestion can still be cycled on its own. |
 | House rules | The owner has none. Ship **suggested consequences** in our own words instead. A house-rules editor moves to the parking lot. |
 | Going public | As soon as there is a **first visual design** worth showing (roadmap step 4), before the first Pages deploy. |
+| Look (2026-12-03) | Part of the royc1989.github.io family, served at `/scene-ledger/`: the homepage's starry night sky, frosted glass panels, one accent colour of its own (teal) and one drawn backdrop (a gold Hope d12 and a violet Fear d12), like RoverBook's Mars. Gold and violet mean only Hope and Fear. **Click rule:** everything clickable is teal or sits in a teal outline and lifts on hover; plain text is never clickable. Keep the Table view calm: details open on tap, not all at once. |
 
 ## Open (ask the owner)
 - None right now. Raise new questions here as they come up.

@@ -3,379 +3,336 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scene Ledger: Table view mockup</title>
+<title>Scene Ledger: Table view mockup (v2)</title>
 <!--
   Roadmap step 4: a static mockup of the Table view (laptop/tablet landscape).
-  All benchmark figures here are SAMPLE numbers, made up like the test fixtures.
-  They are not SRD values. The guidance text is our own wording from data/guidance/.
+  v2: the house style of royc1989.github.io and RoverBook (starry night sky, glass panels,
+  one accent colour, one drawn backdrop), less on screen, and one rule for what you can click.
+  All benchmark figures here are SAMPLE numbers, made up like the test fixtures; they are
+  not SRD values. The guidance text is our own wording from data/guidance/.
 -->
 <style>
   :root {
-    --bg: #15131a;
-    --panel: #1e1b25;
-    --panel-2: #27232f;
-    --line: #363140;
-    --text: #ece7f2;
-    --muted: #a39cb0;
-    --hope: #e8b64c;
-    --hope-soft: #e8b64c22;
-    --fear: #a77bf3;
-    --fear-soft: #a77bf322;
-    --good: #6cc59a;
-    --bad: #ef7a6b;
-    --radius: 12px;
-    --gap: 12px;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color-scheme: dark;
+    --bg: #0b0e17;                 /* the homepage's night sky */
+    --glass: rgb(14 17 28 / .72);
+    --glass-strong: rgb(14 17 28 / .88);
+    --line: rgb(255 255 255 / .10);
+    --text: #e6e9f0;
+    --muted: #8f97ab;
+    --accent: #5fd0bf;             /* Scene Ledger's own colour: everything you can click */
+    --accent-soft: rgb(95 208 191 / .14);
+    --hope: #f4b860;               /* game colours, only for Hope and Fear */
+    --fear: #b08cf5;
+    --hp: #ef7a6b;
+    --stress: #8fa3c7;
+    --radius: 12px;
+    --gap: 14px;
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.4; }
-  button { font: inherit; color: inherit; cursor: pointer; }
-  h1, h2, h3 { margin: 0; font-weight: 600; }
-  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  html {
+    /* the homepage's CSS starfield, with the same warm light from above */
+    background:
+      radial-gradient(1px 1px at 12% 8%, #fff8 50%, transparent),
+      radial-gradient(1px 1px at 33% 22%, #fff6 50%, transparent),
+      radial-gradient(1.5px 1.5px at 52% 5%, #fffa 50%, transparent),
+      radial-gradient(1px 1px at 71% 35%, #fff5 50%, transparent),
+      radial-gradient(1px 1px at 90% 15%, #fff7 50%, transparent),
+      radial-gradient(1px 1px at 6% 48%, #fff5 50%, transparent),
+      radial-gradient(1.5px 1.5px at 44% 62%, #fff6 50%, transparent),
+      radial-gradient(1px 1px at 82% 70%, #fff5 50%, transparent),
+      radial-gradient(1px 1px at 20% 88%, #fff6 50%, transparent),
+      radial-gradient(1px 1px at 63% 93%, #fff5 50%, transparent),
+      radial-gradient(ellipse at 70% 0%, #f4b86014, transparent 50%), var(--bg);
+    background-attachment: fixed;
+  }
+  body { margin: 0; color: var(--text); min-height: 100vh; }
+  h1, h2, h3, p { margin: 0; }
+  h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 
-  /* App shell: slim rail + content */
-  .app { display: grid; grid-template-columns: 64px 1fr; min-height: 100vh; }
-  .rail { position: sticky; top: 0; height: 100vh; background: #100e14; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; }
-  .mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; margin-bottom: 12px;
-          background: linear-gradient(135deg, var(--hope), var(--fear)); color: #15131a; }
-  .rail a { width: 52px; padding: 8px 0 6px; border-radius: 10px; color: var(--muted); text-decoration: none; display: grid; justify-items: center; gap: 2px; font-size: 10px; }
-  .rail a svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .rail a.on { background: var(--panel-2); color: var(--text); }
-  .rail .spacer { flex: 1; }
+  /* Backdrop: two big twelve-sided dice drifting behind the glass, lit from above. */
+  .die { position: fixed; z-index: -1; pointer-events: none; }
+  .die.hope { width: 62vmax; left: -16vmax; bottom: -24vmax; rotate: -14deg; opacity: .75; }
+  .die.fear { width: 30vmax; right: -9vmax; top: 18vh; rotate: 22deg; opacity: .65; }
+  .die .edge { fill: none; stroke-width: .6; }
+  .die.hope { --d1: #6e5226; --d2: #4b3818; --d3: #2e2210; --d4: #1a1309; --rim: #f4b86099; }
+  .die.fear { --d1: #4f3c78; --d2: #362a55; --d3: #221a38; --d4: #140f22; --rim: #b08cf599; }
+  .f1 { fill: var(--d1); } .f2 { fill: var(--d2); } .f3 { fill: var(--d3); } .f4 { fill: var(--d4); }
+  .edge { fill: none; stroke: var(--rim); stroke-width: .6; }
+  #d12 text { fill: var(--rim); font: 600 16px Georgia, serif; text-anchor: middle; dominant-baseline: central; }
 
-  .main { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: var(--gap); padding: var(--gap); min-width: 0; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  /* THE CLICK RULE: anything you can click is accent-coloured or sits in an accent outline,
+     and lifts on hover (like the homepage cards). Plain text is never clickable. */
+  button, .click { font: inherit; color: var(--accent); background: var(--accent-soft); border: 1px solid rgb(95 208 191 / .35);
+    border-radius: 9px; padding: 6px 12px; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
+  button:hover, .click:hover { transform: translateY(-2px); border-color: var(--accent); background: rgb(95 208 191 / .22); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ghost { background: none; border-color: transparent; padding: 4px 8px; }
+  .ghost:hover { background: var(--accent-soft); }
 
-  /* Scene card */
-  .scene { display: grid; grid-template-columns: 1fr auto auto; gap: 20px; align-items: center; }
-  .scene .eyebrow { color: var(--muted); font-size: 12px; }
-  .scene h1 { font-size: 20px; margin: 2px 0 6px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
-  .chip b { font-weight: 600; }
-  .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
-  .seg button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; color: var(--muted); }
-  .seg button.on { background: var(--text); color: var(--bg); font-weight: 600; }
-  .field-label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; text-align: center; }
+  .glass { background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line); border-radius: var(--radius); }
 
-  /* Fear, always visible */
-  .fear { display: grid; gap: 6px; justify-items: end; }
-  .fear-row { display: flex; align-items: center; gap: 8px; }
-  .fear-label { color: var(--fear); font-weight: 700; letter-spacing: .06em; font-size: 12px; }
-  .pips { display: flex; gap: 4px; }
-  .pip { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--fear); }
-  .pip.on { background: var(--fear); box-shadow: 0 0 8px var(--fear); }
-  .round { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); font-size: 16px; line-height: 1; }
-  .budget { font-size: 12px; color: var(--muted); }
-  .budget b { color: var(--text); }
+  /* Top bar, like the homepage's frosted bar */
+  .bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 18px; padding: 10px 20px;
+    background: var(--glass-strong); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .brand svg { width: 26px; height: 26px; }
+  .brand small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .tabs { display: flex; gap: 2px; margin-left: auto; }
+  .tabs a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 8px; transition: color .15s, background .15s; }
+  .tabs a:hover { color: var(--accent); background: var(--accent-soft); }
+  .tabs a.on { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
 
-  /* Countdowns */
-  .strip { display: flex; gap: var(--gap); align-items: stretch; }
-  .countdown { flex: 1; display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; }
-  .ring { width: 46px; height: 46px; }
-  .ring text { fill: var(--text); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-  .countdown h3 { font-size: 14px; }
-  .countdown .kind { font-size: 11px; color: var(--muted); }
-  .countdown .ticks { display: flex; flex-direction: column; gap: 4px; }
-  .mini { width: 26px; height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); font-size: 12px; padding: 0; }
-  .add { border: 1px dashed var(--line); background: none; border-radius: var(--radius); color: var(--muted); padding: 0 18px; white-space: nowrap; }
-  .link-tag { font-size: 10px; color: var(--hope); border: 1px solid var(--hope); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 18px 20px 28px; display: grid; gap: var(--gap); }
 
-  /* Party tokens */
+  /* Scene line: name, a quiet summary, the Fear count */
+  .scene { display: flex; align-items: end; gap: 20px; }
+  .scene h1 { font-size: 26px; font-weight: 650; }
+  .scene .meta { color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 10px; }
+  .scene .meta button { padding: 2px 10px; font-size: 13px; }
+  .fear { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+  .fear .label { color: var(--fear); font-weight: 700; letter-spacing: .08em; font-size: 13px; }
+  .fear .count { font-size: 28px; font-weight: 700; color: var(--fear); min-width: 1.2em; text-align: center; font-variant-numeric: tabular-nums; }
+  .fear .of { color: var(--muted); font-size: 12px; line-height: 1.2; }
+  .fear button { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 18px; }
+
+  /* Party: compact tokens; details open on tap */
   .party { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
-  .token { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 10px 12px; position: relative; }
-  .token.spot { border-color: var(--hope); box-shadow: 0 0 0 1px var(--hope) inset; }
-  .portrait { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; }
-  .token .name { font-weight: 600; }
-  .token .cls { font-size: 11px; color: var(--muted); }
-  .bars { display: grid; gap: 3px; margin-top: 6px; }
-  .bar { display: grid; grid-template-columns: 38px 1fr; align-items: center; font-size: 10px; color: var(--muted); }
-  .slots { display: flex; gap: 2px; }
-  .slot { width: 12px; height: 8px; border-radius: 2px; background: var(--panel-2); border: 1px solid var(--line); }
-  .slot.hp { background: var(--bad); border-color: var(--bad); }
-  .slot.st { background: #8fa3c7; border-color: #8fa3c7; }
-  .hope-count { color: var(--hope); font-weight: 700; font-size: 12px; }
-  .token .meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); }
-  .cond { font-size: 10px; border-radius: 4px; padding: 0 5px; background: var(--fear-soft); color: var(--fear); border: 1px solid var(--fear); }
-  .spotlight { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--muted); }
-  .spotlight.wait { color: var(--hope); }
+  .token { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; color: var(--text);
+    background: var(--glass); border-color: var(--line); }
+  .token:hover { border-color: var(--accent); background: var(--glass); }
+  .portrait { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 2px var(--line); }
+  .token.spot .portrait { box-shadow: 0 0 0 2px var(--hope), 0 0 16px -2px var(--hope); }
+  .token .who { flex: 1; min-width: 0; display: grid; }
+  .token .name { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+  .token .wait { font-size: 11px; font-weight: 400; color: var(--muted); }
+  .token .wait.long { color: var(--hope); }
+  .meter { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .meter i { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .08); position: relative; overflow: hidden; }
+  .meter i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: var(--c); border-radius: 3px; }
+  .badge { font-size: 11px; color: var(--fear); margin-top: 2px; }
 
-  /* Work area: log left, guide right */
-  .work { display: grid; grid-template-columns: minmax(300px, 2fr) 3fr; gap: var(--gap); min-height: 0; }
-  .outcomes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
-  .oc { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 8px 4px; display: grid; gap: 2px; justify-items: center; font-size: 11px; }
-  .oc .big { font-size: 13px; font-weight: 700; }
-  .oc .n { color: var(--muted); font-size: 11px; }
-  .oc.crit { border-color: var(--good); color: var(--good); }
-  .oc.hope { border-color: var(--hope); background: var(--hope-soft); }
-  .oc.fear { border-color: var(--fear); background: var(--fear-soft); }
-  .oc.last { outline: 2px solid var(--fear); outline-offset: 1px; }
-  .note { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
-  .entries { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
-  .entries li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-  .entries .dot { width: 10px; height: 10px; border-radius: 50%; margin: 5px 0 0 6px; }
-  .entries .who { color: var(--muted); font-size: 11px; }
-  .entries .sub { display: block; font-size: 12px; color: var(--muted); padding-left: 0; }
-  .entries .sub::before { content: "↳ "; }
-  .undo { border: 0; background: none; color: var(--muted); font-size: 12px; }
-  .log-head { display: flex; justify-content: space-between; align-items: baseline; }
+  /* Work area */
+  .work { display: grid; grid-template-columns: 360px 1fr; gap: var(--gap); align-items: start; }
+  .col { display: grid; gap: var(--gap); }
+  .panel { padding: 14px 16px; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 
-  .guide { border-color: var(--fear); background: linear-gradient(180deg, var(--fear-soft), var(--panel) 120px); }
-  .guide-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-  .guide h3 { font-size: 22px; margin-top: 4px; }
-  .framing { color: var(--muted); margin: 4px 0 0; max-width: 60ch; }
-  .move-tag { border: 1px solid var(--fear); color: var(--fear); border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-  .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: 12px; }
-  .box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  .dmg { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; }
-  .dice { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .dmg .seg { margin-top: 6px; grid-column: 1 / -1; justify-self: start; }
-  .vs { font-size: 12px; color: var(--muted); }
-  .vs b { color: var(--text); }
-  .locked-note { display: none; color: var(--muted); font-size: 13px; }
-  .costs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .cost { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
-  .cost.major { border-color: var(--fear); }
-  .suggest { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
-  .suggest li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
-  .suggest .tags { display: flex; gap: 4px; margin-top: 4px; }
-  .suggest .tags span { font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
-  .log-btn { border: 1px solid var(--fear); background: var(--fear-soft); border-radius: 8px; padding: 5px 12px; font-weight: 600; }
-  .fear-idea { margin-top: var(--gap); border-left: 3px solid var(--fear); }
+  .countdown { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; }
+  .countdown + .countdown { border-top: 1px solid var(--line); }
+  .countdown svg { width: 30px; height: 30px; }
+  .countdown svg text { fill: var(--text); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .countdown small { display: block; color: var(--muted); font-size: 12px; }
+  .countdown button { padding: 2px 10px; font-size: 13px; }
+
+  /* The five outcomes: the main buttons on the screen, so they are big and filled */
+  .outcomes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .oc { width: 100%; color: var(--text); padding: 10px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+  .oc span { color: var(--muted); font-size: 12px; }
+  .oc.crit { grid-column: 1 / -1; }
+  .oc.hope { background: rgb(244 184 96 / .14); border-color: rgb(244 184 96 / .5); }
+  .oc.fear { background: rgb(176 140 245 / .14); border-color: rgb(176 140 245 / .5); }
+  .oc.hope:hover { border-color: var(--hope); background: rgb(244 184 96 / .24); }
+  .oc.fear:hover { border-color: var(--fear); background: rgb(176 140 245 / .24); }
+  .oc b { font-weight: 600; }
+  .oc b small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+
+  .entries { list-style: none; padding: 0; margin: 12px 0 0; font-size: 14px; }
+  .entries li { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .entries .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; }
+  .entries small { display: block; color: var(--muted); }
+  .entries time { color: var(--muted); font-size: 12px; }
+
+  /* The guide: one headline, the suggestions, then the dials */
+  .guide { padding: 20px 22px; border-color: rgb(176 140 245 / .35); }
+  .kicker { color: var(--fear); font-size: 13px; font-weight: 600; }
+  .guide h3 { font-size: 26px; font-weight: 650; margin: 2px 0 4px; }
+  .guide .framing { color: var(--muted); max-width: 62ch; }
+  .suggest { display: grid; gap: 10px; margin: 18px 0; }
+  .suggest button { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left;
+    padding: 12px 14px; color: var(--text); font-size: 16px; background: rgb(255 255 255 / .03); border-color: rgb(95 208 191 / .3); }
+  .suggest button small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .suggest .add { color: var(--accent); font-size: 14px; white-space: nowrap; font-weight: 600; }
+  .dials { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: start; padding-top: 16px; border-top: 1px solid var(--line); }
+  .dial { display: grid; gap: 6px; }
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; border: 1px solid rgb(95 208 191 / .35); }
+  .seg button { border: 0; background: none; padding: 4px 12px; border-radius: 7px; }
+  .seg button:hover { transform: none; background: var(--accent-soft); }
+  .seg button.on { background: var(--accent); color: #0b0e17; font-weight: 600; }
+  .dice { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .dice small { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .more { margin-top: 14px; }
+  .more summary { color: var(--accent); cursor: pointer; width: fit-content; }
+  .more summary:hover { text-decoration: underline; }
+  .costs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .costs button { font-size: 13px; padding: 4px 10px; }
+  .fear-idea { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 14px; padding: 10px 14px;
+    border-radius: 10px; background: rgb(176 140 245 / .08); color: var(--muted); }
+  .fear-idea b { color: var(--fear); font-weight: 600; }
 
   footer { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 20px; }
   .sample-flag { color: var(--hope); white-space: nowrap; }
 
   /* Locked state: numbers hidden, our guidance still works */
-  body.locked .num { display: none; }
+  .locked-note { display: none; color: var(--muted); }
+  body.locked .num, body.locked .attribution, body.locked .sample-flag { display: none; }
   body.locked .locked-note { display: block; }
-  body.locked .attribution, body.locked .sample-flag { display: none; }
-  .lock-badge { display: none; }
-  body.locked .lock-badge { display: inline; }
 
-  /* Mockup-only controls, not part of the app */
-  .mock-ctl { position: fixed; right: 12px; top: 12px; transform: translateY(-120%); transition: transform .2s; z-index: 5; background: #000c; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 12px; display: flex; gap: 8px; align-items: center; }
-
-  .mock-ctl:hover, .mock-ctl:focus-within { transform: none; }
-  .mock-ctl::after { content: "Mockup ▾"; position: absolute; right: 8px; bottom: -22px; padding: 2px 8px; font-size: 11px; color: var(--muted); background: #000c; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; }
+  /* Mockup-only switch, not part of the app */
+  .mock-ctl { position: fixed; right: 14px; bottom: 14px; z-index: 5; font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; padding: 6px 10px; }
 
   /* Phone: one column (usable, not designed around) */
-  @media (max-width: 760px) {
-    .app { grid-template-columns: 1fr; }
-    .rail { position: fixed; bottom: 0; left: 0; right: 0; flex-direction: row; justify-content: space-around; padding: 4px; border: 0; border-top: 1px solid var(--line); z-index: 2; }
-    .rail .mark, .rail .spacer { display: none; }
-    .main { padding-bottom: 80px; }
-    .scene, .work, .guide-grid { grid-template-columns: 1fr; }
-    .strip { flex-direction: column; }
+  @media (max-width: 820px) {
+    .tabs { display: none; }
+    .scene, .work { display: grid; grid-template-columns: 1fr; }
+    .fear { margin-left: 0; }
     .party { grid-template-columns: 1fr 1fr; }
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <nav class="rail" aria-label="Views">
-    <div class="mark">SL</div>
-    <a href="#" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 18v3M17 18v3"/></svg>Table</a>
-    <a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.6 0 4.6 1.6 5.3 4.5"/></svg>Cast</a>
-    <a href="#"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Places</a>
-    <a href="#"><svg viewBox="0 0 24 24"><path d="M14.5 3.5 20.5 3.5 20.5 9.5 9 21 3 15z"/><path d="M7 13l4 4"/></svg>Fights</a>
-    <a href="#"><svg viewBox="0 0 24 24"><path d="M5 4c4 2 10 2 14 0M5 12c4 2 10 2 14 0M5 20c4-2 10-2 14 0"/></svg>Threads</a>
-    <a href="#"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Ref</a>
-    <div class="spacer"></div>
-    <a href="#"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Print</a>
+<!-- the die shape, drawn once -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="d12" viewBox="0 0 120 120">
+    <polygon class="f1" points="60.0,29.1 60.0,10.0 89.4,19.5 107.6,44.5 89.4,50.5"/>
+    <polygon class="f1" points="30.6,50.5 12.4,44.5 30.6,19.5 60.0,10.0 60.0,29.1"/>
+    <polygon class="f2" points="60.0,29.1 89.4,50.5 78.2,85.0 41.8,85.0 30.6,50.5"/>
+    <polygon class="f3" points="89.4,50.5 107.6,44.5 107.6,75.5 89.4,100.5 78.2,85.0"/>
+    <polygon class="f3" points="41.8,85.0 30.6,100.5 12.4,75.5 12.4,44.5 30.6,50.5"/>
+    <polygon class="f4" points="78.2,85.0 89.4,100.5 60.0,110.0 30.6,100.5 41.8,85.0"/>
+    <path class="edge" d="M60 10 89.4 19.5 107.6 44.5 107.6 75.5 89.4 100.5 60 110 30.6 100.5 12.4 75.5 12.4 44.5 30.6 19.5Z
+      M60 29.1 89.4 50.5 78.2 85 41.8 85 30.6 50.5Z M60 29.1V10M89.4 50.5 107.6 44.5M78.2 85 89.4 100.5M41.8 85 30.6 100.5M30.6 50.5 12.4 44.5"/>
+    <text x="60" y="58">12</text>
+  </symbol>
+</svg>
+<svg class="die hope" viewBox="0 0 120 120" aria-hidden="true"><use href="#d12"/></svg>
+<svg class="die fear" viewBox="0 0 120 120" aria-hidden="true"><use href="#d12"/></svg>
+
+<header class="bar">
+  <div class="brand">
+    <svg viewBox="0 0 120 120" style="--d1:#2c6f66;--d2:#1f524b;--d3:#163c37;--d4:#0f2925;--rim:#5fd0bf"><use href="#d12"/></svg>
+    <div>Scene Ledger<small>The Salt Roads · session 5</small></div>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#" class="on">Table</a><a href="#">Cast</a><a href="#">Places</a><a href="#">Fights</a>
+    <a href="#">Threads</a><a href="#">Reference</a><a href="#">Print</a>
   </nav>
+</header>
 
-  <div class="main">
-    <!-- Scene card -->
-    <header class="panel scene">
-      <div>
-        <div class="eyebrow">Campaign: The Salt Roads · Session 5 · Scene 3</div>
-        <h1>The rope bridge over Kessel Gorge</h1>
-        <div class="chips">
-          <span class="chip">Context <b>Traversal</b></span>
-          <span class="chip">Scene type <b>Standard</b></span>
-          <span class="chip">Party <b>Tier 2</b></span>
-          <span class="chip">Rolls <b>7</b></span>
-        </div>
-      </div>
-      <div>
-        <span class="field-label">Consequence level</span>
-        <div class="seg" role="group" aria-label="Consequence level">
-          <button>Low</button><button class="on">Typical</button><button>High</button>
-        </div>
-      </div>
-      <div class="fear">
-        <div class="fear-row">
-          <span class="fear-label">FEAR</span>
-          <button class="round" aria-label="Spend a Fear">−</button>
-          <div class="pips" aria-label="Fear 4">
-            <span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span>
-            <span class="pip"></span><span class="pip"></span><span class="pip num"></span>
-          </div>
-          <button class="round" aria-label="Gain a Fear">+</button>
-        </div>
-        <div class="budget">Spent this scene <b>2</b> <span class="num">· budget <b>2–5</b> ✓ within</span><span class="lock-badge">· budget 🔒</span></div>
-      </div>
-    </header>
+<main class="page">
+  <section class="scene">
+    <div>
+      <h1>The rope bridge over Kessel Gorge</h1>
+      <div class="meta">Traversal · standard scene · tier 2 · 7 rolls <button class="ghost">Edit scene</button></div>
+    </div>
+    <div class="fear glass" aria-label="Fear">
+      <span class="label">FEAR</span>
+      <button aria-label="Spend a Fear">−</button>
+      <span class="count">4</span>
+      <button aria-label="Gain a Fear">+</button>
+      <span class="of">2 spent<br>this scene<span class="num"><br>budget 2–5</span></span>
+    </div>
+  </section>
 
-    <!-- Countdowns -->
-    <section class="strip" aria-label="Countdowns">
-      <div class="panel countdown">
-        <svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="#363140" stroke-width="5"/><circle cx="23" cy="23" r="19" fill="none" stroke="#ef7a6b" stroke-width="5" stroke-dasharray="119.4" stroke-dashoffset="59.7" transform="rotate(-90 23 23)" stroke-linecap="round"/><text x="23" y="23">3</text></svg>
-        <div><h3>The ropes give way <span class="link-tag">linked</span></h3><div class="kind">Consequence · ticks by outcome · 3 of 6 left</div></div>
-        <div class="ticks"><button class="mini">−</button><button class="mini">↺</button></div>
-      </div>
-      <div class="panel countdown">
-        <svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="#363140" stroke-width="5"/><circle cx="23" cy="23" r="19" fill="none" stroke="#6cc59a" stroke-width="5" stroke-dasharray="119.4" stroke-dashoffset="29.8" transform="rotate(-90 23 23)" stroke-linecap="round"/><text x="23" y="23">2</text></svg>
-        <div><h3>Reach the far side <span class="link-tag">linked</span></h3><div class="kind">Progress · ticks by outcome · 2 of 8 left</div></div>
-        <div class="ticks"><button class="mini">−</button><button class="mini">↺</button></div>
-      </div>
-      <div class="panel countdown">
-        <svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="#363140" stroke-width="5"/><circle cx="23" cy="23" r="19" fill="none" stroke="#8fa3c7" stroke-width="5" stroke-dasharray="119.4" stroke-dashoffset="80" transform="rotate(-90 23 23)" stroke-linecap="round"/><text x="23" y="23">4</text></svg>
-        <div><h3>Gorge vultures circle</h3><div class="kind">Standard · loop · ticks on every roll</div></div>
-        <div class="ticks"><button class="mini">−</button><button class="mini">↺</button></div>
-      </div>
-      <button class="add">+ Countdown</button>
-    </section>
+  <section class="party" aria-label="Party">
+    <button class="token spot"><span class="portrait" data-name="Mira Vell"></span><span class="who">
+      <span class="name">Mira Vell <span class="wait">in the spotlight</span></span>
+      <span class="meter">HP 2/6 <i style="--v:33%;--c:var(--hp)"></i></span>
+      <span class="meter">Stress 1/6 <i style="--v:17%;--c:var(--stress)"></i></span>
+      <span class="badge">Restrained</span></span></button>
+    <button class="token"><span class="portrait" data-name="Oskar Brann"></span><span class="who">
+      <span class="name">Oskar Brann <span class="wait">1 roll ago</span></span>
+      <span class="meter">HP 1/7 <i style="--v:14%;--c:var(--hp)"></i></span>
+      <span class="meter">Stress 3/6 <i style="--v:50%;--c:var(--stress)"></i></span></span></button>
+    <button class="token"><span class="portrait" data-name="Tamsin Reed"></span><span class="who">
+      <span class="name">Tamsin Reed <span class="wait">3 rolls ago</span></span>
+      <span class="meter">HP 0/5 <i style="--v:0%;--c:var(--hp)"></i></span>
+      <span class="meter">Stress 2/6 <i style="--v:33%;--c:var(--stress)"></i></span>
+      <span class="badge">Hidden</span></span></button>
+    <button class="token"><span class="portrait" data-name="Quill"></span><span class="who">
+      <span class="name">Quill <span class="wait long">waiting · 6 rolls</span></span>
+      <span class="meter">HP 3/5 <i style="--v:60%;--c:var(--hp)"></i></span>
+      <span class="meter">Stress 0/6 <i style="--v:0%;--c:var(--stress)"></i></span></span></button>
+  </section>
 
-    <!-- Party tokens -->
-    <section class="party" aria-label="Party">
-      <div class="panel token spot">
-        <div class="portrait" data-name="Mira Vell"></div>
-        <div>
-          <div class="name">Mira Vell</div><div class="cls">Ranger · Wayfinder</div>
-          <div class="bars">
-            <div class="bar">HP <span class="slots"><i class="slot hp"></i><i class="slot hp"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Stress <span class="slots"><i class="slot st"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Hope <span class="hope-count">◆ 2</span></div>
-          </div>
-          <div class="meta"><span>Evasion 11 · 8 / 15</span><span class="cond">Restrained</span></div>
-        </div>
-        <span class="spotlight">● now</span>
-      </div>
-      <div class="panel token">
-        <div class="portrait" data-name="Oskar Brann"></div>
-        <div>
-          <div class="name">Oskar Brann</div><div class="cls">Guardian · Stalwart</div>
-          <div class="bars">
-            <div class="bar">HP <span class="slots"><i class="slot hp"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Stress <span class="slots"><i class="slot st"></i><i class="slot st"></i><i class="slot st"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Hope <span class="hope-count">◆ 3</span></div>
-          </div>
-          <div class="meta"><span>Evasion 9 · 11 / 20</span><span></span></div>
-        </div>
-        <span class="spotlight">1 roll ago</span>
-      </div>
-      <div class="panel token">
-        <div class="portrait" data-name="Tamsin Reed"></div>
-        <div>
-          <div class="name">Tamsin Reed</div><div class="cls">Bard · Troubadour</div>
-          <div class="bars">
-            <div class="bar">HP <span class="slots"><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Stress <span class="slots"><i class="slot st"></i><i class="slot st"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Hope <span class="hope-count">◆ 4</span></div>
-          </div>
-          <div class="meta"><span>Evasion 12 · 7 / 13</span><span class="cond">Hidden</span></div>
-        </div>
-        <span class="spotlight">3 rolls ago</span>
-      </div>
-      <div class="panel token">
-        <div class="portrait" data-name="Quill"></div>
-        <div>
-          <div class="name">Quill</div><div class="cls">Wizard · School of Knowledge</div>
-          <div class="bars">
-            <div class="bar">HP <span class="slots"><i class="slot hp"></i><i class="slot hp"></i><i class="slot hp"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Stress <span class="slots"><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i></span></div>
-            <div class="bar">Hope <span class="hope-count">◆ 1</span></div>
-          </div>
-          <div class="meta"><span>Evasion 10 · 6 / 12</span><span></span></div>
-        </div>
-        <span class="spotlight wait">waiting · 6 rolls</span>
-      </div>
-    </section>
-
-    <!-- Log + guide -->
-    <div class="work">
-      <section class="panel log" aria-label="Roll log">
-        <div class="log-head"><h2>Roll log</h2><button class="undo">↶ Undo last</button></div>
+  <div class="work">
+    <div class="col">
+      <section class="glass panel" aria-label="Roll">
+        <div class="panel-head"><h2>Log a roll</h2><button class="ghost">↶ Undo</button></div>
         <div class="outcomes">
-          <button class="oc crit"><span class="big">Crit</span><span class="n">1</span></button>
-          <button class="oc hope"><span class="big">Success</span>with Hope<span class="n">2</span></button>
-          <button class="oc fear"><span class="big">Success</span>with Fear<span class="n">1</span></button>
-          <button class="oc hope"><span class="big">Failure</span>with Hope<span class="n">1</span></button>
-          <button class="oc fear last"><span class="big">Failure</span>with Fear<span class="n">2</span></button>
+          <button class="oc crit"><b>Critical</b><span>1</span></button>
+          <button class="oc hope"><b>Success<small>with Hope</small></b><span>2</span></button>
+          <button class="oc fear"><b>Success<small>with Fear</small></b><span>1</span></button>
+          <button class="oc hope"><b>Failure<small>with Hope</small></b><span>1</span></button>
+          <button class="oc fear"><b>Failure<small>with Fear</small></b><span>2</span></button>
         </div>
-        <input class="note" placeholder="Note for the next roll (optional)… e.g. Mira, Agility">
         <ul class="entries">
-          <li><span class="dot" style="background:var(--fear)"></span><span>Failure with Fear <span class="who">· Mira, Agility</span><span class="sub">choosing a consequence…</span></span><span class="who">now</span></li>
-          <li><span class="dot" style="background:var(--good)"></span><span>Critical <span class="who">· Tamsin, Finesse</span><span class="sub">Found a shortcut along the anchor ropes</span></span><span class="who">2m</span></li>
-          <li><span class="dot" style="background:var(--fear)"></span><span>Success with Fear <span class="who">· Oskar, Strength</span><span class="sub">Mark a Stress</span></span><span class="who">4m</span></li>
-          <li><span class="dot" style="background:var(--hope)"></span><span>Success with Hope <span class="who">· Mira, Instinct</span></span><span class="who">6m</span></li>
-          <li><span class="dot" style="background:var(--fear)"></span><span>Failure with Fear <span class="who">· Quill, Knowledge</span><span class="sub">Fear spent: the wind turns · −2 HP</span></span><span class="who">9m</span></li>
+          <li><span class="dot" style="background:var(--fear)"></span><span>Failure with Fear<small>Mira, crossing the gap</small></span><time>now</time></li>
+          <li><span class="dot" style="background:var(--accent)"></span><span>Critical<small>Tamsin found a shortcut along the anchor ropes</small></span><time>2m</time></li>
+          <li><span class="dot" style="background:var(--fear)"></span><span>Success with Fear<small>Oskar marked a Stress</small></span><time>4m</time></li>
         </ul>
       </section>
 
-      <section class="panel guide" aria-label="Consequence guide">
-        <div class="guide-head">
-          <div>
-            <h2>Consequence guide · Traversal · Tier 2</h2>
-            <h3>It fails, and things turn</h3>
-            <p class="framing">Make it hit: something real goes wrong now, with no chance to stop it.</p>
-          </div>
-          <span class="move-tag">Hard move</span>
+      <section class="glass panel" aria-label="Countdowns">
+        <div class="panel-head"><h2>Countdowns</h2><button class="ghost">+ Add</button></div>
+        <div class="countdown">
+          <svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#ffffff1a" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="#ef7a6b" stroke-width="3" stroke-dasharray="75.4" stroke-dashoffset="37.7" transform="rotate(-90 15 15)" stroke-linecap="round"/><text x="15" y="15">3</text></svg>
+          <span>The ropes give way<small>danger · moves with each roll</small></span><button>Tick</button>
         </div>
-
-        <div class="guide-grid">
-          <div class="box">
-            <h2>Damage (environment)</h2>
-            <div class="dmg num">
-              <span class="dice" id="dice">3d4+2</span>
-              <span class="vs">avg <b id="avg">9.5</b> · vs Mira (8 / 15): <b id="hp">usually marks 2 HP</b></span>
-              <div class="seg" role="group" aria-label="Severity">
-                <button data-sev="light">Light</button><button data-sev="typical" class="on">Typical</button><button data-sev="harsh">Harsh</button>
-              </div>
-            </div>
-            <p class="locked-note">🔒 Numbers locked. Unlock on this device to see the tier's damage dice. Severity still steers the suggestions.</p>
-          </div>
-          <div class="box">
-            <h2>Other costs</h2>
-            <div class="costs">
-              <button class="cost">Mark a Stress</button>
-              <button class="cost">Lose a Hope</button>
-              <button class="cost">A condition</button>
-              <button class="cost">Tick a countdown</button>
-              <button class="cost">A new threat</button>
-              <button class="cost">Raise the stakes</button>
-              <button class="cost major">Separated</button>
-              <button class="cost">A lost chance</button>
-            </div>
-          </div>
+        <div class="countdown">
+          <svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#ffffff1a" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="#5fd0bf" stroke-width="3" stroke-dasharray="75.4" stroke-dashoffset="18.8" transform="rotate(-90 15 15)" stroke-linecap="round"/><text x="15" y="15">2</text></svg>
+          <span>Reach the far side<small>progress · moves with each roll</small></span><button>Tick</button>
         </div>
-
-        <div style="margin-top:12px">
-          <h2>Suggested consequences · typical</h2>
-          <ul class="suggest">
-            <li><div>They fall into the river and are swept downstream.<div class="tags"><span>Damage</span><span>Separated</span></div></div><button class="log-btn">Log</button></li>
-            <li><div>Their struggling draws a predator to the noise.<div class="tags"><span>A new threat</span></div></div><button class="log-btn">Log</button></li>
-          </ul>
-        </div>
-
-        <div class="box fear-idea">
-          <h2>Spend a Fear? (tier 2)</h2>
-          <div>The surroundings turn: fire spreads, the tide comes in, the doors seal.</div>
+        <div class="countdown">
+          <svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#ffffff1a" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="#8fa3c7" stroke-width="3" stroke-dasharray="75.4" stroke-dashoffset="50" transform="rotate(-90 15 15)" stroke-linecap="round"/><text x="15" y="15">4</text></svg>
+          <span>Gorge vultures circle<small>repeats · every roll</small></span><button>Tick</button>
         </div>
       </section>
     </div>
 
-    <footer>
-      <span class="attribution">This product includes materials from the Daggerheart System Reference Document 2.0, © Critical Role, LLC. under the terms of the Darrington Press Community Gaming (DPCGL) License.</span>
-      <span class="sample-flag">Mockup: sample numbers, not SRD values</span>
-    </footer>
-  </div>
-</div>
+    <section class="glass guide" aria-label="Consequence guide">
+      <div class="kicker">Failure with Fear · make a hard move</div>
+      <h3>It fails, and things turn</h3>
+      <p class="framing">Make it hit: something real goes wrong now, with no chance to stop it.</p>
 
-<div class="mock-ctl">Mockup view:
+      <div class="suggest">
+        <button><span>They fall into the river and are swept downstream.<small>Damage · separated</small></span><span class="add">+ Log</span></button>
+        <button><span>Their struggling draws a predator to the noise.<small>A new threat</small></span><span class="add">+ Log</span></button>
+      </div>
+
+      <div class="dials">
+        <div class="dial"><h2>How hard</h2>
+          <div class="seg" role="group" aria-label="Severity">
+            <button data-sev="light">Light</button><button data-sev="typical" class="on">Typical</button><button data-sev="harsh">Harsh</button>
+          </div>
+        </div>
+        <div class="dial"><h2>Damage</h2>
+          <div class="dice num"><span id="dice">3d4+2</span><small id="hp">≈ 2 HP for Mira</small></div>
+          <div class="locked-note">🔒 Locked on this device</div>
+        </div>
+      </div>
+
+      <details class="more">
+        <summary>More kinds of cost</summary>
+        <div class="costs">
+          <button>Mark a Stress</button><button>Lose a Hope</button><button>A condition</button><button>Tick a countdown</button>
+          <button>A new threat</button><button>Raise the stakes</button><button>Separated</button><button>A lost chance</button>
+        </div>
+      </details>
+
+      <div class="fear-idea"><span><b>Spend a Fear?</b> The surroundings turn: fire spreads, the tide comes in, the doors seal.</span><button>Spend 1</button></div>
+    </section>
+  </div>
+
+  <footer>
+    <span class="attribution">This product includes materials from the Daggerheart System Reference Document 2.0, © Critical Role, LLC. under the terms of the Darrington Press Community Gaming (DPCGL) License.</span>
+    <span class="sample-flag">Mockup: sample numbers, not SRD values</span>
+  </footer>
+</main>
+
+<div class="mock-ctl glass">Mockup:
   <div class="seg"><button id="m-unlocked" class="on">Unlocked</button><button id="m-locked">Locked</button></div>
 </div>
 
@@ -385,29 +342,27 @@
   document.querySelectorAll('.portrait').forEach((el) => {
     const h = hash(el.dataset.name);
     const hue = h % 360, hue2 = (hue + 40 + (h >> 9) % 80) % 360;
-    const headR = 8 + (h >> 3) % 4, shoulder = 14 + (h >> 5) % 6, hair = (h >> 7) % 3;
+    const headR = 8 + (h >> 3) % 3, shoulder = 15 + (h >> 5) % 5, hair = (h >> 7) % 3;
     const hairPath = [
-      `<path d="M${24 - headR} 19a${headR} ${headR} 0 0 1 ${headR * 2} 0z" fill="hsl(${hue2} 40% 22%)"/>`,
-      `<path d="M${24 - headR - 2} 22q${headR + 2} -${headR * 2 + 4} ${headR * 2 + 4} 0v6h-3v-5h-${headR * 2 - 2}v5h-3z" fill="hsl(${hue2} 40% 22%)"/>`,
-      `<rect x="${24 - headR}" y="${10 - headR / 2}" width="${headR * 2}" height="5" rx="2" fill="hsl(${hue2} 50% 30%)"/>`,
+      `<path d="M${24 - headR} 21a${headR} ${headR} 0 0 1 ${headR * 2} 0z" fill="hsl(${hue2} 40% 24%)"/>`,
+      `<path d="M${24 - headR - 2} 24q${headR + 2} -${headR * 2 + 4} ${headR * 2 + 4} 0v6h-3v-5h-${headR * 2 - 2}v5h-3z" fill="hsl(${hue2} 40% 24%)"/>`,
+      `<rect x="${24 - headR}" y="${12 - headR / 2}" width="${headR * 2}" height="5" rx="2" fill="hsl(${hue2} 50% 32%)"/>`,
     ][hair];
-    el.innerHTML = `<svg viewBox="0 0 48 48" width="48" height="48">
-      <rect width="48" height="48" fill="hsl(${hue} 45% 35%)"/>
-      <circle cx="${8 + h % 30}" cy="${6 + (h >> 4) % 10}" r="${10 + (h >> 6) % 8}" fill="hsl(${hue2} 60% 55% / .35)"/>
-      <path d="M${24 - shoulder} 48q0-${shoulder} ${shoulder} -${shoulder}t${shoulder} ${shoulder}z" fill="hsl(${hue} 30% 15%)"/>
-      <circle cx="24" cy="21" r="${headR}" fill="hsl(${hue} 30% 15%)"/>${hairPath}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 48 48" width="44" height="44">
+      <rect width="48" height="48" fill="hsl(${hue} 40% 36%)"/>
+      <circle cx="${8 + h % 30}" cy="${6 + (h >> 4) % 10}" r="${10 + (h >> 6) % 8}" fill="hsl(${hue2} 60% 60% / .3)"/>
+      <path d="M${24 - shoulder} 50q0-${shoulder} ${shoulder} -${shoulder}t${shoulder} ${shoulder}z" fill="hsl(${hue} 30% 14%)"/>
+      <circle cx="24" cy="23" r="${headR}" fill="hsl(${hue} 30% 14%)"/>${hairPath}</svg>`;
   });
 
   // Severity cycle with SAMPLE dice (made up, not SRD values).
-  const sample = { light: ['2d3+1', 5, 'usually marks 1 HP'], typical: ['3d4+2', 9.5, 'usually marks 2 HP'], harsh: ['4d4+3', 13, 'usually marks 2 HP, sometimes 3'] };
+  const sample = { light: ['2d3+1', '≈ 1 HP for Mira'], typical: ['3d4+2', '≈ 2 HP for Mira'], harsh: ['4d4+3', '≈ 2–3 HP for Mira'] };
   document.querySelectorAll('[data-sev]').forEach((b) => b.addEventListener('click', () => {
     document.querySelectorAll('[data-sev]').forEach((x) => x.classList.toggle('on', x === b));
-    const [d, a, hp] = sample[b.dataset.sev];
-    document.getElementById('dice').textContent = d; document.getElementById('avg').textContent = a; document.getElementById('hp').textContent = hp;
-    document.querySelector('.suggest').previousElementSibling.textContent = 'Suggested consequences · ' + b.dataset.sev;
+    [document.getElementById('dice').textContent, document.getElementById('hp').textContent] = sample[b.dataset.sev];
   }));
 
-  // Mockup toggle: how the screen looks with and without unlocked numbers.
+  // Mockup switch: the screen with and without unlocked numbers.
   const set = (locked) => { document.body.classList.toggle('locked', locked);
     document.getElementById('m-locked').classList.toggle('on', locked); document.getElementById('m-unlocked').classList.toggle('on', !locked); };
   document.getElementById('m-locked').onclick = () => set(true);
