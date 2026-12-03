@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { firstScene } from '../../campaign/campaign';
+import { createCountdown } from '../../core/countdowns';
 import type { LogEntry, TableEvent } from '../../core/scene';
 import { lastRoll, logLines, sceneSummary } from './model';
 
@@ -42,5 +43,16 @@ describe('logLines', () => {
 
   it('given a roll with Hope, when listed, then it is gold', () => {
     expect(logLines([entry({ type: 'roll', outcome: 'failureHope' })])[0]?.tone).toBe('hope');
+  });
+
+  it('given a roll that set off a countdown, when listed, then the line names it', () => {
+    const ropes = createCountdown({ id: 'r', name: 'The ropes give way', kind: 'standard', start: 1 });
+    const log = [entry({ type: 'countdownAdded', countdowns: [ropes] }), { event: { type: 'roll', outcome: 'failureHope' } as TableEvent, triggered: ['r'] }];
+    expect(logLines(log)[0]?.title).toBe('Failure with Hope · The ropes give way reached 0');
+  });
+
+  it('given a tick on a countdown from an earlier scene, when listed, then it is named from the known list', () => {
+    const old = createCountdown({ id: 'o', name: 'The duke returns', kind: 'longTerm', start: 3 });
+    expect(logLines([entry({ type: 'countdownTicked', id: 'o', steps: 1 })], [old])[0]?.detail).toBe('The duke returns');
   });
 });
