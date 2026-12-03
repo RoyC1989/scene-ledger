@@ -1,5 +1,6 @@
 import * as active from '../../campaign/active';
-import { addEvent, currentTable, startNextScene, undo } from '../../campaign/campaign';
+import { addEvent, addPc, currentTable, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
+import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
 import { canSpendFear } from '../../core/fear';
 import { buildGuide, type ConsequenceGuide } from '../../core/guide';
@@ -11,6 +12,7 @@ import { esc } from '../../ui/html';
 import type { Module } from '../module';
 import { countdownsFromForm, type CountdownForm } from './countdowns-model';
 import { countdownsHtml, readCountdownForm } from './countdowns-panel';
+import { partyHtml, readPcForm, type PartyUi } from './party-panel';
 import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, sceneSummary } from './model';
 
 /** Screen-only state, not saved: the severity picked for the current roll and a half-typed note. */
@@ -18,6 +20,7 @@ let severity: Severity | undefined;
 let note = '';
 let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
+const partyUi: PartyUi = {};
 /** The dynamic countdown chart is part of the locked numbers (step 7). */
 const chartUnlocked = false;
 
@@ -104,7 +107,8 @@ function guideHtml(table: TableState, rolls: number): string {
 </section>`;
   }
   const current = severity ?? startingSeverity(table.scene.consequenceLevel);
-  const guide = buildGuide({ outcome, context: table.scene.context, tier: table.scene.tier, severity: current }, guidance);
+  const party = active.campaign().party.map(({ name, thresholds }) => ({ name, thresholds }));
+  const guide = buildGuide({ outcome, context: table.scene.context, tier: table.scene.tier, severity: current, party }, guidance);
   const suggestions = guide.suggestions
     .map((s) => {
       const costs = s.costs.map((c) => guidance.costs[c].label).join(' · ');
@@ -145,6 +149,7 @@ function draw(root: HTMLElement): void {
   const rolls = Object.values(rollCounts(table.log)).reduce((a, b) => a + b, 0);
   const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
   root.innerHTML = `${sceneHtml(table, rolls)}
+${partyHtml(active.campaign(), partyUi)}
 <div class="work">
   <div class="col">${rollHtml(table)}${countdownsHtml(table, countdownDraft, countdownError, chartUnlocked)}</div>
   ${guideHtml(table, rolls)}
@@ -167,6 +172,47 @@ function sceneFrom(form: HTMLFormElement): Scene {
   };
 }
 
+/** Clicks on the party strip and the open PC card. Returns whether it handled the click. */
+function handlePartyClick(root: HTMLElement, button: HTMLButtonElement): boolean {
+  const { pc, mark: track, delta, id, cond, spot, removePc, act } = button.dataset;
+  if (pc) {
+    partyUi.openId = partyUi.openId === pc ? undefined : pc;
+    partyUi.form = undefined;
+    draw(root);
+  } else if (track && id) {
+    active.change((c, now) => updateParty(c, id, (p) => mark(p, track as TrackName, Number(delta)), now));
+  } else if (cond && id) {
+    active.change((c, now) => updateParty(c, id, (p) => toggleCondition(p, cond), now));
+  } else if (spot) {
+    active.change((c, now) => toggleSpotlight(c, spot, now));
+  } else if (removePc) {
+    if (!confirm('Remove this character from the party?')) return true;
+    partyUi.openId = undefined;
+    active.change((c, now) => updateParty(c, removePc, () => undefined, now));
+  } else if (act === 'add-pc' || act === 'edit-pc' || act === 'cancel-pc') {
+    partyUi.form = act === 'add-pc' ? 'add' : act === 'edit-pc' ? 'edit' : undefined;
+    partyUi.error = undefined;
+    draw(root);
+  } else {
+    return false;
+  }
+  return true;
+}
+
+function submitPc(root: HTMLElement, form: HTMLFormElement): void {
+  const input = readPcForm(form);
+  const editing = form.dataset.mode === 'edit' ? active.campaign().party.find((p) => p.id === partyUi.openId) : undefined;
+  const result = editing ? editPc(editing, input) : createPc(crypto.randomUUID(), input);
+  if ('error' in result) {
+    partyUi.error = result.error;
+    return draw(root);
+  }
+  partyUi.form = undefined;
+  partyUi.error = undefined;
+  partyUi.openId = result.id;
+  active.change((c, now) => (editing ? updateParty(c, result.id, () => result, now) : addPc(c, result, now)));
+}
+
 export const table: Module = {
   id: 'table',
   label: 'Table',
@@ -180,8 +226,9 @@ export const table: Module = {
 
     root.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest('button');
-      if (!button || button.closest('form')) return;
+      if (!button || (button.closest('form') && button.type === 'submit')) return;
       const { roll, sev, act, idea } = button.dataset;
+      if (handlePartyClick(root, button)) return;
       if (roll) {
         const text = note.trim();
         note = '';
@@ -215,6 +262,12 @@ export const table: Module = {
     root.addEventListener('submit', (event) => {
       event.preventDefault();
       const form = event.target as HTMLFormElement;
+      if (form.dataset.form === 'pc') return submitPc(root, form);
+      if (form.dataset.form === 'condition') {
+        const condition = String(new FormData(form).get('condition') ?? '');
+        const id = form.dataset.id ?? '';
+        return active.change((c, now) => updateParty(c, id, (pc) => toggleCondition(pc, condition), now));
+      }
       if (form.dataset.form === 'countdown') {
         countdownDraft = readCountdownForm(form);
         const result = countdownsFromForm(countdownDraft as CountdownForm, () => crypto.randomUUID());

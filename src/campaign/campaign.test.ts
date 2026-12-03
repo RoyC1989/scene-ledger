@@ -12,9 +12,13 @@ import {
   startNextScene,
   startNextSession,
   undo,
+  addPc,
+  toggleSpotlight,
+  updateParty,
   type Campaign,
 } from './campaign';
 import { firstScene } from './campaign';
+import { createPc, type Pc } from './party';
 
 const day = 24 * 60 * 60 * 1000;
 const t0 = new Date('2026-12-01T19:00:00Z');
@@ -117,5 +121,30 @@ describe('export and import', () => {
 
   it('given an export with parts missing, when imported, then it says the file is damaged', () => {
     expect(() => importCampaign('{"format":"scene-ledger/campaign","version":1,"campaign":{"id":"x"}}')).toThrow('damaged');
+  });
+});
+
+describe('party', () => {
+  const pc = (id: string) => createPc(id, { name: id, ancestry: 'human', hpMax: 3, stressMax: 3, hopeMax: 3, major: 2, severe: 4 }) as Pc;
+
+  it('given a PC in the spotlight, when they are removed, then nobody has the spotlight', () => {
+    const c = toggleSpotlight(addPc(fresh(), pc('a'), t0), 'a', t0);
+    expect(updateParty(c, 'a', () => undefined, t0).spotlightId).toBeUndefined();
+  });
+
+  it('given a PC in the spotlight, when tapped again, then the spotlight goes off', () => {
+    const c = toggleSpotlight(addPc(fresh(), pc('a'), t0), 'a', t0);
+    expect(toggleSpotlight(c, 'a', t0).spotlightId).toBeUndefined();
+  });
+
+  it('given one PC in the spotlight, when another is picked, then only the new one has it', () => {
+    const c = toggleSpotlight(addPc(addPc(fresh(), pc('a'), t0), pc('b'), t0), 'a', t0);
+    expect(toggleSpotlight(c, 'b', t0).spotlightId).toBe('b');
+  });
+
+  it('given an export from version 1 without a party, when imported, then it gets an empty party', () => {
+    const { party: _, ...old } = fresh();
+    const file = JSON.stringify({ format: 'scene-ledger/campaign', version: 1, campaign: old });
+    expect(importCampaign(file).party).toEqual([]);
   });
 });
