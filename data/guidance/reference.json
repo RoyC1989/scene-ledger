@@ -1,0 +1,24 @@
+{
+  "tiers": [
+    "A tier is a band of character levels. Everything the party meets should match the party's tier: higher tiers mean tougher foes, harder rolls and bigger damage.",
+    "Set the tier per scene. The level band of each tier and its exact numbers unlock with the rules numbers on this device."
+  ],
+  "adversaryTypes": [
+    { "name": "Standard", "gist": "The ordinary member of its group: a guard, a wolf, a cultist.", "atTable": "Your default pick. Use a few when nothing special is called for." },
+    { "name": "Minion", "gist": "Goes down at the first real hit, but there are lots of them.", "atTable": "Add them to make a fight feel crowded. Their danger is in numbers, never alone." },
+    { "name": "Horde", "gist": "A whole crowd played as one creature: a swarm, a mob, a pack.", "atTable": "One stat block, many bodies. As it takes harm it shrinks and hits softer." },
+    { "name": "Bruiser", "gist": "Big, tough and hits very hard.", "atTable": "Put it up front. It soaks up attacks and punishes anyone who stands next to it." },
+    { "name": "Ranged", "gist": "Strikes hard from a distance, but folds when someone gets close.", "atTable": "Keep it at the back so the party has to work, or take a hit, to reach it." },
+    { "name": "Skulk", "gist": "Sneaky: hides, flanks and strikes at the weak spot.", "atTable": "Bring it in from an odd angle. It goes after whoever is alone or exposed." },
+    { "name": "Support", "gist": "Makes its allies better and makes the party's life harder.", "atTable": "Heals, buffs, slows or blinds. The party should want to deal with it first." },
+    { "name": "Leader", "gist": "Gives orders and calls in more foes.", "atTable": "Use it to move other adversaries and to bring in reinforcements. Taking it out shakes the rest." },
+    { "name": "Solo", "gist": "One big threat that can take on the whole party, alone or with help.", "atTable": "A boss. Give it room to act often, and let the fight change as it gets hurt." },
+    { "name": "Social", "gist": "A challenge of words, not weapons: a noble, a broker, a rival.", "atTable": "Use it in talks and intrigue. Its moves change what people think, not their hit points." }
+  ],
+  "conditions": [
+    { "name": "Hidden", "text": "Nobody hostile can see them or knows where they are, so rolls against them are harder. It ends once they're seen, step into view or attack." },
+    { "name": "Restrained", "text": "Stuck in place: they can't move, but they can still act from where they are." },
+    { "name": "Vulnerable", "text": "Exposed or off balance, so every roll against them is easier." }
+  ],
+  "conditionNote": "A character can't have the same condition twice. Some abilities add their own conditions; those work as their text says."
+}

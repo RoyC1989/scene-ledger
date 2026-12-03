@@ -5,7 +5,7 @@ import { COSTS } from '../core/guide';
 import { OUTCOMES } from '../core/outcomes';
 import { CONTEXTS } from '../core/scene';
 import { TIERS } from '../core/locked';
-import { guidance } from './index';
+import { guidance, reference } from './index';
 
 const CONSEQUENCE_OUTCOMES: readonly ConsequenceOutcome[] = ['successFear', 'failureHope', 'failureFear'];
 const OPPORTUNITY_OUTCOMES: readonly OpportunityOutcome[] = ['critical', 'successHope'];
@@ -20,6 +20,9 @@ function allText(): string[] {
   for (const outcome of OUTCOMES) texts.push(guidance.outcomes[outcome].headline, guidance.outcomes[outcome].framing);
   for (const cost of COSTS) texts.push(guidance.costs[cost].label, guidance.costs[cost].explain);
   for (const tier of TIERS) texts.push(...guidance.fearSpendByTier[`${tier}`]);
+  texts.push(...reference.tiers, reference.conditionNote);
+  for (const t of reference.adversaryTypes) texts.push(t.name, t.gist, t.atTable);
+  for (const c of reference.conditions) texts.push(c.name, c.text);
   return texts;
 }
 
