@@ -10,7 +10,7 @@ import {
 } from './damage';
 import { dummyLocked } from './test-fixtures';
 
-const range = { low: '1d4+1', high: '1d8+3' };
+const range = { low: '1d4+2', high: '1d8+4' };
 const thresholds = { major: 3, severe: 4 };
 const table = dummyLocked.damageToHp; // dummy: 1 / 4 / 9
 
@@ -26,15 +26,15 @@ describe('damage cycle', () => {
 
 describe('damageDiceFor', () => {
   it('given light, when picking dice, then it is the low end of the range', () => {
-    expect(formatDice(damageDiceFor(range, 'light'))).toBe('1d4+1');
+    expect(formatDice(damageDiceFor(range, 'light'))).toBe('1d4+2');
   });
 
   it('given harsh, when picking dice, then it is the high end of the range', () => {
-    expect(formatDice(damageDiceFor(range, 'harsh'))).toBe('1d8+3');
+    expect(formatDice(damageDiceFor(range, 'harsh'))).toBe('1d8+4');
   });
 
   it('given typical, when picking dice, then it is in the middle of the range', () => {
-    expect(formatDice(damageDiceFor(range, 'typical'))).toBe('1d6+2');
+    expect(formatDice(damageDiceFor(range, 'typical'))).toBe('1d6+3');
   });
 
   it('given an environment, when picking the range, then the environment dice are used', () => {

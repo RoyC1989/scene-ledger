@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { distributionOf, formatDice, maxOf, meanOf, middleDice, minOf, parseDice, rollDice } from './dice';
 
 describe('parseDice', () => {
-  it('given "2d6+3", when parsed, then count, sides and modifier are read', () => {
-    expect(parseDice('2d6+3')).toEqual({ count: 2, sides: 6, modifier: 3 });
+  it('given "2d6+4", when parsed, then count, sides and modifier are read', () => {
+    expect(parseDice('2d6+4')).toEqual({ count: 2, sides: 6, modifier: 4 });
   });
 
   it('given a negative modifier and spaces, when parsed, then the modifier is negative', () => {
@@ -25,14 +25,14 @@ describe('parseDice', () => {
 
 describe('formatDice', () => {
   it('given dice, when formatted and parsed again, then they are unchanged', () => {
-    for (const text of ['2d6+3', '1d8-2', '3d4']) expect(formatDice(parseDice(text))).toBe(text);
+    for (const text of ['2d6+4', '1d8-2', '3d4']) expect(formatDice(parseDice(text))).toBe(text);
   });
 });
 
 describe('dice statistics', () => {
-  it('given 2d6+3, when summarised, then min, mean and max are 5, 10 and 15', () => {
-    const dice = parseDice('2d6+3');
-    expect([minOf(dice), meanOf(dice), maxOf(dice)]).toEqual([5, 10, 15]);
+  it('given 2d6+4, when summarised, then min, mean and max are 6, 11 and 16', () => {
+    const dice = parseDice('2d6+4');
+    expect([minOf(dice), meanOf(dice), maxOf(dice)]).toEqual([6, 11, 16]);
   });
 
   it('given 2d6, when the distribution is built, then 7 is the most likely total at 6 in 36', () => {
@@ -48,7 +48,7 @@ describe('dice statistics', () => {
 
 describe('middleDice', () => {
   it('given the same count, when finding the middle, then the die size lands in between', () => {
-    expect(formatDice(middleDice(parseDice('1d4+1'), parseDice('1d8+3')))).toBe('1d6+2');
+    expect(formatDice(middleDice(parseDice('1d4+2'), parseDice('1d8+4')))).toBe('1d6+3');
   });
 
   it('given different counts, when finding the middle, then the count is averaged too', () => {
@@ -58,10 +58,10 @@ describe('middleDice', () => {
 
 describe('rollDice', () => {
   it('given the lowest random value, when rolled, then the result is the minimum', () => {
-    expect(rollDice(parseDice('2d6+3'), () => 0)).toBe(5);
+    expect(rollDice(parseDice('2d6+4'), () => 0)).toBe(6);
   });
 
   it('given the highest random value, when rolled, then the result is the maximum', () => {
-    expect(rollDice(parseDice('2d6+3'), () => 0.999)).toBe(15);
+    expect(rollDice(parseDice('2d6+4'), () => 0.999)).toBe(16);
   });
 });

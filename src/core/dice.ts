@@ -1,4 +1,4 @@
-/** A dice expression of the form NdS+M, e.g. 2d6+3. */
+/** A dice expression of the form NdS+M, e.g. 2d10+1. */
 export interface Dice {
   readonly count: number;
   readonly sides: number;
