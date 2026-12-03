@@ -9,11 +9,17 @@ import { CONTEXTS, rollCounts, type Context, type Scene, type TableEvent, type T
 import { guidance } from '../../guidance';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
+import { countdownsFromForm, type CountdownForm } from './countdowns-model';
+import { countdownsHtml, readCountdownForm } from './countdowns-panel';
 import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, sceneSummary } from './model';
 
 /** Screen-only state, not saved: the severity picked for the current roll and a half-typed note. */
 let severity: Severity | undefined;
 let note = '';
+let countdownDraft: Partial<CountdownForm> = {};
+let countdownError: string | undefined;
+/** The dynamic countdown chart is part of the locked numbers (step 7). */
+const chartUnlocked = false;
 
 const FRAMING_TEXT = { none: 'no move needed', soft: 'make a soft move', hard: 'make a hard move' } as const;
 const OUTCOME_BUTTON: Readonly<Record<Outcome, { title: string; sub?: string; tone: string }>> = {
@@ -44,7 +50,7 @@ function sceneHtml(table: TableState, rolls: number): string {
     <span class="of">${fearSpent} spent<br>this scene</span>
   </div>
 </section>
-<details class="glass panel edit-scene">
+<details class="glass panel edit-scene" data-keep="edit-scene">
   <summary>Edit scene or start the next one</summary>
   <form data-form="scene" class="scene-form">
     <label class="field">Name <input name="name" value="${esc(scene.name)}" maxlength="120" required></label>
@@ -67,7 +73,7 @@ function rollHtml(table: TableState): string {
     const b = OUTCOME_BUTTON[o];
     return `<button class="oc ${b.tone}" data-roll="${o}"><b>${b.title}${b.sub ? `<small>${b.sub}</small>` : ''}</b><span>${counts[o]}</span></button>`;
   }).join('');
-  const lines = logLines(table.log)
+  const lines = logLines(table.log, active.campaign().sceneStart.countdowns)
     .map((l) => `<li><span class="dot tone-${l.tone}"></span><span>${esc(l.title)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span></li>`)
     .join('');
   return `
@@ -137,13 +143,13 @@ function guideHtml(table: TableState, rolls: number): string {
 function draw(root: HTMLElement): void {
   const table = currentTable(active.campaign());
   const rolls = Object.values(rollCounts(table.log)).reduce((a, b) => a + b, 0);
-  const open = root.querySelector('details.edit-scene')?.hasAttribute('open');
+  const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
   root.innerHTML = `${sceneHtml(table, rolls)}
 <div class="work">
-  <div class="col">${rollHtml(table)}</div>
+  <div class="col">${rollHtml(table)}${countdownsHtml(table, countdownDraft, countdownError, chartUnlocked)}</div>
   ${guideHtml(table, rolls)}
 </div>`;
-  if (open) root.querySelector('details.edit-scene')?.setAttribute('open', '');
+  for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
 }
 
 function log(event: TableEvent): void {
@@ -191,6 +197,14 @@ export const table: Module = {
         active.change(undo);
       } else if (act === 'fear-spend') {
         log({ type: 'fearSpent', amount: 1 });
+      } else if (button.dataset.tick) {
+        log({ type: 'countdownTicked', id: button.dataset.tick, steps: 1 });
+      } else if (button.dataset.back) {
+        log({ type: 'countdownTicked', id: button.dataset.back, steps: -1 });
+      } else if (button.dataset.remove) {
+        log({ type: 'countdownRemoved', id: button.dataset.remove });
+      } else if (act === 'rest') {
+        log({ type: 'rest' });
       } else if (act === 'fear-gain') {
         log({ type: 'fearGained', amount: 1 });
       } else if (act === 'fear-idea' && idea) {
@@ -201,6 +215,19 @@ export const table: Module = {
     root.addEventListener('submit', (event) => {
       event.preventDefault();
       const form = event.target as HTMLFormElement;
+      if (form.dataset.form === 'countdown') {
+        countdownDraft = readCountdownForm(form);
+        const result = countdownsFromForm(countdownDraft as CountdownForm, () => crypto.randomUUID());
+        if ('error' in result) {
+          countdownError = result.error;
+          draw(root);
+          return;
+        }
+        countdownDraft = { kind: countdownDraft.kind, loop: countdownDraft.loop };
+        countdownError = undefined;
+        log({ type: 'countdownAdded', countdowns: result.countdowns });
+        return;
+      }
       const scene = sceneFrom(form);
       severity = undefined;
       if ((event.submitter as HTMLButtonElement | null)?.value === 'next') {

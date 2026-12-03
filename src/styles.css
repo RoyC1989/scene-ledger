@@ -147,7 +147,7 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
 .oc b { font-weight: 600; }
 .oc b small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
 
-.entries { list-style: none; padding: 0; margin: 12px 0 0; font-size: 14px; max-height: 50vh; overflow-y: auto; }
+.entries { list-style: none; padding: 0; margin: 12px 0 0; font-size: 14px; max-height: 280px; overflow-y: auto; }
 .entries li { display: grid; grid-template-columns: 12px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
 .entries small { display: block; color: var(--muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--muted); }
@@ -189,3 +189,23 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
   .fear-pool { margin-left: 0; width: fit-content; }
   .brand span { display: none; }
 }
+
+/* Countdowns */
+.countdown { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; }
+.countdown + .countdown { border-top: 1px solid var(--line); }
+.countdown svg { width: 30px; height: 30px; }
+.countdown svg text { fill: var(--text); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.countdown small { display: block; color: var(--muted); font-size: 12px; }
+.countdown small b { color: var(--hope); font-weight: 600; }
+.countdown button { padding: 2px 10px; font-size: 13px; }
+.countdown.done { opacity: .6; }
+.countdown.went { background: linear-gradient(90deg, rgb(244 184 96 / .12), transparent); border-radius: 8px; }
+.row.tight { gap: 2px; flex-wrap: nowrap; }
+.add-countdown { margin-top: 10px; }
+.add-countdown summary { color: var(--accent); cursor: pointer; width: fit-content; }
+.add-countdown summary:hover { text-decoration: underline; }
+.stack-form { display: grid; gap: 8px; margin-top: 10px; }
+.stack-form .field { justify-content: space-between; }
+.stack-form select, .stack-form input[name="name"], .stack-form input[name="rivalName"] { width: 220px; max-width: 100%; }
+.rival { display: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 0; gap: 8px; }
+.stack-form:has(select[name="kind"] option[value="pair"]:checked) .rival { display: grid; }
