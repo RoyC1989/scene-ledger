@@ -240,7 +240,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - story threads;
    - print mode.
 
-   Print styles can grow along with each block; the block 13 work is making it complete and polished.
+   Print styles can grow along with each block; the print mode step (building block 13) makes them complete and polished.
 9. **Later:** the parking lot.
 
 ## Sources
