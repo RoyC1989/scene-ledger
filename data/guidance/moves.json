@@ -1,0 +1,38 @@
+{
+  "outcomes": {
+    "critical": { "headline": "Better than hoped", "framing": "Let them describe it, then hand them something extra." },
+    "successHope": { "headline": "It works", "framing": "Let them describe it, then show how the world responds." },
+    "successFear": { "headline": "It works, at a price", "framing": "Describe the success together, then add a small cost. It happens now; no warning." },
+    "failureHope": { "headline": "It fails, but they're still in it", "framing": "Show the trouble coming and give them a moment to react." },
+    "failureFear": { "headline": "It fails, and things turn", "framing": "Make it hit: something real goes wrong now, with no chance to stop it." }
+  },
+  "costs": {
+    "damage": { "label": "Damage", "explain": "Roll the dice for the chosen severity; it marks HP against their thresholds.", "fits": "both" },
+    "stress": { "label": "Mark a Stress", "explain": "A quick cost that wears them down without hurting the story.", "fits": "both" },
+    "hope": { "label": "Lose a Hope", "explain": "Their confidence takes a knock.", "fits": "both" },
+    "condition": { "label": "A condition", "explain": "They become Restrained or Vulnerable, or lose being Hidden.", "fits": "both" },
+    "countdown": { "label": "Tick a countdown", "explain": "Time runs on: move a countdown that's already in the scene.", "fits": "both" },
+    "newThreat": { "label": "A new threat", "explain": "Someone or something new joins in, or shows up on the horizon.", "fits": "both" },
+    "raisedStakes": { "label": "Raise the stakes", "explain": "Make what they stand to lose bigger, or the way out harder.", "fits": "both" },
+    "separated": { "label": "Separated", "explain": "Split them from the group; they'll have to find their way back.", "fits": "major" },
+    "lostOpportunity": { "label": "A lost chance", "explain": "A door closes: something they wanted is now out of reach.", "fits": "both" }
+  },
+  "fearSpendByTier": {
+    "1": [
+      "Keep it small: one extra enemy action, or a minor foe joins in.",
+      "Stir the scene: loose rocks, a sudden gust, a shout for help."
+    ],
+    "2": [
+      "An enemy acts twice in a row, or a lieutenant steps in.",
+      "The surroundings turn: fire spreads, the tide comes in, the doors seal."
+    ],
+    "3": [
+      "Chain your moves: an enemy strikes and the scene shifts at once.",
+      "A strong adversary uses its signature trick."
+    ],
+    "4": [
+      "Spend big and fast: several moves before the party can react.",
+      "Reshape the battlefield, or bring in a foe of legend."
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "combat": {
+    "critical": [
+      "Their strike opens a gap: an ally gets a clear shot or a free move.",
+      "The enemy's nerve breaks, or they drop something that matters."
+    ],
+    "successHope": [
+      "The enemy line shifts; show who is now exposed.",
+      "A foe reconsiders: they hesitate, call for help or look for a way out."
+    ]
+  },
+  "exploration": {
+    "critical": [
+      "They find more than they looked for: a hidden route, a stash or a secret.",
+      "They spot the danger before it spots them, and the party can act first."
+    ],
+    "successHope": [
+      "Show what the place gives away next: a sound, a draught, a new path.",
+      "Something here reacts to what they found; describe what changes."
+    ]
+  },
+  "social": {
+    "critical": [
+      "They win a real ally: help now, and a favour later.",
+      "The person lets slip something they'd never share on purpose."
+    ],
+    "successHope": [
+      "Show how the person's mood shifts. What do they offer?",
+      "Others in the room notice and react."
+    ]
+  },
+  "traversal": {
+    "critical": [
+      "They find a shortcut, and the journey takes less time.",
+      "From up high they spot what's ahead: a camp, a threat or a landmark."
+    ],
+    "successHope": [
+      "Show the next stretch of the way and what's on it.",
+      "The land changes; describe the new ground and how it feels."
+    ]
+  },
+  "event": {
+    "critical": [
+      "They turn the event to their advantage.",
+      "They save someone who will remember it."
+    ],
+    "successHope": [
+      "Show how the event changes now: does it slow, shift or end?",
+      "Bystanders react to what the party did."
+    ]
+  }
+}
