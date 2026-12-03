@@ -239,6 +239,10 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - Two suggestions per context × outcome × severity, plus openings for a critical or a success with Hope, and Fear ideas per tier. A test keeps digits out of the guidance, so no rules numbers slip in.
    - The guide logic is `buildGuide` in `src/core/guide.ts`. Social scenes offer no damage roll, and "separated" is only offered on a failure with Fear.
 4. **First visual design:** a static mockup of the main screen (laptop/tablet landscape), checked with the owner. **Then the owner makes the repo public.**
+   - Right after that, add a ruleset on `main` (only possible once the repo is public, or with a paid plan):
+     - require a pull request, with no required approvals, because the owner can't approve their own PRs;
+     - require the CI check (`test-and-build`) to pass;
+     - block force-pushes and deleting `main`.
 5. **UI:** app shell with navigation, Table view (scene card, roll log, consequence guide, countdowns, party tokens, Fear), Reference view; campaign save in IndexedDB plus export/import.
 6. **Locked numbers:**
    - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
