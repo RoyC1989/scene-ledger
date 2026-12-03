@@ -2,7 +2,7 @@
 
 A table-side companion for Game Masters of the Daggerheart TTRPG (compatible with Daggerheart; not affiliated with Darrington Press). It answers *"how hard should this hit?"* in seconds and keeps a light log of the current scene.
 
-**Status:** early build, no usable screen yet. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
+**Status:** early build, no usable screen yet. Live (once Pages is on): https://royc1989.github.io/scene-ledger/ ; every PR gets a preview under `/scene-ledger/preview/<branch>/`. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
 
 ## Quick start
 Needs Node 26 (current LTS).
