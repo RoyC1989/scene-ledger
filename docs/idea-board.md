@@ -118,6 +118,14 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - **Automatic ticking:** logged rolls advance the scene's countdowns on their own, and you can tick or undo by hand.
    - **Rules text:** the definitions go in our own words. The SRD names the types (p.91).
 
+6b. **Party tokens (player cards)**, the owner's idea (2026-12-03). A small card per PC, shown as a strip on the table screen.
+   - **Who they are:** name, class/subclass, and a portrait (the same generated SVG placeholder as NPC cards, or an upload).
+   - **Health:** HP slots marked vs total, Stress marked vs total, Hope, armor slots used; one tap to mark or clear.
+   - **Defence:** Evasion and damage thresholds (Major/Severe). The consequence guide then shows the exact HP a damage roll would cost **this** PC, not an estimate.
+   - **Conditions:** Hidden / Restrained / Vulnerable badges.
+   - **Spotlight:** Daggerheart has no initiative, so "when do they go" means the spotlight. Each token shows a spotlight tick for this scene and how long it has waited. This makes the spotlight tracker (block 11) part of v1.
+   - **Mirror only:** the GM's copy of what players track themselves; quick to correct, never authoritative.
+
 ### Should-have (v1.x), in roadmap order
 7. **Scene recap:** the log becomes a short Markdown summary to paste into session notes.
 8. **Character cards (NPCs)**, the owner's idea (2026-12-03). Small cards for the people the party meets.
@@ -151,7 +159,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - **Encounter budget:** add adversaries to a fight and see the Battle Points budget for the party size (formula and costs from the locked numbers). It warns when the fight is over or under budget.
    - **Hand-off:** a built fight can be dropped into the current scene.
 10. **Location cards:** the NPC card format for places, with look, mood, dangers, who's there and the environment type (which links to the consequence guide's context).
-11. **Spotlight tracker:** who has had the spotlight this scene, so quiet players get their moment. One tap per PC; shows who has waited longest.
+11. **Spotlight tracker:** moved into v1 as part of the party tokens (block 6b). In v1.x: a per-session overview of spotlight time.
 12. **Story threads:** open hooks, clues and promises, carried over between sessions; link them to NPCs, locations and scenes. Mark them resolved, and the recap mentions it.
 13. **Print mode (paper campaigns):** everything printable as clean, ink-light A4/Letter pages, a GM aid away from the screen too.
     - **NPC and location cards:** several per page, cut-out size, with a **player-safe version** that leaves out secrets and GM-only fields.
@@ -162,9 +170,9 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 
 ### Parking lot
 - House-rules layer: the GM's own options, stored apart from the base data, with export/import as JSON.
-- Party panel: per-PC thresholds, HP and Stress, for an exact damage readout.
 - Typed rolls: enter the actual dice and the app picks the outcome.
 - Read-only player view showing Fear, countdowns and player-safe cards.
+- Campaign sync: a file in a cloud folder, or a private gist.
 - E-ink display at the table (homewizard-eink know-how).
 - GitHub topic `tabletop-rpg` so the project lights up on the owner's homepage once public.
 
@@ -176,11 +184,37 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 |---|---|
 | Stack | TypeScript, Vite, no heavy framework (vanilla or a tiny one); Vitest for tests. Node: current LTS (26). |
 | Pi limits | Builds and tests run on a Raspberry Pi 4 (4 GB): keep dependencies few, avoid heavy toolchains. |
-| App shape | PWA, works offline; all state on the device (localStorage/IndexedDB); export/import JSON. |
+| App shape | **One app, one campaign at a time**, PWA, works offline. See "App structure" below. |
+| Saving | See "Where the save lives" below. |
 | Layout | Laptop/tablet landscape first (log left, guide right); single column on phone. |
 | Data | `data/guidance/*.json`: our own wording (in git). Locked numbers: a JSON file following `data/benchmarks.schema.md`, from secrets only. House rules: on the device, exportable. |
 | Tests | Given/When/Then, one concept per test (outcome → options; dice range → expected HP; dynamic countdown advancement; encrypt → decrypt round trip; wrong passphrase fails cleanly). |
 | CI/CD | `ci.yml`: test + build on push/PR. `deploy.yml`: on push to main, build, encrypt the data from the secrets if present, deploy to Pages. |
+
+## App structure (one app, switchable parts)
+
+- **Campaign:** the top-level save. It holds the party, NPCs, locations, fights, threads, scenes and the Fear count. You can have several campaigns and switch between them, one active at a time.
+- **Navigation:** a slim side bar (a bottom bar on phone) with these views:
+  - **Table (home):** the current scene. Scene card and countdowns at the top, party token strip, roll log on the left, consequence guide on the right, Fear always visible.
+  - **Cast:** NPC cards.
+  - **Places:** location cards.
+  - **Fights:** the fight builder.
+  - **Threads:** story threads.
+  - **Reference:** tiers, types, conditions.
+  - **Print:** choose what to print.
+- **Modules:** each view is its own module folder (`src/modules/<name>/`), with its view, state slice and print styles. Modules register themselves in one list. Adding, removing or reordering a feature means editing that list, and nothing else changes.
+- **Domain core:** `src/core/` holds pure, tested TypeScript (outcomes, tiers, dice, countdowns, Fear, spotlight) and doesn't depend on the UI.
+- **Routing and UI:** hash routing (`#/table`, `#/cast/…`), so it works on GitHub Pages without a server. No UI framework unless it clearly pays off; decide in step 1.
+
+## Where the save lives
+
+- **Storage:** in the browser, on each device (IndexedDB). No server and no account, so it's private by default.
+- **No automatic sync:** the laptop and the tablet each have their own copy. To move or back up a campaign, use **Export campaign** (one JSON file) and **Import** on the other device.
+- **Risk:** browsers can clear site data. Safari especially deletes it for a website that isn't used for 7 days.
+  - Ask for persistent storage (`navigator.storage.persist()`).
+  - Encourage "Add to Home Screen" on the tablet: an installed app keeps its data.
+  - Show a gentle reminder when the last export is getting old.
+- **Later (parking lot):** sync through a file in a cloud folder the GM already uses, or a private GitHub gist.
 
 ## Roadmap (next sessions)
 1. **Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.
@@ -191,7 +225,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - countdowns: every type, with automatic ticking from rolls.
 3. **Guidance data in our own words** (`data/guidance/`): suggested consequences per outcome × context × severity, plus the consequence guide logic.
 4. **First visual design:** a static mockup of the main screen (laptop/tablet landscape), checked with the owner. **Then the owner makes the repo public.**
-5. **UI:** scene card, roll log, consequence guide, countdowns, tier reference, Fear counter; persistence.
+5. **UI:** app shell with navigation, Table view (scene card, roll log, consequence guide, countdowns, party tokens, Fear), Reference view; campaign save in IndexedDB plus export/import.
 6. **Locked numbers:**
    - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
    - The encrypt script and the unlock screen.
