@@ -114,9 +114,30 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 
 ### Should-have (v1.x)
 7. **Scene recap:** the log becomes a short Markdown summary to paste into session notes.
+8. **Character cards (NPCs)**, the owner's idea (2026-12-03). Small cards for the people the party meets.
+   - **Portrait:** an uploaded picture (kept on the device, shrunk to a small size), or a **generated SVG placeholder**: a silhouette whose shape and colours come from the name, so every NPC looks different without any art.
+   - **Fields:**
+     - name, profession (or role);
+     - **look:** 2–3 lines;
+     - **quirks:** 2–3 short traits;
+     - description;
+     - **Difficulty:** a baseline for actions against them, with a tier-based suggestion from the locked numbers;
+     - **abilities:** a few named features (action / reaction / passive, the same shape as adversary features).
+   - **Ideas added by Claude:**
+     - **Motive:** what they want, plus a "how they act" line, so they're easy to play on the spot.
+     - **Attitude to the party:** hostile / wary / neutral / friendly / devoted, changed with a tap.
+     - **Voice:** a speech tag ("speaks in questions", "never uses names").
+     - **Secret:** a GM-only field, hidden on any player view.
+     - **In this scene:** add NPCs to the scene card for one-tap access. The scene recap names who was there.
+     - **Make it a fight:** turn an NPC into a quick stat block. Pick an adversary type, and the tier benchmarks fill in the numbers.
+     - **Export/import:** cards as JSON; a printable player-safe version (no secret) is in the parking lot.
 
 ### Parking lot
 - House-rules layer: the GM's own options, stored apart from the base data, with export/import as JSON.
+- Location cards: the same card format for places (look, mood, dangers, who's there), linked to an environment type.
+- Spotlight tracker: who has had the spotlight this scene, so quiet players get their moment.
+- Story threads: a short list of open hooks, clues and promises that carries over between sessions.
+- Printable NPC cards: a player-safe version without the secret, to hand out at the table.
 - Party panel: per-PC thresholds, HP and Stress, for an exact damage readout.
 - Typed rolls: enter the actual dice and the app picks the outcome.
 - Battle Points calculator (exists elsewhere; low priority).
@@ -154,7 +175,8 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - The encrypt script and the unlock screen.
    - The owner sets both secrets (`gh secret set SCENE_LEDGER_DATA < file`, `gh secret set SCENE_LEDGER_PASSPHRASE`), then the local JSON is deleted.
 7. **`deploy.yml`, first Pages deploy** (owner's go-ahead).
-8. v1.x: scene recap. Later: parking lot.
+8. **v1.x:** scene recap, then character cards (block 8). Do the SVG placeholder portraits first; they're the fun part to get right.
+9. **Later:** the parking lot.
 
 ## Sources
 - DPCGL 2.0: https://darringtonpress.com/license/ · PDF https://darringtonpress.com/wp-content/uploads/2026/08/DPCGL_2.0_AUG_26_2026.pdf
