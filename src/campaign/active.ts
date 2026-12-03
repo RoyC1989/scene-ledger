@@ -1,4 +1,4 @@
-import { importCampaign, newCampaign, type Campaign } from './campaign';
+import { importCampaign, newCampaign, upgrade, type Campaign } from './campaign';
 import { store } from './store';
 
 /**
@@ -33,7 +33,7 @@ async function save(campaign: Campaign): Promise<void> {
 }
 
 async function loadFromDevice(): Promise<Campaign> {
-  const all = await store.allCampaigns();
+  const all = (await store.allCampaigns()).map(upgrade);
   const id = await store.activeId();
   const found = all.find((c) => c.id === id) ?? all[0];
   const opened = found ?? newCampaign(crypto.randomUUID(), 'My campaign', new Date());
@@ -78,7 +78,7 @@ export async function switchTo(id: string): Promise<void> {
   if (!saving) return;
   const found = (await store.allCampaigns()).find((c) => c.id === id);
   if (!found) return;
-  current = found;
+  current = upgrade(found);
   await store.setActiveId(id);
   notify();
 }

@@ -1,10 +1,11 @@
 import type { Scene, TableEvent, TableRules, TableState } from '../core/scene';
 import { nextScene, replay, startTable } from '../core/scene';
+import type { Pc } from './party';
 
 /**
- * A campaign: the top-level save, one per group. For now it holds the current scene
- * (its start state plus the events since), so undo is just dropping the last event.
- * The party, NPCs, places and threads join it in later steps (bump CAMPAIGN_VERSION then).
+ * A campaign: the top-level save, one per group. It holds the current scene (its start
+ * state plus the events since, so undo is just dropping the last event) and the party.
+ * NPCs, places and threads join it in later steps: bump CAMPAIGN_VERSION and extend `upgrade`.
  */
 export interface Campaign {
   readonly id: string;
@@ -12,6 +13,9 @@ export interface Campaign {
   readonly session: number;
   readonly sceneStart: TableState;
   readonly events: readonly TableEvent[];
+  readonly party: readonly Pc[];
+  /** The PC in the spotlight, if any. */
+  readonly spotlightId?: string;
   readonly createdAt: string;
   readonly updatedAt: string;
   /** When this campaign was last exported, for the backup reminder. */
@@ -19,7 +23,7 @@ export interface Campaign {
 }
 
 export const CAMPAIGN_FORMAT = 'scene-ledger/campaign';
-export const CAMPAIGN_VERSION = 1;
+export const CAMPAIGN_VERSION = 2;
 /** After this many days without an export, the app suggests one. */
 export const BACKUP_AFTER_DAYS = 7;
 
@@ -33,7 +37,7 @@ export const firstScene: Scene = {
 
 export function newCampaign(id: string, name: string, now: Date): Campaign {
   const at = now.toISOString();
-  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], createdAt: at, updatedAt: at };
+  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], createdAt: at, updatedAt: at };
 }
 
 function touched(campaign: Campaign, now: Date, changes: Partial<Campaign>): Campaign {
@@ -72,6 +76,29 @@ export function isBackupDue(campaign: Campaign, now: Date): boolean {
   return now.getTime() - since >= BACKUP_AFTER_DAYS * 24 * 60 * 60 * 1000 && campaign.updatedAt > (campaign.lastExportAt ?? '');
 }
 
+/** Party changes: replace the PC with this id (or remove it with `undefined`). */
+export function updateParty(campaign: Campaign, id: string, update: (pc: Pc) => Pc | undefined, now: Date): Campaign {
+  const party = campaign.party.flatMap((pc) => (pc.id === id ? (update(pc) ?? []) : [pc]));
+  const spotlightId = party.some((pc) => pc.id === campaign.spotlightId) ? campaign.spotlightId : undefined;
+  const { spotlightId: _old, ...rest } = campaign;
+  return touched({ ...rest, ...(spotlightId ? { spotlightId } : {}) } as Campaign, now, { party });
+}
+
+export function addPc(campaign: Campaign, pc: Pc, now: Date): Campaign {
+  return touched(campaign, now, { party: [...campaign.party, pc] });
+}
+
+/** Puts a PC in the spotlight, or takes it away if they already have it. */
+export function toggleSpotlight(campaign: Campaign, id: string, now: Date): Campaign {
+  const { spotlightId, ...rest } = campaign;
+  return touched(rest as Campaign, now, spotlightId === id ? {} : { spotlightId: id });
+}
+
+/** Brings a campaign saved by an older version up to date. */
+export function upgrade(saved: Campaign): Campaign {
+  return { ...saved, party: saved.party ?? [] };
+}
+
 export function markExported(campaign: Campaign, now: Date): Campaign {
   return { ...campaign, lastExportAt: now.toISOString() };
 }
@@ -107,5 +134,5 @@ export function importCampaign(text: string): Campaign {
     typeof campaign.sceneStart?.scene?.name === 'string' &&
     Array.isArray(campaign.events);
   if (!looksRight) throw new Error('This export is damaged: parts of the campaign are missing.');
-  return campaign as Campaign;
+  return upgrade(campaign as Campaign);
 }

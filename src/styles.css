@@ -209,3 +209,50 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
 .stack-form select, .stack-form input[name="name"], .stack-form input[name="rivalName"] { width: 220px; max-width: 100%; }
 .rival { display: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 0; gap: 8px; }
 .stack-form:has(select[name="kind"] option[value="pair"]:checked) .rival { display: grid; }
+
+/* Party: compact tokens; details open on tap */
+.party { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--gap); }
+.token { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; color: var(--text);
+  background: var(--glass); border-color: var(--line); position: relative; overflow: hidden; }
+.token:hover { border-color: var(--accent); background: var(--glass); }
+.token.open { border-color: var(--accent); }
+.token > * { position: relative; z-index: 1; }
+.token.add { border-style: dashed; border-color: rgb(95 208 191 / .35); }
+.portrait { width: 52px; height: 52px; display: block; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 2px var(--line); }
+.portrait svg { width: 100%; height: 100%; display: block; }
+.portrait.big { width: 72px; height: 72px; }
+.portrait.plus { display: grid; place-items: center; font-size: 26px; color: var(--accent); background: var(--accent-soft); }
+/* Spotlight: a warm beam falls from the top edge of the card onto the portrait. */
+.token.spot { border-color: rgb(244 184 96 / .45); background: radial-gradient(ellipse 120px 80px at 34px 0, rgb(244 184 96 / .16), transparent 70%), var(--glass); }
+.token.spot::before { content: ""; position: absolute; z-index: 0; top: -2px; left: 4px; width: 76px; height: 92%;
+  background: linear-gradient(180deg, rgb(255 238 205 / .55), rgb(244 184 96 / .18) 55%, transparent);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); filter: blur(3px); pointer-events: none; animation: beam 5s ease-in-out infinite; }
+.token.spot .portrait { box-shadow: 0 0 0 2px var(--hope), 0 0 18px 0 rgb(244 184 96 / .6); animation: glow 5s ease-in-out infinite; }
+@keyframes beam { 50% { opacity: .75; } }
+@keyframes glow { 50% { box-shadow: 0 0 0 2px var(--hope), 0 0 26px 3px rgb(244 184 96 / .75); } }
+@media (prefers-reduced-motion: reduce) { .token.spot::before, .token.spot .portrait { animation: none; } }
+.token .who { flex: 1; min-width: 0; display: grid; }
+.token .name { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+.token .name { display: block; } .token .wait { display: block; font-size: 11px; font-weight: 400; color: var(--hope); }
+.meter { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.meter i { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .08); position: relative; overflow: hidden; }
+.meter i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: var(--c); border-radius: 3px; }
+.badge { font-size: 11px; color: var(--fear); margin-top: 2px; }
+
+.pc-card { display: grid; gap: 14px; }
+.pc-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.pc-head h3 { font-size: 20px; font-weight: 650; }
+.pc-actions { margin-left: auto; }
+.pc-actions .lit { color: var(--hope); border-color: rgb(244 184 96 / .5); background: rgb(244 184 96 / .12); }
+.steppers { display: flex; flex-wrap: wrap; gap: 14px 32px; }
+.stepper { display: grid; gap: 6px; }
+.stepper button { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 18px; }
+.stepper .count { font-size: 24px; min-width: 2.6em; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper .count small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.conditions { display: grid; gap: 6px; }
+.conditions button { font-size: 13px; padding: 4px 10px; }
+.conditions button.on { color: #0b0e17; background: var(--fear); border-color: var(--fear); }
+.pc-form { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.pc-form h2, .pc-form .row, .pc-form .warn { flex-basis: 100%; }
+.pc-form input[type="number"] { width: 5em; }
+@media (max-width: 820px) { .party { grid-template-columns: 1fr 1fr; } .token .portrait { width: 40px; height: 40px; } .meter { grid-template-columns: 1fr; gap: 2px; } }
