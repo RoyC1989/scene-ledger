@@ -225,7 +225,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 - **Later (parking lot):** sync through a file in a cloud folder the GM already uses, or a private GitHub gist.
 
 ## Roadmap (next sessions)
-**Next up: step 7** (locked numbers), once the owner has tried step 6 (PRs #9–#13, stacked: merge in order). Step 5 is live at https://royc1989.github.io/scene-ledger/.
+**Next up: the owner finishes step 7** (merge the PR, set the two secrets, redeploy, unlock on each device, delete the local JSON). Then step 8. Steps 5 and 6 are live at https://royc1989.github.io/scene-ledger/.
 
 **Good to know:** previews live on the same origin as the main site (`royc1989.github.io`), so they share the save in IndexedDB. Trying a preview can change the campaign the main site opens; export first if it matters. Steps 1–4 are merged, the repo is public and `main` is protected, so every change goes through a PR with a green CI check.
 
@@ -271,9 +271,12 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
      - 6e **party tokens and portraits**: PCs live in the campaign (save format version 2; older saves and exports are upgraded). A token strip on the Table view (HP and Stress meters, conditions, the spotlight beam); tapping a token opens its card: HP / Stress / Hope steppers, conditions (Hidden, Restrained, Vulnerable, or typed), spotlight, edit, remove. All maximums and thresholds come from the character sheet: no rules numbers in the code. Portraits ported to `src/ui/portraits.ts` with tests. The guide already receives the party's thresholds, so per-PC HP shows once the numbers unlock. "Rolls since last spotlight" waits for the spotlight tracker (v1.x);
      - 6f **Reference view**: roll results, kinds of cost, adversary types (explained plainly, with a tip for using each), conditions, countdowns and tiers, all in our own words (`data/guidance/reference.json`, covered by the no-digits test, and checked for no six-word overlap with the SRD text). A first print style (ink on white, no chrome) comes with it.
 7. **Locked numbers:**
-   - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
-   - The encrypt script, the unlock screen, and the encrypt step in the main deploy.
-   - The owner sets both secrets (`gh secret set SCENE_LEDGER_DATA < file`, `gh secret set SCENE_LEDGER_PASSPHRASE`), then the local JSON is deleted.
+   - ~~Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).~~ Done: `data/benchmarks.local.json`, checked by the same validator the deploy uses.
+   - ~~The encrypt script, the unlock screen, and the encrypt step in the main deploy.~~ Done (2026-12-03):
+     - `scripts/encrypt-locked.ts` (run by Node directly): validates the JSON against the schema, then writes `dist/locked.json` (PBKDF2-SHA256, 600k rounds → AES-256-GCM, fresh salt and iv each deploy). Without both secrets it skips; errors name fields, never values.
+     - `src/locked/`: the app fetches `locked.json`; the Campaigns view has a "Rules numbers" panel to unlock or lock again. The device keeps a non-extractable key (with the salt it fits), never the passphrase. A new passphrase or salt simply asks again.
+     - Once unlocked: Fear cap and budget per scene type, damage dice with expected HP per PC, the dynamic countdown chart, and a tier table in Reference. The DPCGL attribution shows at the foot of every view while unlocked.
+   - The owner sets both secrets (`gh secret set SCENE_LEDGER_DATA < data/benchmarks.local.json`, `gh secret set SCENE_LEDGER_PASSPHRASE`, at least 12 characters), redeploys (`gh workflow run deploy.yml`), unlocks on each device, then deletes the local JSON.
 8. **v1.x**, in this order:
    - scene recap;
    - character cards (do the SVG placeholder portraits first, they're the fun part to get right);

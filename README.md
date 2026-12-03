@@ -2,7 +2,7 @@
 
 A table-side companion for Game Masters of the Daggerheart TTRPG (compatible with Daggerheart; not affiliated with Darrington Press). It answers *"how hard should this hit?"* in seconds and keeps a light log of the current scene.
 
-**Status:** early build: the Table view (scene, Fear, rolls, consequence guide, countdowns, party), a Reference view and the campaign save work; the rules numbers are still locked. Live (once Pages is on): https://royc1989.github.io/scene-ledger/ ; every PR gets a preview under `/scene-ledger/preview/<branch>/`. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
+**Status:** early build: the Table view (scene, Fear, rolls, consequence guide, countdowns, party), a Reference view and the campaign save work. The rules numbers ship encrypted once the owner sets the secrets; type the passphrase once per device in the Campaigns view. Live: https://royc1989.github.io/scene-ledger/ ; every PR gets a preview under `/scene-ledger/preview/<branch>/`. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
 
 ## Quick start
 Needs Node 26 (current LTS).

@@ -2,12 +2,13 @@ import * as active from '../../campaign/active';
 import { addEvent, addPc, currentTable, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
 import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
-import { canSpendFear } from '../../core/fear';
+import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
 import { buildGuide, type ConsequenceGuide } from '../../core/guide';
 import { SCENE_TYPES, TIERS, type SceneType, type Tier } from '../../core/locked';
 import { OUTCOMES, outcomeInfo, type Outcome } from '../../core/outcomes';
 import { CONTEXTS, rollCounts, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
 import { guidance } from '../../guidance';
+import { lockStatus, lockedData, tableRules } from '../../locked/state';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
 import { countdownsFromForm, type CountdownForm } from './countdowns-model';
@@ -21,8 +22,6 @@ let note = '';
 let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
 const partyUi: PartyUi = {};
-/** The dynamic countdown chart is part of the locked numbers (step 7). */
-const chartUnlocked = false;
 
 const FRAMING_TEXT = { none: 'no move needed', soft: 'make a soft move', hard: 'make a hard move' } as const;
 const OUTCOME_BUTTON: Readonly<Record<Outcome, { title: string; sub?: string; tone: string }>> = {
@@ -48,9 +47,9 @@ function sceneHtml(table: TableState, rolls: number): string {
   <div class="fear-pool glass" aria-label="Fear">
     <span class="label">FEAR</span>
     <button data-act="fear-spend" aria-label="Spend a Fear"${canSpendFear(fear) ? '' : ' disabled'}>−</button>
-    <span class="count" aria-live="polite">${fear.value}</span>
+    <span class="count" aria-live="polite">${fear.value}${fear.max === undefined ? '' : `<small>/${fear.max}</small>`}</span>
     <button data-act="fear-gain" aria-label="Gain a Fear">+</button>
-    <span class="of">${fearSpent} spent<br>this scene</span>
+    <span class="of">${fearSpent} spent<br>this scene${budgetHtml(table)}</span>
   </div>
 </section>
 <details class="glass panel edit-scene" data-keep="edit-scene">
@@ -88,13 +87,27 @@ function rollHtml(table: TableState): string {
 </section>`;
 }
 
+/** The scene's Fear budget, once the numbers are unlocked; gold under it, violet over it. */
+function budgetHtml(table: TableState): string {
+  const budget = fearBudgetFor(table.scene.sceneType, lockedData());
+  if (!budget) return '';
+  const [low, high] = budget;
+  return `<br><span class="budget ${budgetStatus(table.fearSpent, budget)}">budget ${low}–${high}</span>`;
+}
+
+function lockedNote(): string {
+  return lockStatus() === 'locked'
+    ? '<a class="click ghost small" href="#/campaigns">Locked: unlock</a>'
+    : '<div class="muted small">Not in this copy</div>';
+}
+
 function damageHtml(guide: ConsequenceGuide): string {
-  if (guide.damage.status === 'none') return '';
-  const body =
-    guide.damage.status === 'locked'
-      ? '<div class="muted">Locked on this device</div>'
-      : `<div class="dice">${esc(guide.damage.dice)}<small>about ${Math.round(guide.damage.average)} damage</small></div>`;
-  return `<div class="dial"><h2>Damage</h2>${body}</div>`;
+  const damage = guide.damage;
+  if (damage.status === 'none') return '';
+  if (damage.status === 'locked') return `<div class="dial"><h2>Damage</h2>${lockedNote()}</div>`;
+  const perPc = damage.perPc.map((p) => `≈ ${Math.round(p.expectedHp)} HP for ${esc(p.name)}`).join(' · ');
+  const source = damage.source === 'adversary' ? 'an adversary' : 'the surroundings';
+  return `<div class="dial"><h2>Damage</h2><div class="dice">${esc(damage.dice)}<small>about ${Math.round(damage.average)}, from ${source}</small></div>${perPc ? `<div class="muted small">${perPc}</div>` : ''}</div>`;
 }
 
 function guideHtml(table: TableState, rolls: number): string {
@@ -108,7 +121,7 @@ function guideHtml(table: TableState, rolls: number): string {
   }
   const current = severity ?? startingSeverity(table.scene.consequenceLevel);
   const party = active.campaign().party.map(({ name, thresholds }) => ({ name, thresholds }));
-  const guide = buildGuide({ outcome, context: table.scene.context, tier: table.scene.tier, severity: current, party }, guidance);
+  const guide = buildGuide({ outcome, context: table.scene.context, tier: table.scene.tier, severity: current, party }, guidance, lockedData());
   const suggestions = guide.suggestions
     .map((s) => {
       const costs = s.costs.map((c) => guidance.costs[c].label).join(' · ');
@@ -145,13 +158,13 @@ function guideHtml(table: TableState, rolls: number): string {
 }
 
 function draw(root: HTMLElement): void {
-  const table = currentTable(active.campaign());
+  const table = currentTable(active.campaign(), tableRules());
   const rolls = Object.values(rollCounts(table.log)).reduce((a, b) => a + b, 0);
   const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
   root.innerHTML = `${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
 <div class="work">
-  <div class="col">${rollHtml(table)}${countdownsHtml(table, countdownDraft, countdownError, chartUnlocked)}</div>
+  <div class="col">${rollHtml(table)}${countdownsHtml(table, countdownDraft, countdownError, lockStatus() === 'unlocked')}</div>
   ${guideHtml(table, rolls)}
 </div>`;
   for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
@@ -284,7 +297,7 @@ export const table: Module = {
       const scene = sceneFrom(form);
       severity = undefined;
       if ((event.submitter as HTMLButtonElement | null)?.value === 'next') {
-        active.change((c, now) => startNextScene(c, scene, now));
+        active.change((c, now) => startNextScene(c, scene, now, tableRules()));
       } else {
         log({ type: 'sceneUpdated', changes: scene });
       }

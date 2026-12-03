@@ -26,5 +26,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:pages
-      # Step 7 adds the encrypt step here; it must stay optional so the build works without secrets.
+      # Only this workflow sees the secrets; previews never do. Without them the step does nothing.
+      - name: Encrypt the rules numbers
+        env:
+          SCENE_LEDGER_DATA: ${{ secrets.SCENE_LEDGER_DATA }}
+          SCENE_LEDGER_PASSPHRASE: ${{ secrets.SCENE_LEDGER_PASSPHRASE }}
+        run: node scripts/encrypt-locked.ts dist/locked.json
       - run: scripts/publish-pages.sh . dist

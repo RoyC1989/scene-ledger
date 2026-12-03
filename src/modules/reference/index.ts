@@ -1,7 +1,9 @@
 import { COUNTDOWN_KINDS, LOOP_MODES } from '../../core/countdowns';
 import { COSTS } from '../../core/guide';
 import { OUTCOMES, outcomeInfo } from '../../core/outcomes';
+import { TIERS, type TierBenchmarks } from '../../core/locked';
 import { guidance, reference } from '../../guidance';
+import { lockedData } from '../../locked/state';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
 import { KIND_LABELS, LOOP_LABELS } from '../table/countdowns-model';
@@ -14,6 +16,25 @@ function section(id: string, title: string, body: string): string {
 
 function dl(items: readonly (readonly [string, string])[]): string {
   return `<dl class="ref-list">${items.map(([term, text]) => `<dt>${esc(term)}</dt><dd>${text}</dd>`).join('')}</dl>`;
+}
+
+/** The tier benchmarks, only while the numbers are unlocked on this device. */
+function tierTable(): string {
+  const locked = lockedData();
+  if (!locked) return '';
+  const { tiers } = locked;
+  const cell = (f: (t: TierBenchmarks) => string) => TIERS.map((tier) => `<td>${esc(f(tiers[`${tier}`]))}</td>`).join('');
+  const rows: readonly (readonly [string, string])[] = [
+    ['Levels', cell((t) => (t.levels[0] === t.levels[1] ? `${t.levels[0]}` : `${t.levels[0]}–${t.levels[1]}`))],
+    ['Adversary attack', cell((t) => `+${t.adversary.attackModifier}`)],
+    ['Adversary damage', cell((t) => `${t.adversary.damageDice.low} to ${t.adversary.damageDice.high}`)],
+    ['Adversary difficulty', cell((t) => `${t.adversary.difficulty}`)],
+    ['Adversary thresholds', cell((t) => `${t.adversary.thresholds.major} / ${t.adversary.thresholds.severe}`)],
+    ['Environment damage', cell((t) => `${t.environment.damageDice.low} to ${t.environment.damageDice.high}`)],
+    ['Environment difficulty', cell((t) => `${t.environment.difficulty}`)],
+  ];
+  return `<div class="table-wrap"><table class="tier-table"><thead><tr><th></th>${TIERS.map((t) => `<th>Tier ${t}</th>`).join('')}</tr></thead>
+<tbody>${rows.map(([label, cells]) => `<tr><th>${label}</th>${cells}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function html(): string {
@@ -30,7 +51,7 @@ function html(): string {
   const countdowns =
     dl(COUNTDOWN_KINDS.map((k) => { const [name = '', rest = ''] = KIND_LABELS[k].split(': '); return [name, esc(rest)]; })) +
     `<h3>At zero</h3>` + dl(LOOP_MODES.map((m) => [m === 'none' ? 'Ends' : m === 'loop' ? 'Repeats' : m === 'increasing' ? 'Repeats, slower' : 'Repeats, faster', esc(LOOP_LABELS[m])]));
-  const tiers = reference.tiers.map((t) => `<p>${esc(t)}</p>`).join('');
+  const tiers = reference.tiers.map((t) => `<p>${esc(t)}</p>`).join('') + tierTable();
   const toc = [['outcomes', 'Roll results'], ['costs', 'Kinds of cost'], ['types', 'Adversary types'], ['conditions', 'Conditions'], ['countdowns', 'Countdowns'], ['tiers', 'Tiers']]
     .map(([id, label]) => `<a class="click ghost" href="#/reference/${id}">${label}</a>`)
     .join('');

@@ -8,6 +8,7 @@ import {
   type Campaign,
 } from '../../campaign/campaign';
 import { isKept } from '../../campaign/store';
+import { lockAgain, lockStatus, unlock } from '../../locked/state';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
 
@@ -20,6 +21,25 @@ function download(campaign: Campaign): void {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   active.change(markExported);
+}
+
+let unlockError: string | undefined;
+
+function numbersHtml(): string {
+  const status = lockStatus();
+  const body =
+    status === 'unlocked'
+      ? `<p>Unlocked on this device: damage dice, Fear budgets, the countdown chart and tier details are on.</p>
+  <p class="row"><button class="ghost" data-action="lock">Lock again on this device</button></p>`
+      : status === 'locked'
+        ? `<p class="muted">The benchmark numbers from the SRD are in this copy, encrypted. Type the passphrase once on each device to switch them on.
+  The passphrase isn't stored; this device keeps a key that only opens this copy.</p>
+  <form class="row" data-form="unlock">
+    <label class="field">Passphrase <input name="passphrase" type="password" autocomplete="current-password" required></label>
+    <button>Unlock</button>
+  </form>${unlockError ? `<p class="warn">${esc(unlockError)}</p>` : ''}`
+        : `<p class="muted">This copy of the app has no rules numbers (previews never do). Everything else works; damage dice and Fear budgets stay hidden.</p>`;
+  return `<section class="glass panel stack"><h2>Rules numbers</h2>${body}</section>`;
 }
 
 function storageNote(kept: boolean): string {
@@ -64,6 +84,8 @@ async function draw(root: HTMLElement): Promise<void> {
   ${storageNote(kept)}
 </section>
 
+${numbersHtml()}
+
 <section class="glass panel stack">
   <h2>Campaigns on this device</h2>
   <ul class="list">${all.map((x) => campaignRow(x, c.id)).join('')}</ul>
@@ -87,6 +109,18 @@ export const campaigns: Module = {
       const name = String(new FormData(form).get('name') ?? '');
       if (form.dataset.form === 'rename') active.change((c, now) => renameCampaign(c, name, now));
       if (form.dataset.form === 'new') void active.createCampaign(name);
+      if (form.dataset.form === 'unlock') {
+        const passphrase = String(new FormData(form).get('passphrase') ?? '');
+        const button = form.querySelector('button');
+        if (button) button.disabled = true;
+        unlock(passphrase).then(
+          () => (unlockError = undefined),
+          (error: Error) => {
+            unlockError = error.message;
+            void draw(root);
+          },
+        );
+      }
     });
 
     root.addEventListener('click', (event) => {
@@ -95,6 +129,7 @@ export const campaigns: Module = {
       const c = active.campaign();
       if (button.dataset.action === 'export') download(c);
       if (button.dataset.action === 'next-session') active.change(startNextSession);
+      if (button.dataset.action === 'lock') void lockAgain();
       if (button.dataset.open) void active.switchTo(button.dataset.open);
       if (button.dataset.delete && confirm('Delete this campaign from this device? Export it first if you want to keep it.')) {
         void active.deleteCampaign(button.dataset.delete);

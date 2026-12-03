@@ -39,7 +39,15 @@ export const store = {
   deleteCampaign: (id: string) => run(CAMPAIGNS, 'readwrite', (s) => s.delete(id)),
   activeId: () => run<string | undefined>(SETTINGS, 'readonly', (s) => s.get('activeId')),
   setActiveId: (id: string) => run(SETTINGS, 'readwrite', (s) => s.put(id, 'activeId')).then(() => undefined),
+  getSetting: <T>(key: string) => run<T | undefined>(SETTINGS, 'readonly', (s) => s.get(key)),
+  setSetting: (key: string, value: unknown) => run(SETTINGS, 'readwrite', (s) => s.put(value, key)).then(() => undefined),
+  deleteSetting: (key: string) => run(SETTINGS, 'readwrite', (s) => s.delete(key)).then(() => undefined),
 };
+
+/** Gives up on slow storage (or storage that never answers) after `ms`. */
+export function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('storage timed out')), ms))]);
+}
 
 /** Asks the browser not to clear the save when space runs low (once, at start). Returns whether it agreed. */
 export async function askToKeepData(): Promise<boolean> {

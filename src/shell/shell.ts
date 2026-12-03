@@ -2,6 +2,7 @@ import { appTitle } from '../app';
 import * as active from '../campaign/active';
 import { isBackupDue } from '../campaign/campaign';
 import type { Module } from '../modules/module';
+import { lockStatus, onLockChange } from '../locked/state';
 import { esc } from '../ui/html';
 import { d12Symbol } from './d12';
 import { navHtml } from './nav';
@@ -24,11 +25,13 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
   <span class="campaign-bar"></span>
   <nav class="tabs" aria-label="Views"></nav>
 </header>
-<main class="page" id="view"></main>`;
+<main class="page" id="view"></main>
+<footer class="attribution" hidden>This product includes materials from the Daggerheart System Reference Document 2.0, © Critical Role, LLC. under the terms of the Darrington Press Community Gaming (DPCGL) License. More information can be found at <a href="https://www.daggerheart.com">daggerheart.com</a>. There are no previous modifications by others.</footer>`;
 
   const nav = body.querySelector<HTMLElement>('.tabs')!;
   const campaignBar = body.querySelector<HTMLElement>('.campaign-bar')!;
   const view = body.querySelector<HTMLElement>('#view')!;
+  const attribution = body.querySelector<HTMLElement>('.attribution')!;
   const ids = modules.map((m) => m.id);
   const tabs = modules.filter((m) => !m.hidden);
 
@@ -52,9 +55,12 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
     view.replaceChildren(fresh);
     module.render(fresh, route.rest);
     drawCampaignBar();
+    // The DPCGL notice shows wherever unlocked SRD numbers can appear.
+    attribution.hidden = lockStatus() !== 'unlocked';
   };
 
   window.addEventListener('hashchange', show);
   active.onChange(show);
+  onLockChange(show);
   show();
 }
