@@ -264,7 +264,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - Build it in small PRs, each with a preview link for the owner to try:
      - ~~6a app shell~~ (PR #8, merged) — **app shell** (house style in `src/styles.css`, top bar with tabs, hash router, module list in `src/modules/index.ts`, placeholder views; on a phone the tabs move to a bottom bar);
      - 6b **campaign save**: `src/campaign/` (pure `campaign.ts` with tests, a thin IndexedDB `store.ts`, `active.ts` for the open campaign). A Campaign view (from the name in the top bar) renames, starts the next session, switches, creates, deletes, exports and imports. "Back up" shows in the bar after 7 days without an export. If the browser won't let us save (some private windows), the campaign lives in memory and the bar says "Not saving". The save holds the current scene only; scene history comes with the recap (v1.x);
-     - 6c Table view: scene line, Fear, outcome buttons, roll log, consequence guide;
+     - 6c **Table view** (`src/modules/table/`): scene line with an "Edit scene / next scene" panel, the Fear pool (− / +, spent this scene), an optional note per roll, the five outcome buttons with counts, undo, the log (newest first), and the consequence guide for the last roll: how hard (starts at the scene's stakes), ready-made suggestions and more kinds of cost to log with one tap, damage (shows "Locked" until step 7) and a Fear idea. The severity pick and the half-typed note are screen-only, not saved;
      - 6d countdowns;
      - 6e party tokens and portraits;
      - 6f Reference view.

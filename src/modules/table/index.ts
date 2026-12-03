@@ -1,0 +1,213 @@
+import * as active from '../../campaign/active';
+import { addEvent, currentTable, startNextScene, undo } from '../../campaign/campaign';
+import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
+import { canSpendFear } from '../../core/fear';
+import { buildGuide, type ConsequenceGuide } from '../../core/guide';
+import { SCENE_TYPES, TIERS, type SceneType, type Tier } from '../../core/locked';
+import { OUTCOMES, outcomeInfo, type Outcome } from '../../core/outcomes';
+import { CONTEXTS, rollCounts, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
+import { guidance } from '../../guidance';
+import { esc } from '../../ui/html';
+import type { Module } from '../module';
+import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, sceneSummary } from './model';
+
+/** Screen-only state, not saved: the severity picked for the current roll and a half-typed note. */
+let severity: Severity | undefined;
+let note = '';
+
+const FRAMING_TEXT = { none: 'no move needed', soft: 'make a soft move', hard: 'make a hard move' } as const;
+const OUTCOME_BUTTON: Readonly<Record<Outcome, { title: string; sub?: string; tone: string }>> = {
+  critical: { title: 'Critical', tone: 'crit' },
+  successHope: { title: 'Success', sub: 'with Hope', tone: 'hope' },
+  successFear: { title: 'Success', sub: 'with Fear', tone: 'fear' },
+  failureHope: { title: 'Failure', sub: 'with Hope', tone: 'hope' },
+  failureFear: { title: 'Failure', sub: 'with Fear', tone: 'fear' },
+};
+
+function options<T extends string | number>(values: readonly T[], label: (v: T) => string, selected: T): string {
+  return values.map((v) => `<option value="${v}"${v === selected ? ' selected' : ''}>${esc(label(v))}</option>`).join('');
+}
+
+function sceneHtml(table: TableState, rolls: number): string {
+  const { scene, fear, fearSpent } = table;
+  return `
+<section class="scene">
+  <div>
+    <h1>${esc(scene.name)}</h1>
+    <div class="meta">${esc(sceneSummary(scene, rolls))}</div>
+  </div>
+  <div class="fear-pool glass" aria-label="Fear">
+    <span class="label">FEAR</span>
+    <button data-act="fear-spend" aria-label="Spend a Fear"${canSpendFear(fear) ? '' : ' disabled'}>−</button>
+    <span class="count" aria-live="polite">${fear.value}</span>
+    <button data-act="fear-gain" aria-label="Gain a Fear">+</button>
+    <span class="of">${fearSpent} spent<br>this scene</span>
+  </div>
+</section>
+<details class="glass panel edit-scene">
+  <summary>Edit scene or start the next one</summary>
+  <form data-form="scene" class="scene-form">
+    <label class="field">Name <input name="name" value="${esc(scene.name)}" maxlength="120" required></label>
+    <label class="field">Kind <select name="context">${options(CONTEXTS, (v) => CONTEXT_LABELS[v], scene.context)}</select></label>
+    <label class="field">Size <select name="sceneType">${options(SCENE_TYPES, (v) => SCENE_TYPE_LABELS[v], scene.sceneType)}</select></label>
+    <label class="field">Tier <select name="tier">${options(TIERS, (v) => `Tier ${v}`, scene.tier)}</select></label>
+    <label class="field">Stakes <select name="consequenceLevel">${options(CONSEQUENCE_LEVELS, (v) => CONSEQUENCE_LABELS[v], scene.consequenceLevel)}</select></label>
+    <p class="row">
+      <button name="do" value="save">Save changes</button>
+      <button name="do" value="next" class="ghost">Start as the next scene</button>
+    </p>
+    <p class="muted small">The next scene keeps the Fear and long-term countdowns; the log starts fresh.</p>
+  </form>
+</details>`;
+}
+
+function rollHtml(table: TableState): string {
+  const counts = rollCounts(table.log);
+  const buttons = OUTCOMES.map((o) => {
+    const b = OUTCOME_BUTTON[o];
+    return `<button class="oc ${b.tone}" data-roll="${o}"><b>${b.title}${b.sub ? `<small>${b.sub}</small>` : ''}</b><span>${counts[o]}</span></button>`;
+  }).join('');
+  const lines = logLines(table.log)
+    .map((l) => `<li><span class="dot tone-${l.tone}"></span><span>${esc(l.title)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span></li>`)
+    .join('');
+  return `
+<section class="glass panel" aria-label="Roll">
+  <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
+  <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what are they trying? (optional)" value="${esc(note)}" maxlength="160"></label>
+  <div class="outcomes">${buttons}</div>
+  ${lines ? `<ul class="entries">${lines}</ul>` : '<p class="muted small empty">Nothing logged in this scene yet.</p>'}
+</section>`;
+}
+
+function damageHtml(guide: ConsequenceGuide): string {
+  if (guide.damage.status === 'none') return '';
+  const body =
+    guide.damage.status === 'locked'
+      ? '<div class="muted">Locked on this device</div>'
+      : `<div class="dice">${esc(guide.damage.dice)}<small>about ${Math.round(guide.damage.average)} damage</small></div>`;
+  return `<div class="dial"><h2>Damage</h2>${body}</div>`;
+}
+
+function guideHtml(table: TableState, rolls: number): string {
+  const outcome = lastRoll(table.log);
+  if (!outcome) {
+    return `<section class="glass guide" aria-label="Consequence guide">
+  <div class="kicker">Consequence guide</div>
+  <h3>Log a roll to begin</h3>
+  <p class="framing">Tap the result of an action roll. The guide then suggests how hard it should hit, in a few words you can use straight away.</p>
+</section>`;
+  }
+  const current = severity ?? startingSeverity(table.scene.consequenceLevel);
+  const guide = buildGuide({ outcome, context: table.scene.context, tier: table.scene.tier, severity: current }, guidance);
+  const suggestions = guide.suggestions
+    .map((s) => {
+      const costs = s.costs.map((c) => guidance.costs[c].label).join(' · ');
+      return `<button data-log="${esc(s.text)}"><span>${esc(s.text)}${costs ? `<small>${esc(costs)}</small>` : ''}</span><span class="add">+ Log</span></button>`;
+    })
+    .join('');
+  const severityDial =
+    guide.weight === 'none'
+      ? ''
+      : `<div class="dial"><h2>How hard</h2><div class="seg" role="group" aria-label="How hard">${SEVERITIES.map(
+          (s) => `<button data-sev="${s}"${s === current ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${s[0]!.toUpperCase() + s.slice(1)}</button>`,
+        ).join('')}</div></div>`;
+  const dials = severityDial || guide.damage.status !== 'none' ? `<div class="dials">${severityDial}${damageHtml(guide)}</div>` : '';
+  const costs = guide.costs.length
+    ? `<details class="more"><summary>More kinds of cost</summary><div class="costs">${guide.costs
+        .map((c) => `<button data-log="${esc(c.label)}" title="${esc(c.explain)}">${esc(c.label)}</button>`)
+        .join('')}</div></details>`
+    : '';
+  const idea = guide.fearSpend.length ? guide.fearSpend[rolls % guide.fearSpend.length]! : undefined;
+  const fearIdea =
+    idea && canSpendFear(table.fear)
+      ? `<div class="fear-idea"><span><b>Spend a Fear?</b> ${esc(idea)}</span><button data-act="fear-idea" data-idea="${esc(idea)}">Spend 1</button></div>`
+      : '';
+  const kicker = `${outcomeInfo(outcome).label} · ${FRAMING_TEXT[guide.framing]}${guide.fearGained ? ' · +1 Fear' : ''}`;
+  return `<section class="glass guide ${outcomeInfo(outcome).withFear ? 'fearful' : 'hopeful'}" aria-label="Consequence guide">
+  <div class="kicker">${esc(kicker)}</div>
+  <h3>${esc(guide.headline)}</h3>
+  <p class="framing">${esc(guide.framingText)}</p>
+  <div class="suggest">${suggestions}</div>
+  ${dials}
+  ${costs}
+  ${fearIdea}
+</section>`;
+}
+
+function draw(root: HTMLElement): void {
+  const table = currentTable(active.campaign());
+  const rolls = Object.values(rollCounts(table.log)).reduce((a, b) => a + b, 0);
+  const open = root.querySelector('details.edit-scene')?.hasAttribute('open');
+  root.innerHTML = `${sceneHtml(table, rolls)}
+<div class="work">
+  <div class="col">${rollHtml(table)}</div>
+  ${guideHtml(table, rolls)}
+</div>`;
+  if (open) root.querySelector('details.edit-scene')?.setAttribute('open', '');
+}
+
+function log(event: TableEvent): void {
+  active.change((c, now) => addEvent(c, event, now));
+}
+
+function sceneFrom(form: HTMLFormElement): Scene {
+  const data = new FormData(form);
+  return {
+    name: String(data.get('name') ?? '').trim() || 'Untitled scene',
+    context: data.get('context') as Context,
+    sceneType: data.get('sceneType') as SceneType,
+    tier: Number(data.get('tier')) as Tier,
+    consequenceLevel: data.get('consequenceLevel') as ConsequenceLevel,
+  };
+}
+
+export const table: Module = {
+  id: 'table',
+  label: 'Table',
+  render(root) {
+    draw(root);
+
+    root.addEventListener('input', (event) => {
+      const input = event.target as HTMLInputElement;
+      if (input.hasAttribute('data-note')) note = input.value;
+    });
+
+    root.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest('button');
+      if (!button || button.closest('form')) return;
+      const { roll, sev, act, idea } = button.dataset;
+      if (roll) {
+        const text = note.trim();
+        note = '';
+        severity = undefined;
+        log({ type: 'roll', outcome: roll as Outcome, ...(text ? { note: text } : {}) });
+      } else if (sev) {
+        severity = sev as Severity;
+        draw(root);
+      } else if (button.dataset.log) {
+        log({ type: 'consequence', text: button.dataset.log });
+      } else if (act === 'undo') {
+        severity = undefined;
+        active.change(undo);
+      } else if (act === 'fear-spend') {
+        log({ type: 'fearSpent', amount: 1 });
+      } else if (act === 'fear-gain') {
+        log({ type: 'fearGained', amount: 1 });
+      } else if (act === 'fear-idea' && idea) {
+        log({ type: 'fearSpent', amount: 1, note: idea });
+      }
+    });
+
+    root.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const form = event.target as HTMLFormElement;
+      const scene = sceneFrom(form);
+      severity = undefined;
+      if ((event.submitter as HTMLButtonElement | null)?.value === 'next') {
+        active.change((c, now) => startNextScene(c, scene, now));
+      } else {
+        log({ type: 'sceneUpdated', changes: scene });
+      }
+    });
+  },
+};
