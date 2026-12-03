@@ -28,6 +28,7 @@ Design every feature so it works in both: the screen first, with a clean print v
 | House rules | The owner has none. Ship **suggested consequences** in our own words instead. A house-rules editor moves to the parking lot. |
 | Going public | As soon as there is a **first visual design** worth showing (roadmap step 4), before the first Pages deploy. |
 | Look (2026-12-03) | Part of the royc1989.github.io family, served at `/scene-ledger/`: the homepage's starry night sky, frosted glass panels, one accent colour of its own (teal) and one drawn backdrop (a gold Hope d12 and a violet Fear d12), like RoverBook's Mars. Gold and violet mean only Hope and Fear. **Click rule:** everything clickable is teal or sits in a teal outline and lifts on hover; plain text is never clickable. Keep the Table view calm: details open on tap, not all at once. |
+| Portraits (2026-12-03) | Placeholder portraits are silhouettes by ancestry (human, elf, dwarf, orc, goblin to start; more later), with face and ears a shade lighter than hair and beard. The name picks the colours and a variant (hair, helmet, hood). The PC in the spotlight gets a warm beam of light on the portrait. Sampler: `docs/mockups/portraits.html`. |
 
 ## Open (ask the owner)
 - None right now. Raise new questions here as they come up.
@@ -170,6 +171,12 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
     - **How:** done with print CSS (the browser's "Save as PDF"), no PDF library. Prints that show locked numbers carry the DPCGL attribution (printed cards are a permitted format anyway).
 
 ### Parking lot
+- **Scene prompt generator (local LLM, owner's idea 2026-12-03).** The app writes a prompt; the GM runs it in their own local LLM, outside the app; the app imports the JSON answer.
+  - **The prompt** is built from what the campaign already holds: tier, party (names, ancestries, classes), the place, NPCs in play, open story threads, the desired scene type and context, plus a free-text wish ("a tense river crossing with a betrayal").
+  - **It asks for JSON** with a schema we publish (for example scene name, context, scene type, a short set-up, 2–3 NPCs in the NPC card shape, a location card, suggested countdowns, hooks). The prompt includes the schema and one small example.
+  - **Import:** paste or load the JSON; the app validates it against the schema, shows a preview and lets the GM keep or drop each part before it lands in the campaign.
+  - **No AI calls from the app:** no API keys, no server; the copy-paste step is the human in the loop.
+  - **Licence:** the prompt never includes SRD text or locked numbers; numbers stay with the app's own tier data.
 - House-rules layer: the GM's own options, stored apart from the base data, with export/import as JSON.
 - Typed rolls: enter the actual dice and the app picks the outcome.
 - Read-only player view showing Fear, countdowns and player-safe cards.

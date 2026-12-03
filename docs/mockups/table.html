@@ -103,8 +103,19 @@
   .token { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; color: var(--text);
     background: var(--glass); border-color: var(--line); }
   .token:hover { border-color: var(--accent); background: var(--glass); }
-  .portrait { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 2px var(--line); }
-  .token.spot .portrait { box-shadow: 0 0 0 2px var(--hope), 0 0 16px -2px var(--hope); }
+  .portrait { width: 52px; height: 52px; display: block; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 2px var(--line); }
+  /* Spotlight: a warm beam falls from the top edge of the card onto the portrait. */
+  .token { position: relative; overflow: hidden; }
+  .token > * { position: relative; z-index: 1; }
+  .token.spot { border-color: rgb(244 184 96 / .45); background: radial-gradient(ellipse 120px 80px at 34px 0, rgb(244 184 96 / .16), transparent 70%), var(--glass); }
+  .token.spot::before { content: ""; position: absolute; z-index: 0; top: -2px; left: 4px; width: 76px; height: 92%;
+    background: linear-gradient(180deg, rgb(255 238 205 / .55), rgb(244 184 96 / .18) 55%, transparent);
+    clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); filter: blur(3px); pointer-events: none;
+    animation: beam 5s ease-in-out infinite; }
+  .token.spot .portrait { box-shadow: 0 0 0 2px var(--hope), 0 0 18px 0 rgb(244 184 96 / .6); animation: glow 5s ease-in-out infinite; }
+  @keyframes beam { 50% { opacity: .75; } }
+  @keyframes glow { 50% { box-shadow: 0 0 0 2px var(--hope), 0 0 26px 3px rgb(244 184 96 / .75); } }
+  @media (prefers-reduced-motion: reduce) { .token.spot::before, .token.spot .portrait { animation: none; } }
   .token .who { flex: 1; min-width: 0; display: grid; }
   .token .name { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
   .token .wait { font-size: 11px; font-weight: 400; color: var(--muted); }
@@ -237,21 +248,21 @@
   </section>
 
   <section class="party" aria-label="Party">
-    <button class="token spot"><span class="portrait" data-name="Mira Vell"></span><span class="who">
+    <button class="token spot"><span class="portrait" data-name="Mira Vell" data-ancestry="elf" data-lit></span><span class="who">
       <span class="name">Mira Vell <span class="wait">in the spotlight</span></span>
       <span class="meter">HP 2/6 <i style="--v:33%;--c:var(--hp)"></i></span>
       <span class="meter">Stress 1/6 <i style="--v:17%;--c:var(--stress)"></i></span>
       <span class="badge">Restrained</span></span></button>
-    <button class="token"><span class="portrait" data-name="Oskar Brann"></span><span class="who">
+    <button class="token"><span class="portrait" data-name="Oskar Brann" data-ancestry="dwarf"></span><span class="who">
       <span class="name">Oskar Brann <span class="wait">1 roll ago</span></span>
       <span class="meter">HP 1/7 <i style="--v:14%;--c:var(--hp)"></i></span>
       <span class="meter">Stress 3/6 <i style="--v:50%;--c:var(--stress)"></i></span></span></button>
-    <button class="token"><span class="portrait" data-name="Tamsin Reed"></span><span class="who">
+    <button class="token"><span class="portrait" data-name="Tamsin Reed" data-ancestry="human"></span><span class="who">
       <span class="name">Tamsin Reed <span class="wait">3 rolls ago</span></span>
       <span class="meter">HP 0/5 <i style="--v:0%;--c:var(--hp)"></i></span>
       <span class="meter">Stress 2/6 <i style="--v:33%;--c:var(--stress)"></i></span>
       <span class="badge">Hidden</span></span></button>
-    <button class="token"><span class="portrait" data-name="Quill"></span><span class="who">
+    <button class="token"><span class="portrait" data-name="Quill" data-ancestry="goblin"></span><span class="who">
       <span class="name">Quill <span class="wait long">waiting · 6 rolls</span></span>
       <span class="meter">HP 3/5 <i style="--v:60%;--c:var(--hp)"></i></span>
       <span class="meter">Stress 0/6 <i style="--v:0%;--c:var(--stress)"></i></span></span></button>
@@ -336,24 +347,9 @@
   <div class="seg"><button id="m-unlocked" class="on">Unlocked</button><button id="m-locked">Locked</button></div>
 </div>
 
+<script src="portraits.js"></script>
 <script>
-  // Generated placeholder portraits: shape and colours come from the name.
-  function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-  document.querySelectorAll('.portrait').forEach((el) => {
-    const h = hash(el.dataset.name);
-    const hue = h % 360, hue2 = (hue + 40 + (h >> 9) % 80) % 360;
-    const headR = 8 + (h >> 3) % 3, shoulder = 15 + (h >> 5) % 5, hair = (h >> 7) % 3;
-    const hairPath = [
-      `<path d="M${24 - headR} 21a${headR} ${headR} 0 0 1 ${headR * 2} 0z" fill="hsl(${hue2} 40% 24%)"/>`,
-      `<path d="M${24 - headR - 2} 24q${headR + 2} -${headR * 2 + 4} ${headR * 2 + 4} 0v6h-3v-5h-${headR * 2 - 2}v5h-3z" fill="hsl(${hue2} 40% 24%)"/>`,
-      `<rect x="${24 - headR}" y="${12 - headR / 2}" width="${headR * 2}" height="5" rx="2" fill="hsl(${hue2} 50% 32%)"/>`,
-    ][hair];
-    el.innerHTML = `<svg viewBox="0 0 48 48" width="44" height="44">
-      <rect width="48" height="48" fill="hsl(${hue} 40% 36%)"/>
-      <circle cx="${8 + h % 30}" cy="${6 + (h >> 4) % 10}" r="${10 + (h >> 6) % 8}" fill="hsl(${hue2} 60% 60% / .3)"/>
-      <path d="M${24 - shoulder} 50q0-${shoulder} ${shoulder} -${shoulder}t${shoulder} ${shoulder}z" fill="hsl(${hue} 30% 14%)"/>
-      <circle cx="24" cy="23" r="${headR}" fill="hsl(${hue} 30% 14%)"/>${hairPath}</svg>`;
-  });
+  drawPortraits();
 
   // Severity cycle with SAMPLE dice (made up, not SRD values).
   const sample = { light: ['2d3+1', '≈ 1 HP for Mira'], typical: ['3d4+2', '≈ 2 HP for Mira'], harsh: ['4d4+3', '≈ 2–3 HP for Mira'] };
