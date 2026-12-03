@@ -262,8 +262,8 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 6. **UI:** app shell with navigation, Table view (scene card, roll log, consequence guide, countdowns, party tokens, Fear), Reference view; campaign save in IndexedDB plus export/import.
    - Follow the mockup and the "Look" / "Portraits" decisions; port `docs/mockups/portraits.js` into `src/` with tests.
    - Build it in small PRs, each with a preview link for the owner to try:
-     - 6a **app shell** (house style in `src/styles.css`, top bar with tabs, hash router, module list in `src/modules/index.ts`, placeholder views; on a phone the tabs move to a bottom bar);
-     - 6b campaign save (IndexedDB) with export/import;
+     - ~~6a app shell~~ (PR #8, merged) — **app shell** (house style in `src/styles.css`, top bar with tabs, hash router, module list in `src/modules/index.ts`, placeholder views; on a phone the tabs move to a bottom bar);
+     - 6b **campaign save**: `src/campaign/` (pure `campaign.ts` with tests, a thin IndexedDB `store.ts`, `active.ts` for the open campaign). A Campaign view (from the name in the top bar) renames, starts the next session, switches, creates, deletes, exports and imports. "Back up" shows in the bar after 7 days without an export. If the browser won't let us save (some private windows), the campaign lives in memory and the bar says "Not saving". The save holds the current scene only; scene history comes with the recap (v1.x);
      - 6c Table view: scene line, Fear, outcome buttons, roll log, consequence guide;
      - 6d countdowns;
      - 6e party tokens and portraits;

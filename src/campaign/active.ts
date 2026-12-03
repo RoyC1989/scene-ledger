@@ -1,0 +1,114 @@
+import { importCampaign, newCampaign, type Campaign } from './campaign';
+import { store } from './store';
+
+/**
+ * The campaign that's open, shared by every view. Views call `change` with a pure update
+ * from campaign.ts; it saves to the device and tells the views to redraw.
+ */
+let current: Campaign | undefined;
+const listeners = new Set<() => void>();
+/** False when this browser won't let us save (some private modes): the campaign then lives in memory only. */
+let saving = true;
+/** How long to wait for the device's storage before carrying on without it. */
+const STORAGE_WAIT_MS = 3000;
+
+export const savesOnDevice = () => saving;
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('storage timed out')), ms))]);
+}
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
+async function save(campaign: Campaign): Promise<void> {
+  if (!saving) return;
+  try {
+    await store.putCampaign(campaign);
+  } catch (error) {
+    console.error(error);
+    alert("Scene Ledger couldn't save on this device. Export the campaign to keep a copy.");
+  }
+}
+
+async function loadFromDevice(): Promise<Campaign> {
+  const all = await store.allCampaigns();
+  const id = await store.activeId();
+  const found = all.find((c) => c.id === id) ?? all[0];
+  const opened = found ?? newCampaign(crypto.randomUUID(), 'My campaign', new Date());
+  if (!found) await store.putCampaign(opened);
+  await store.setActiveId(opened.id);
+  return opened;
+}
+
+/** Opens the last campaign, or starts a first one. Without storage, starts one in memory. */
+export async function openSession(): Promise<Campaign> {
+  try {
+    current = await withTimeout(loadFromDevice(), STORAGE_WAIT_MS);
+  } catch (error) {
+    console.warn('No storage on this device, keeping the campaign in memory:', error);
+    saving = false;
+    current = newCampaign(crypto.randomUUID(), 'My campaign', new Date());
+  }
+  return current;
+}
+
+export function campaign(): Campaign {
+  if (!current) throw new Error('openSession() first');
+  return current;
+}
+
+export function onChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function change(update: (campaign: Campaign, now: Date) => Campaign): void {
+  const next = update(campaign(), new Date());
+  if (next === current) return;
+  current = next;
+  void save(next);
+  notify();
+}
+
+export const allCampaigns = async (): Promise<Campaign[]> => (saving ? store.allCampaigns() : [campaign()]);
+
+export async function switchTo(id: string): Promise<void> {
+  if (!saving) return;
+  const found = (await store.allCampaigns()).find((c) => c.id === id);
+  if (!found) return;
+  current = found;
+  await store.setActiveId(id);
+  notify();
+}
+
+export async function createCampaign(name: string): Promise<void> {
+  const created = newCampaign(crypto.randomUUID(), name, new Date());
+  if (!saving) {
+    current = created;
+    return notify();
+  }
+  await save(created);
+  await switchTo(created.id);
+}
+
+/** Deletes a campaign that isn't open. */
+export async function deleteCampaign(id: string): Promise<void> {
+  if (id === current?.id) return;
+  await store.deleteCampaign(id);
+  notify();
+}
+
+/** Imports an export file and opens it. A campaign with the same id is replaced. */
+export async function importFile(text: string): Promise<Campaign> {
+  const imported = importCampaign(text);
+  if (!saving) {
+    current = imported;
+    notify();
+    return imported;
+  }
+  await save(imported);
+  await switchTo(imported.id);
+  return imported;
+}
