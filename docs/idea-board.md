@@ -19,7 +19,7 @@ Design every feature so it works in both: the screen first, with a clean print v
 |---|---|
 | Devices | Laptop and tablet first; usable on a phone, but we don't design around it. |
 | Scenes | One scene at a time. |
-| Open source | Yes, from the start: MIT for our code. The repo is private for now and goes public once there is something to show. |
+| Open source | Yes, from the start: MIT for our code. The repo went public on 2026-12-03, after the first visual design. |
 | Hosting | Static web app on GitHub Pages, deployed by GitHub Actions. A Pages site from a private repo needs a paid plan, so the repo goes public before the first deploy. |
 | Rules numbers | **Public app, encrypted numbers, added at deploy time** (see "Licence"). No email to Darrington Press. |
 | Name | "Scene Ledger" for now. "Daggerheart" may not be in the title (DPCGL §2.5); "Compatible with Daggerheart" in the description is fine. |
@@ -225,6 +225,8 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 - **Later (parking lot):** sync through a file in a cloud folder the GM already uses, or a private GitHub gist.
 
 ## Roadmap (next sessions)
+**Next up: step 5** (Pages deploy with PR previews). Steps 1–4 are merged, the repo is public and `main` is protected, so every change goes through a PR with a green CI check.
+
 1. ~~**Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.~~ Done (2026-12-03).
 2. ~~**Domain core (pure TS, fully tested):**~~ Done (2026-12-03), in `src/core/`. Notes:
    - The damage → HP rule (HP marked below Major / at Major / at Severe) is an SRD number too, so it's in the locked data (`damageToHp`), not in the code.
@@ -242,10 +244,10 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - `table.html`: the Table view in the house style (see "Look" and "Portraits" under Decided). A switch in the corner shows it locked or unlocked. All numbers in it are made-up samples, checked against the SRD text.
    - `portraits.html` + `portraits.js`: the ancestry silhouettes, all variants side by side.
    - The owner will give finer feedback on the live app, so the mockup is a starting point, not a spec.
-   - **Then the repo goes public**, and right after that a ruleset on `main` (only possible once the repo is public, or with a paid plan):
-     - require a pull request, with no required approvals, because the owner can't approve their own PRs;
-     - require the CI check (`test-and-build`) to pass;
-     - block force-pushes and deleting `main`.
+   - ~~**Then the repo goes public**, and right after that a ruleset on `main`.~~ Done (2026-12-03): the repo is public, and the ruleset "Protect main" is active:
+     - a pull request is required, with no required approvals, because the owner can't approve their own PRs;
+     - the CI check (`test-and-build`) must pass;
+     - force-pushes and deleting `main` are blocked.
 5. **Pages deploy with PR previews.** The owner decided (2026-12-03) to deploy *before* building the UI: feedback is easier on something you can click.
    - **Main site:** on push to `main`, build and publish to `royc1989.github.io/scene-ledger/` (Vite `base: '/scene-ledger/'`).
    - **Previews:** every PR gets its own copy at `/scene-ledger/preview/<branch>/`, with the link posted as a PR comment. Closing or merging the PR removes it.
