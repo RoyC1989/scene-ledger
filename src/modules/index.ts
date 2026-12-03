@@ -1,7 +1,8 @@
+import { campaigns } from './campaigns';
 import { placeholder, type Module } from './module';
 
 /**
- * Every view, in tab order. The first one is home.
+ * Every view, in tab order. The first one is home; hidden views get no tab.
  * Adding, removing or reordering a view means editing this list, and nothing else.
  */
 export const modules: readonly Module[] = [
@@ -19,4 +20,5 @@ export const modules: readonly Module[] = [
   placeholder('threads', 'Threads', 'Story threads. Coming later.'),
   placeholder('reference', 'Reference', 'Tiers, adversary types and conditions at a glance. Part of this step.'),
   placeholder('print', 'Print', 'Choose what to print for a paper campaign. Coming later.'),
+  campaigns,
 ];

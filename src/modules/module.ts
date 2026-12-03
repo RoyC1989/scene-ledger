@@ -4,6 +4,8 @@ export interface Module {
   readonly id: string;
   /** Tab label. */
   readonly label: string;
+  /** Not shown as a tab (reached by a link instead). */
+  readonly hidden?: boolean;
   /** Draws the view into `root`. `rest` holds the route parts after the id. */
   render(root: HTMLElement, rest: readonly string[]): void;
 }
