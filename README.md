@@ -2,7 +2,19 @@
 
 A table-side companion for Game Masters of the Daggerheart TTRPG (compatible with Daggerheart; not affiliated with Darrington Press). It answers *"how hard should this hit?"* in seconds and keeps a light log of the current scene.
 
-**Status:** planning. Nothing is built yet. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
+**Status:** early build, no usable screen yet. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
+
+## Quick start
+Needs Node 26 (current LTS).
+
+```sh
+npm install
+npm run dev      # local dev server
+npm test         # unit tests (Vitest)
+npm run build    # type-check and build into dist/
+```
+
+The app is plain TypeScript with Vite, no UI framework. The game logic lives in `src/core/` as pure, tested functions.
 
 ## Rules content
 This repository contains no text or numbers from the Daggerheart rulebook or SRD. The app's own guidance is written from scratch. Benchmark numbers from the Daggerheart SRD 2.0 are added only at deploy time, encrypted, for the maintainer's own play group. See "Licence" in the idea board.
