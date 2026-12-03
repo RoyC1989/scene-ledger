@@ -1,0 +1,64 @@
+/**
+ * Types for the locked numbers (see data/benchmarks.schema.md).
+ * The values come from the SRD and are never in git: they arrive encrypted at
+ * deploy time. Everything in src/core takes them as a parameter and works,
+ * with less detail, when they are missing.
+ */
+import type { Outcome } from './outcomes';
+
+export const TIERS = [1, 2, 3, 4] as const;
+export type Tier = (typeof TIERS)[number];
+
+export const SCENE_TYPES = ['incidental', 'minor', 'standard', 'major', 'climactic'] as const;
+export type SceneType = (typeof SCENE_TYPES)[number];
+
+/** A dice range from the benchmarks, e.g. low "1d4+1", high "1d8+3". */
+export interface DiceRange {
+  readonly low: string;
+  readonly high: string;
+}
+
+export interface Thresholds {
+  readonly major: number;
+  readonly severe: number;
+}
+
+export interface TierBenchmarks {
+  readonly levels: readonly [number, number];
+  readonly adversary: {
+    readonly attackModifier: number;
+    readonly damageDice: DiceRange;
+    readonly difficulty: number;
+    readonly thresholds: Thresholds;
+  };
+  readonly environment: {
+    readonly damageDice: DiceRange;
+    readonly difficulty: number;
+  };
+}
+
+/** Ticks per outcome for one kind of dynamic countdown. */
+export type OutcomeTicks = Readonly<Record<Outcome, number>>;
+
+export interface DynamicCountdownChart {
+  readonly progress: OutcomeTicks;
+  readonly consequence: OutcomeTicks;
+}
+
+/** Hit Points marked for damage below Major, at Major and at Severe. */
+export interface DamageToHp {
+  readonly belowMajor: number;
+  readonly major: number;
+  readonly severe: number;
+}
+
+export interface LockedData {
+  readonly source: string;
+  readonly tiers: Readonly<Record<`${Tier}`, TierBenchmarks>>;
+  readonly fear: {
+    readonly max: number;
+    readonly budgetBySceneType: Readonly<Record<SceneType, readonly [number, number]>>;
+  };
+  readonly dynamicCountdown: DynamicCountdownChart;
+  readonly damageToHp: DamageToHp;
+}

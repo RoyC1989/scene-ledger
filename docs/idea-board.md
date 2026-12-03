@@ -218,7 +218,11 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 
 ## Roadmap (next sessions)
 1. ~~**Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.~~ Done (2026-12-03).
-2. **Domain core (pure TS, fully tested):**
+2. ~~**Domain core (pure TS, fully tested):**~~ Done (2026-12-03), in `src/core/`. Notes:
+   - The damage → HP rule (HP marked below Major / at Major / at Severe) is an SRD number too, so it's in the locked data (`damageToHp`), not in the code.
+   - Without the locked chart, dynamic countdowns don't move by themselves; you tick them by hand.
+   - The table state is a list of events played back in order, so undo just drops the last event.
+   - "Typical" damage is a dice expression halfway between the tier's low and high dice.
    - outcomes and tiers;
    - the dice-range → light/typical/harsh and expected-HP helper;
    - the Fear counter and the scene log model;

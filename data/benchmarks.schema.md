@@ -5,7 +5,8 @@ GitHub Actions secret `SCENE_LEDGER_DATA` and encrypted at deploy time.
 Locally it may exist only as `data/benchmarks.local.json` (git-ignored) while
 being written, and is deleted after the secret is set.
 
-Shape (all values come from SRD 2.0; page numbers are PDF pages):
+Shape (all values come from SRD 2.0; page numbers are PDF pages). The TypeScript
+type is `LockedData` in `src/core/locked.ts`; keep the two in step:
 
 ```jsonc
 {
@@ -36,6 +37,9 @@ Shape (all values come from SRD 2.0; page numbers are PDF pages):
   "dynamicCountdown": {                              // p.91, ticks per outcome
     "progress":    { "critical": 0, "successHope": 0, "successFear": 0, "failureHope": 0, "failureFear": 0 },
     "consequence": { "critical": 0, "successHope": 0, "successFear": 0, "failureHope": 0, "failureFear": 0 }
+  },
+  "damageToHp": {                                    // p.50, Hit Points marked per hit
+    "belowMajor": 0, "major": 0, "severe": 0
   }
 }
 ```
