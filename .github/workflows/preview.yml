@@ -10,9 +10,10 @@ permissions:
   contents: write
   pull-requests: write
 
-# Shared with deploy.yml, so two publishes to gh-pages never race.
+# One group per branch, so a PR's runs (and its removal) go in order, and never push out
+# the main deploy. publish-pages.sh retries if two publishes push at the same moment.
 concurrency:
-  group: gh-pages
+  group: preview-${{ github.head_ref }}
   cancel-in-progress: false
 
 jobs:

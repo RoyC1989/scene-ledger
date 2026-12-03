@@ -9,9 +9,10 @@ on:
 permissions:
   contents: write
 
-# Shared with preview.yml, so two publishes to gh-pages never race.
+# Only the newest main matters: a waiting deploy is replaced by a newer one.
+# Previews have their own groups; publish-pages.sh retries if they push at the same moment.
 concurrency:
-  group: gh-pages
+  group: pages-deploy
   cancel-in-progress: false
 
 jobs:
