@@ -1,0 +1,51 @@
+name: Preview
+
+# Each PR gets a copy at https://royc1989.github.io/scene-ledger/preview/<branch>/.
+# Closing or merging the PR removes it. Previews never get the locked numbers.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Shared with deploy.yml, so two publishes to gh-pages never race.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    # PRs from forks get a read-only token, so they can't publish.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+      PR: ${{ github.event.pull_request.number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Folder name from the branch
+        run: |
+          slug=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9._-' '-')
+          echo "SLUG=$slug" >> "$GITHUB_ENV"
+          echo "URL=https://royc1989.github.io/scene-ledger/preview/$slug/" >> "$GITHUB_ENV"
+
+      - if: github.event.action != 'closed'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - if: github.event.action != 'closed'
+        run: npm ci
+      - if: github.event.action != 'closed'
+        run: npm run build:pages
+      - if: github.event.action != 'closed'
+        run: scripts/publish-pages.sh "preview/$SLUG" dist
+      - if: github.event.action == 'opened' || github.event.action == 'reopened'
+        run: |
+          gh pr comment "$PR" --body "Preview: $URL (updates on every push; it can take a minute after the run finishes)."
+
+      - if: github.event.action == 'closed'
+        run: scripts/publish-pages.sh "preview/$SLUG"

@@ -1,0 +1,29 @@
+name: Deploy
+
+# Publishes main to https://royc1989.github.io/scene-ledger/ via the gh-pages branch.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Shared with preview.yml, so two publishes to gh-pages never race.
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run build:pages
+      # Step 7 adds the encrypt step here; it must stay optional so the build works without secrets.
+      - run: scripts/publish-pages.sh . dist
