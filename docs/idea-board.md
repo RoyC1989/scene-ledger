@@ -257,7 +257,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - **Previews never get locked data**; they always show the locked view. Only the main deploy will encrypt the numbers (step 7).
    - **Until the app exists**, the build also copies `docs/mockups/` to `/scene-ledger/mockups/`, so the owner can click through the mockup on a tablet.
    - The build must keep working without any secrets (forks, PRs).
-   - **Built (2026-12-03):** `deploy.yml`, `preview.yml` and `scripts/publish-pages.sh` (one script both use; the main site never touches `preview/`). `npm run build:pages` = build + copy the mockups. Concurrency group `gh-pages`, shared by both.
+   - **Built (2026-12-03):** `deploy.yml`, `preview.yml` and `scripts/publish-pages.sh` (one script both use; the main site never touches `preview/`). `npm run build:pages` = build + copy the mockups. Concurrency: `pages-deploy` for main, one `preview-<branch>` group per PR; `publish-pages.sh` retries when two publishes push at once. (A single shared group lost the last deploy on 2026-12-03: GitHub keeps only one waiting run per group, so quick merges let preview removals push the deploy out.)
    - **Live (2026-12-03):** Pages serves `gh-pages` / root. Merging PR #7 published the main site and removed its preview, as designed.
    - **Later (step 6, PWA):** a service worker at `/scene-ledger/` would also control the previews under it. Register it only on the main site, or scope it so previews stay out.
    - Once the site is live: add the GitHub topic `tabletop-rpg` and a homepage URL to the repo, so it shows up on the owner's homepage (royc1989.github.io picks projects up by topic).
