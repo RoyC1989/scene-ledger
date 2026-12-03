@@ -44,7 +44,8 @@ jobs:
       - if: github.event.action != 'closed'
         run: scripts/publish-pages.sh "preview/$SLUG" dist
       - if: github.event.action == 'opened' || github.event.action == 'reopened'
-        run: gh pr comment "$PR" --body "Preview: $URL (updates on every push; it can take a minute after the run finishes)."
+        run: |
+          gh pr comment "$PR" --body "Preview: $URL (updates on every push; it can take a minute after the run finishes)."
 
       - if: github.event.action == 'closed'
         run: scripts/publish-pages.sh "preview/$SLUG"
