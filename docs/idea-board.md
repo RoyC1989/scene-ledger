@@ -5,6 +5,12 @@ This file is the starting plan. Update it as decisions are made; keep "Decided" 
 
 **Pitch:** a table-side companion that answers *"how hard should this hit?"* in seconds and keeps a light log of the current scene. Guidelines, not a scenario generator. The GM decides the story; the app gives the right size for it.
 
+**Two ways to use it (owner, 2026-12-03):**
+1. **Digital helper at the table:** a ledger for the scene on a laptop or tablet.
+2. **Printable source material for a paper campaign:** cards, fight sheets and reference pages to print and use without a screen.
+
+Design every feature so it works in both: the screen first, with a clean print version.
+
 ---
 
 ## Decided (2026-12-02, by the owner)
@@ -112,7 +118,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - **Automatic ticking:** logged rolls advance the scene's countdowns on their own, and you can tick or undo by hand.
    - **Rules text:** the definitions go in our own words. The SRD names the types (p.91).
 
-### Should-have (v1.x)
+### Should-have (v1.x), in roadmap order
 7. **Scene recap:** the log becomes a short Markdown summary to paste into session notes.
 8. **Character cards (NPCs)**, the owner's idea (2026-12-03). Small cards for the people the party meets.
    - **Portrait:** an uploaded picture (kept on the device, shrunk to a small size), or a **generated SVG placeholder**: a silhouette whose shape and colours come from the name, so every NPC looks different without any art.
@@ -123,26 +129,42 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
      - description;
      - **Difficulty:** a baseline for actions against them, with a tier-based suggestion from the locked numbers;
      - **abilities:** a few named features (action / reaction / passive, the same shape as adversary features).
-   - **Ideas added by Claude:**
-     - **Motive:** what they want, plus a "how they act" line, so they're easy to play on the spot.
-     - **Attitude to the party:** hostile / wary / neutral / friendly / devoted, changed with a tap.
-     - **Voice:** a speech tag ("speaks in questions", "never uses names").
-     - **Secret:** a GM-only field, hidden on any player view.
-     - **In this scene:** add NPCs to the scene card for one-tap access. The scene recap names who was there.
-     - **Make it a fight:** turn an NPC into a quick stat block. Pick an adversary type, and the tier benchmarks fill in the numbers.
-     - **Export/import:** cards as JSON; a printable player-safe version (no secret) is in the parking lot.
+   - **Motive:** what they want, plus a "how they act" line, so they're easy to play on the spot.
+   - **Attitude to the party:** hostile / wary / neutral / friendly / devoted, changed with a tap.
+   - **Voice:** a speech tag ("speaks in questions", "never uses names").
+   - **Secret:** a GM-only field, hidden in player views and player prints.
+   - **In this scene:** add NPCs to the scene card for one-tap access. The scene recap names who was there.
+   - **Make it a fight:** one tap opens the fight builder (block 9) with this NPC as the adversary.
+   - **Export/import:** cards as JSON.
+9. **Fight builder ("Make it a fight")**, the owner finds the adversary types confusing, so this block explains as much as it builds.
+   - **"Which type is this?" helper:** a few plain questions lead to a suggested type:
+     - Does it fight alone against the whole party?
+     - Is it a crowd?
+     - Does it lead others?
+     - Does it hit hard and take a beating?
+     - Does it strike from afar?
+     - Does it ambush and slip away?
+     - Does it buff allies or disrupt?
+     - Is the challenge talking rather than fighting?
+   - **Type cards in our own words:** each type gets one line on its role at the table, when to use it, and when not to, with a tiny example ("a bandit captain with four thugs = Leader + Minions").
+   - **Quick stat block:** after picking the type and tier, the tier benchmarks (locked numbers) fill in Difficulty, thresholds, attack and a damage range. Light / typical / harsh still applies.
+   - **Encounter budget:** add adversaries to a fight and see the Battle Points budget for the party size (formula and costs from the locked numbers). It warns when the fight is over or under budget.
+   - **Hand-off:** a built fight can be dropped into the current scene.
+10. **Location cards:** the NPC card format for places, with look, mood, dangers, who's there and the environment type (which links to the consequence guide's context).
+11. **Spotlight tracker:** who has had the spotlight this scene, so quiet players get their moment. One tap per PC; shows who has waited longest.
+12. **Story threads:** open hooks, clues and promises, carried over between sessions; link them to NPCs, locations and scenes. Mark them resolved, and the recap mentions it.
+13. **Print mode (paper campaigns):** everything printable as clean, ink-light A4/Letter pages, a GM aid away from the screen too.
+    - **NPC and location cards:** several per page, cut-out size, with a **player-safe version** that leaves out secrets and GM-only fields.
+    - **Fight sheets:** the built stat blocks.
+    - **GM reference sheet:** consequence guide, countdown types, tier reference.
+    - **Scene sheet:** a blank or filled-in roll log with countdown boxes, to track on paper.
+    - **How:** done with print CSS (the browser's "Save as PDF"), no PDF library. Prints that show locked numbers carry the DPCGL attribution (printed cards are a permitted format anyway).
 
 ### Parking lot
 - House-rules layer: the GM's own options, stored apart from the base data, with export/import as JSON.
-- Location cards: the same card format for places (look, mood, dangers, who's there), linked to an environment type.
-- Spotlight tracker: who has had the spotlight this scene, so quiet players get their moment.
-- Story threads: a short list of open hooks, clues and promises that carries over between sessions.
-- Printable NPC cards: a player-safe version without the secret, to hand out at the table.
 - Party panel: per-PC thresholds, HP and Stress, for an exact damage readout.
 - Typed rolls: enter the actual dice and the app picks the outcome.
-- Battle Points calculator (exists elsewhere; low priority).
-- Printable GM cards (PDF): "digital print … cards" *is* a permitted format.
-- Read-only player view showing Fear and countdowns.
+- Read-only player view showing Fear, countdowns and player-safe cards.
 - E-ink display at the table (homewizard-eink know-how).
 - GitHub topic `tabletop-rpg` so the project lights up on the owner's homepage once public.
 
@@ -175,7 +197,16 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - The encrypt script and the unlock screen.
    - The owner sets both secrets (`gh secret set SCENE_LEDGER_DATA < file`, `gh secret set SCENE_LEDGER_PASSPHRASE`), then the local JSON is deleted.
 7. **`deploy.yml`, first Pages deploy** (owner's go-ahead).
-8. **v1.x:** scene recap, then character cards (block 8). Do the SVG placeholder portraits first; they're the fun part to get right.
+8. **v1.x**, in this order:
+   - scene recap;
+   - character cards (do the SVG placeholder portraits first, they're the fun part to get right);
+   - fight builder;
+   - location cards;
+   - spotlight tracker;
+   - story threads;
+   - print mode.
+
+   Print styles can grow along with each block; the block 13 work is making it complete and polished.
 9. **Later:** the parking lot.
 
 ## Sources
