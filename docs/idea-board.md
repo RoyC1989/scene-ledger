@@ -204,7 +204,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
   - **Print:** choose what to print.
 - **Modules:** each view is its own module folder (`src/modules/<name>/`), with its view, state slice and print styles. Modules register themselves in one list. Adding, removing or reordering a feature means editing that list, and nothing else changes.
 - **Domain core:** `src/core/` holds pure, tested TypeScript (outcomes, tiers, dice, countdowns, Fear, spotlight) and doesn't depend on the UI.
-- **Routing and UI:** hash routing (`#/table`, `#/cast/…`), so it works on GitHub Pages without a server. No UI framework unless it clearly pays off; decide in step 1.
+- **Routing and UI:** hash routing (`#/table`, `#/cast/…`), so it works on GitHub Pages without a server. **Decided in step 1: no UI framework** (plain TypeScript and DOM). Revisit only if the views in step 5 get painful without one.
 
 ## Where the save lives
 
@@ -217,7 +217,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 - **Later (parking lot):** sync through a file in a cloud folder the GM already uses, or a private GitHub gist.
 
 ## Roadmap (next sessions)
-1. **Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.
+1. ~~**Scaffold:** Vite + TS + Vitest, `ci.yml`, a readme with Quick start.~~ Done (2026-12-03).
 2. **Domain core (pure TS, fully tested):**
    - outcomes and tiers;
    - the dice-range → light/typical/harsh and expected-HP helper;
@@ -240,7 +240,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - story threads;
    - print mode.
 
-   Print styles can grow along with each block; the block 13 work is making it complete and polished.
+   Print styles can grow along with each block; the print mode step (building block 13) makes them complete and polished.
 9. **Later:** the parking lot.
 
 ## Sources
