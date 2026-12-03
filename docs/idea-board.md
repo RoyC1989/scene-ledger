@@ -197,7 +197,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 | Layout | Laptop/tablet landscape first (log left, guide right); single column on phone. |
 | Data | `data/guidance/*.json`: our own wording (in git). Locked numbers: a JSON file following `data/benchmarks.schema.md`, from secrets only. House rules: on the device, exportable. |
 | Tests | Given/When/Then, one concept per test (outcome → options; dice range → expected HP; dynamic countdown advancement; encrypt → decrypt round trip; wrong passphrase fails cleanly). |
-| CI/CD | `ci.yml`: test + build on push/PR. `deploy.yml`: on push to main, build, encrypt the data from the secrets if present, deploy to Pages. |
+| CI/CD | `ci.yml`: test + build on push/PR. `deploy.yml`: on push to main, build, encrypt the data from the secrets if present (step 7), publish to the `gh-pages` branch root. `preview.yml`: per PR, build without secrets into `gh-pages` under `preview/<branch>/`, comment the link, remove it when the PR closes. |
 
 ## App structure (one app, switchable parts)
 
@@ -238,17 +238,29 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 3. ~~**Guidance data in our own words** (`data/guidance/`): suggested consequences per outcome × context × severity, plus the consequence guide logic.~~ Done (2026-12-03). Notes:
    - Two suggestions per context × outcome × severity, plus openings for a critical or a success with Hope, and Fear ideas per tier. A test keeps digits out of the guidance, so no rules numbers slip in.
    - The guide logic is `buildGuide` in `src/core/guide.ts`. Social scenes offer no damage roll, and "separated" is only offered on a failure with Fear.
-4. **First visual design:** a static mockup of the main screen (laptop/tablet landscape), checked with the owner. **Then the owner makes the repo public.**
-   - Right after that, add a ruleset on `main` (only possible once the repo is public, or with a paid plan):
+4. ~~**First visual design:** a static mockup of the main screen, checked with the owner.~~ Done (2026-12-03), in `docs/mockups/`:
+   - `table.html`: the Table view in the house style (see "Look" and "Portraits" under Decided). A switch in the corner shows it locked or unlocked. All numbers in it are made-up samples, checked against the SRD text.
+   - `portraits.html` + `portraits.js`: the ancestry silhouettes, all variants side by side.
+   - The owner will give finer feedback on the live app, so the mockup is a starting point, not a spec.
+   - **Then the repo goes public**, and right after that a ruleset on `main` (only possible once the repo is public, or with a paid plan):
      - require a pull request, with no required approvals, because the owner can't approve their own PRs;
      - require the CI check (`test-and-build`) to pass;
      - block force-pushes and deleting `main`.
-5. **UI:** app shell with navigation, Table view (scene card, roll log, consequence guide, countdowns, party tokens, Fear), Reference view; campaign save in IndexedDB plus export/import.
-6. **Locked numbers:**
+5. **Pages deploy with PR previews.** The owner decided (2026-12-03) to deploy *before* building the UI: feedback is easier on something you can click.
+   - **Main site:** on push to `main`, build and publish to `royc1989.github.io/scene-ledger/` (Vite `base: '/scene-ledger/'`).
+   - **Previews:** every PR gets its own copy at `/scene-ledger/preview/<branch>/`, with the link posted as a PR comment. Closing or merging the PR removes it.
+   - **How:** Pages serves one site per repo, so both workflows publish into folders of a `gh-pages` branch (Pages source: "Deploy from a branch", `gh-pages` / root). Use one concurrency group so two publishes never race. Keep it to `actions/checkout` and plain `git` commands, no third-party actions unless they really save work.
+   - **Previews never get locked data**; they always show the locked view. Only the main deploy will encrypt the numbers (step 7).
+   - **Until the app exists**, the build also copies `docs/mockups/` to `/scene-ledger/mockups/`, so the owner can click through the mockup on a tablet.
+   - The build must keep working without any secrets (forks, PRs).
+   - Once the site is live: add the GitHub topic `tabletop-rpg` and a homepage URL to the repo, so it shows up on the owner's homepage (royc1989.github.io picks projects up by topic).
+6. **UI:** app shell with navigation, Table view (scene card, roll log, consequence guide, countdowns, party tokens, Fear), Reference view; campaign save in IndexedDB plus export/import.
+   - Follow the mockup and the "Look" / "Portraits" decisions; port `docs/mockups/portraits.js` into `src/` with tests.
+   - Build it in small PRs, each with a preview link for the owner to try.
+7. **Locked numbers:**
    - Claude writes the benchmarks JSON from `srd/` (local only, git-ignored).
-   - The encrypt script and the unlock screen.
+   - The encrypt script, the unlock screen, and the encrypt step in the main deploy.
    - The owner sets both secrets (`gh secret set SCENE_LEDGER_DATA < file`, `gh secret set SCENE_LEDGER_PASSPHRASE`), then the local JSON is deleted.
-7. **`deploy.yml`, first Pages deploy** (owner's go-ahead).
 8. **v1.x**, in this order:
    - scene recap;
    - character cards (do the SVG placeholder portraits first, they're the fun part to get right);
