@@ -1,0 +1,127 @@
+import type { Countdown } from './countdowns';
+import { advance, advanceAll, windBack } from './countdowns';
+import type { ConsequenceLevel } from './damage';
+import type { FearPool } from './fear';
+import { gainFear, spendFear } from './fear';
+import type { DynamicCountdownChart, SceneType, Tier } from './locked';
+import type { Outcome } from './outcomes';
+import { OUTCOMES, gainsFear } from './outcomes';
+
+/** Where the scene happens: a fight, or one of the environment types. */
+export const CONTEXTS = ['combat', 'exploration', 'social', 'traversal', 'event'] as const;
+export type Context = (typeof CONTEXTS)[number];
+
+export interface Scene {
+  readonly name: string;
+  readonly consequenceLevel: ConsequenceLevel;
+  readonly sceneType: SceneType;
+  readonly context: Context;
+  readonly tier: Tier;
+}
+
+/** Everything that can happen at the table. The table state is these events replayed. */
+export type TableEvent =
+  | { readonly type: 'roll'; readonly outcome: Outcome; readonly note?: string }
+  | { readonly type: 'consequence'; readonly text: string }
+  | { readonly type: 'fearSpent'; readonly amount: number; readonly note?: string }
+  | { readonly type: 'fearGained'; readonly amount: number; readonly note?: string }
+  | { readonly type: 'rest' }
+  | { readonly type: 'countdownAdded'; readonly countdowns: readonly Countdown[] }
+  | { readonly type: 'countdownTicked'; readonly id: string; readonly steps: number }
+  | { readonly type: 'countdownRemoved'; readonly id: string }
+  | { readonly type: 'sceneUpdated'; readonly changes: Partial<Scene> };
+
+export interface LogEntry {
+  readonly event: TableEvent;
+  /** Ids of countdowns that reached 0 because of this event. */
+  readonly triggered: readonly string[];
+}
+
+export interface TableState {
+  readonly scene: Scene;
+  readonly fear: FearPool;
+  /** Fear spent in this scene, for the budget. */
+  readonly fearSpent: number;
+  readonly countdowns: readonly Countdown[];
+  readonly log: readonly LogEntry[];
+}
+
+/** The rules the events are played with. The chart is missing while the numbers are locked. */
+export interface TableRules {
+  readonly chart?: DynamicCountdownChart;
+}
+
+export function startTable(scene: Scene, fear: FearPool): TableState {
+  return { scene, fear, fearSpent: 0, countdowns: [], log: [] };
+}
+
+/**
+ * Begin the next scene: Fear carries over, long-term countdowns stay,
+ * everything else belongs to the old scene.
+ */
+export function nextScene(state: TableState, scene: Scene): TableState {
+  return {
+    ...startTable(scene, state.fear),
+    countdowns: state.countdowns.filter((countdown) => countdown.kind === 'longTerm'),
+  };
+}
+
+function logged(state: TableState, event: TableEvent, triggered: readonly string[] = []): TableState {
+  return { ...state, log: [...state.log, { event, triggered }] };
+}
+
+export function applyEvent(state: TableState, event: TableEvent, rules: TableRules = {}): TableState {
+  switch (event.type) {
+    case 'roll': {
+      const { countdowns, triggered } = advanceAll(state.countdowns, { type: 'roll', outcome: event.outcome }, rules.chart);
+      const fear = gainsFear(event.outcome) ? gainFear(state.fear) : state.fear;
+      return logged({ ...state, fear, countdowns }, event, triggered);
+    }
+    case 'rest': {
+      const { countdowns, triggered } = advanceAll(state.countdowns, { type: 'rest' }, rules.chart);
+      return logged({ ...state, countdowns }, event, triggered);
+    }
+    case 'fearSpent': {
+      const fear = spendFear(state.fear, event.amount);
+      const spent = state.fear.value - fear.value;
+      return logged({ ...state, fear, fearSpent: state.fearSpent + spent }, event);
+    }
+    case 'fearGained':
+      return logged({ ...state, fear: gainFear(state.fear, event.amount) }, event);
+    case 'consequence':
+      return logged(state, event);
+    case 'countdownAdded':
+      return logged({ ...state, countdowns: [...state.countdowns, ...event.countdowns] }, event);
+    case 'countdownTicked': {
+      const triggered: string[] = [];
+      const countdowns = state.countdowns.map((countdown) => {
+        if (countdown.id !== event.id) return countdown;
+        if (event.steps < 0) return Array.from({ length: -event.steps }).reduce<Countdown>(windBack, countdown);
+        const moved = advance(countdown, event.steps);
+        if (moved.triggers > countdown.triggers) triggered.push(countdown.id);
+        return moved;
+      });
+      return logged({ ...state, countdowns }, event, triggered);
+    }
+    case 'countdownRemoved':
+      return logged({ ...state, countdowns: state.countdowns.filter((c) => c.id !== event.id) }, event);
+    case 'sceneUpdated':
+      return logged({ ...state, scene: { ...state.scene, ...event.changes } }, event);
+  }
+}
+
+export function replay(start: TableState, events: readonly TableEvent[], rules: TableRules = {}): TableState {
+  return events.reduce((state, event) => applyEvent(state, event, rules), start);
+}
+
+/** Undo the last event by replaying all but the last one from the scene's start. */
+export function undoLast(start: TableState, current: TableState, rules: TableRules = {}): TableState {
+  const events = current.log.slice(start.log.length, -1).map((entry) => entry.event);
+  return replay(start, events, rules);
+}
+
+export function rollCounts(log: readonly LogEntry[]): Readonly<Record<Outcome, number>> {
+  const counts = Object.fromEntries(OUTCOMES.map((outcome) => [outcome, 0])) as Record<Outcome, number>;
+  for (const { event } of log) if (event.type === 'roll') counts[event.outcome] += 1;
+  return counts;
+}

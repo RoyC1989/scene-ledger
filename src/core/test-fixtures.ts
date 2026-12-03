@@ -1,0 +1,46 @@
+/**
+ * DUMMY numbers for tests. They are made up on purpose and are NOT the SRD
+ * values: real numbers never go into git (see CLAUDE.md).
+ */
+import type { LockedData, TierBenchmarks } from './locked';
+
+function tier(levels: [number, number], step: number): TierBenchmarks {
+  return {
+    levels,
+    adversary: {
+      attackModifier: step,
+      damageDice: { low: `1d4+${step}`, high: `1d8+${step + 2}` },
+      difficulty: 10 + step,
+      thresholds: { major: 5 + step, severe: 9 + step },
+    },
+    environment: {
+      damageDice: { low: `1d4`, high: `2d4+${step}` },
+      difficulty: 9 + step,
+    },
+  };
+}
+
+export const dummyLocked: LockedData = {
+  source: 'dummy test data',
+  tiers: {
+    '1': tier([1, 3], 1),
+    '2': tier([4, 6], 2),
+    '3': tier([7, 9], 3),
+    '4': tier([10, 12], 4),
+  },
+  fear: {
+    max: 7,
+    budgetBySceneType: {
+      incidental: [0, 2],
+      minor: [1, 2],
+      standard: [2, 5],
+      major: [3, 6],
+      climactic: [5, 7],
+    },
+  },
+  dynamicCountdown: {
+    progress: { critical: 5, successHope: 4, successFear: 0, failureHope: 0, failureFear: 1 },
+    consequence: { critical: 0, successHope: 1, successFear: 2, failureHope: 3, failureFear: 6 },
+  },
+  damageToHp: { belowMajor: 1, major: 4, severe: 9 },
+};

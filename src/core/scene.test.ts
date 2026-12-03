@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { createCountdown } from './countdowns';
+import type { Scene, TableEvent } from './scene';
+import { applyEvent, nextScene, replay, rollCounts, startTable, undoLast } from './scene';
+import { dummyLocked } from './test-fixtures';
+
+const scene: Scene = { name: 'The rope bridge', consequenceLevel: 'typical', sceneType: 'standard', context: 'traversal', tier: 1 };
+const rules = { chart: dummyLocked.dynamicCountdown };
+const start = startTable(scene, { value: 2, max: 7 });
+const countdown = (id: string, kind: 'standard' | 'longTerm' | 'consequence' = 'standard', startValue = 3) =>
+  createCountdown({ id, name: id, kind, start: startValue });
+
+describe('rolls', () => {
+  it('given a roll with Fear, when logged, then the GM gains a Fear', () => {
+    expect(applyEvent(start, { type: 'roll', outcome: 'failureFear' }).fear.value).toBe(3);
+  });
+
+  it('given a roll with Hope, when logged, then Fear stays the same', () => {
+    expect(applyEvent(start, { type: 'roll', outcome: 'failureHope' }).fear.value).toBe(2);
+  });
+
+  it('given a roll with a note, when logged, then the log keeps the note', () => {
+    const state = applyEvent(start, { type: 'roll', outcome: 'critical', note: 'Kira leaps the gap' });
+    expect(state.log[0]?.event).toEqual({ type: 'roll', outcome: 'critical', note: 'Kira leaps the gap' });
+  });
+
+  it('given several rolls, when counted, then each outcome has its own count', () => {
+    const events: TableEvent[] = [
+      { type: 'roll', outcome: 'failureFear' },
+      { type: 'roll', outcome: 'failureFear' },
+      { type: 'roll', outcome: 'successHope' },
+    ];
+    expect(rollCounts(replay(start, events).log)).toEqual({ critical: 0, successHope: 1, successFear: 0, failureHope: 0, failureFear: 2 });
+  });
+});
+
+describe('countdowns at the table', () => {
+  it('given a scene countdown, when a roll is logged, then it ticks by itself', () => {
+    const state = replay(start, [{ type: 'countdownAdded', countdowns: [countdown('guards')] }, { type: 'roll', outcome: 'successHope' }]);
+    expect(state.countdowns[0]?.value).toBe(2);
+  });
+
+  it('given a dynamic countdown and the chart, when a roll is logged, then it ticks by the chart', () => {
+    const events: TableEvent[] = [{ type: 'countdownAdded', countdowns: [countdown('flood', 'consequence', 9)] }, { type: 'roll', outcome: 'failureFear' }];
+    expect(replay(start, events, rules).countdowns[0]?.value).toBe(3); // dummy chart: 6
+  });
+
+  it('given a countdown that reaches 0 on a roll, when logged, then the log entry names it', () => {
+    const state = replay(start, [{ type: 'countdownAdded', countdowns: [countdown('guards', 'standard', 1)] }, { type: 'roll', outcome: 'critical' }]);
+    expect(state.log.at(-1)?.triggered).toEqual(['guards']);
+  });
+
+  it('given a long-term countdown, when the party rests, then it ticks', () => {
+    const state = replay(start, [{ type: 'countdownAdded', countdowns: [countdown('ritual', 'longTerm')] }, { type: 'rest' }]);
+    expect(state.countdowns[0]?.value).toBe(2);
+  });
+
+  it('given a countdown, when ticked by hand, then it moves by the given steps', () => {
+    const state = replay(start, [{ type: 'countdownAdded', countdowns: [countdown('guards')] }, { type: 'countdownTicked', id: 'guards', steps: 2 }]);
+    expect(state.countdowns[0]?.value).toBe(1);
+  });
+
+  it('given a ticked countdown, when ticked back by hand, then it goes up again', () => {
+    const events: TableEvent[] = [
+      { type: 'countdownAdded', countdowns: [countdown('guards')] },
+      { type: 'countdownTicked', id: 'guards', steps: 2 },
+      { type: 'countdownTicked', id: 'guards', steps: -1 },
+    ];
+    expect(replay(start, events).countdowns[0]?.value).toBe(2);
+  });
+
+  it('given a countdown, when removed, then it is gone', () => {
+    const state = replay(start, [{ type: 'countdownAdded', countdowns: [countdown('guards')] }, { type: 'countdownRemoved', id: 'guards' }]);
+    expect(state.countdowns).toEqual([]);
+  });
+});
+
+describe('Fear in a scene', () => {
+  it('given Fear in the pool, when the GM spends some, then the pool drops and the scene counts it', () => {
+    const state = applyEvent(start, { type: 'fearSpent', amount: 2 });
+    expect([state.fear.value, state.fearSpent]).toEqual([0, 2]);
+  });
+
+  it('given too little Fear, when the GM spends more, then only what was there counts as spent', () => {
+    expect(applyEvent(start, { type: 'fearSpent', amount: 5 }).fearSpent).toBe(2);
+  });
+
+  it('given Fear gained outside a roll (a rest), when logged, then the pool goes up', () => {
+    expect(applyEvent(start, { type: 'fearGained', amount: 2 }).fear.value).toBe(4);
+  });
+});
+
+describe('scene changes', () => {
+  it('given a scene, when its consequence level is changed, then the new level applies', () => {
+    expect(applyEvent(start, { type: 'sceneUpdated', changes: { consequenceLevel: 'high' } }).scene.consequenceLevel).toBe('high');
+  });
+
+  it('given a chosen consequence, when logged, then it is in the log', () => {
+    expect(applyEvent(start, { type: 'consequence', text: 'Separated' }).log).toHaveLength(1);
+  });
+});
+
+describe('undo', () => {
+  it('given a roll with Fear, when undone, then the Fear and the log entry are taken back', () => {
+    const current = replay(start, [{ type: 'roll', outcome: 'successHope' }, { type: 'roll', outcome: 'failureFear' }]);
+    const undone = undoLast(start, current);
+    expect([undone.fear.value, undone.log.length]).toEqual([2, 1]);
+  });
+
+  it('given a roll that ticked a countdown, when undone, then the countdown is back where it was', () => {
+    const current = replay(start, [{ type: 'countdownAdded', countdowns: [countdown('guards')] }, { type: 'roll', outcome: 'critical' }]);
+    expect(undoLast(start, current).countdowns[0]?.value).toBe(3);
+  });
+
+  it('given nothing logged, when undone, then the state is the scene start', () => {
+    expect(undoLast(start, start)).toEqual(start);
+  });
+});
+
+describe('next scene', () => {
+  it('given a finished scene, when the next one starts, then Fear carries over and the log is empty', () => {
+    const played = replay(start, [{ type: 'roll', outcome: 'failureFear' }]);
+    const next = nextScene(played, { ...scene, name: 'The camp' });
+    expect([next.fear.value, next.log.length, next.fearSpent]).toEqual([3, 0, 0]);
+  });
+
+  it('given scene and long-term countdowns, when the next scene starts, then only the long-term ones stay', () => {
+    const played = replay(start, [{ type: 'countdownAdded', countdowns: [countdown('guards'), countdown('ritual', 'longTerm')] }]);
+    expect(nextScene(played, scene).countdowns.map((c) => c.id)).toEqual(['ritual']);
+  });
+});
