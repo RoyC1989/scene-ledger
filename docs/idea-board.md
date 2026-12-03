@@ -227,7 +227,9 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - the dice-range → light/typical/harsh and expected-HP helper;
    - the Fear counter and the scene log model;
    - countdowns: every type, with automatic ticking from rolls.
-3. **Guidance data in our own words** (`data/guidance/`): suggested consequences per outcome × context × severity, plus the consequence guide logic.
+3. ~~**Guidance data in our own words** (`data/guidance/`): suggested consequences per outcome × context × severity, plus the consequence guide logic.~~ Done (2026-12-03). Notes:
+   - Two suggestions per context × outcome × severity, plus openings for a critical or a success with Hope, and Fear ideas per tier. A test keeps digits out of the guidance, so no rules numbers slip in.
+   - The guide logic is `buildGuide` in `src/core/guide.ts`. Social scenes offer no damage roll, and "separated" is only offered on a failure with Fear.
 4. **First visual design:** a static mockup of the main screen (laptop/tablet landscape), checked with the owner. **Then the owner makes the repo public.**
 5. **UI:** app shell with navigation, Table view (scene card, roll log, consequence guide, countdowns, party tokens, Fear), Reference view; campaign save in IndexedDB plus export/import.
 6. **Locked numbers:**
