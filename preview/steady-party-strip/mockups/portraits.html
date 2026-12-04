@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene Ledger: portrait sampler</title>
+<style>
+  body { margin: 0; padding: 24px; background: #0b0e17; color: #e6e9f0; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { color: #8f97ab; margin: 0 0 20px; }
+  .row { display: grid; grid-template-columns: 90px repeat(6, 76px); gap: 14px; align-items: center; margin-bottom: 14px; }
+  .row b { text-transform: capitalize; }
+  figure { margin: 0; display: grid; justify-items: center; gap: 4px; font-size: 11px; color: #8f97ab; }
+  figure div { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #ffffff1a; }
+  figure.lit div { box-shadow: 0 0 0 2px #f4b860, 0 0 18px #f4b860aa; }
+</style>
+</head>
+<body>
+<h1>Portrait sampler</h1>
+<p>Each row is one ancestry; the name picks the colours and a variant. The last one in each row is "in the spotlight".</p>
+<div id="grid"></div>
+<script src="portraits.js"></script>
+<script>
+  const names = ['Mira Vell', 'Oskar Brann', 'Tamsin Reed', 'Quill', 'Hadrik Stone', 'Sel'];
+  document.getElementById('grid').innerHTML = Object.keys(ANCESTRIES).map((a) =>
+    `<div class="row"><b>${a}</b>${names.map((n, i) => {
+      const lit = i === names.length - 1;
+      return `<figure class="${lit ? 'lit' : ''}"><div data-name="${n}" data-ancestry="${a}" ${lit ? 'data-lit' : ''}></div>${n}</figure>`;
+    }).join('')}</div>`).join('');
+  drawPortraits();
+</script>
+</body>
+</html>
