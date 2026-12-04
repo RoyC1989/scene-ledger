@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { firstScene } from '../../campaign/campaign';
 import { createCountdown } from '../../core/countdowns';
 import type { LogEntry, TableEvent } from '../../core/scene';
-import { lastRoll, logLines, sceneSummary } from './model';
+import { lastRoll, logLines, pickIdeas, sceneSummary } from './model';
 
 const entry = (event: TableEvent): LogEntry => ({ event, triggered: [] });
 
@@ -54,5 +54,21 @@ describe('logLines', () => {
   it('given a tick on a countdown from an earlier scene, when listed, then it is named from the known list', () => {
     const old = createCountdown({ id: 'o', name: 'The duke returns', kind: 'longTerm', start: 3 });
     expect(logLines([entry({ type: 'countdownTicked', id: 'o', steps: 1 })], [old])[0]?.detail).toBe('The duke returns');
+  });
+});
+
+describe('pickIdeas', () => {
+  const ideas = ['a', 'b', 'c', 'd', 'e'];
+
+  it('given a start, when picked, then that many ideas follow it', () => {
+    expect(pickIdeas(ideas, 1, 2)).toEqual(['b', 'c']);
+  });
+
+  it('given a start near the end, when picked, then it goes round to the beginning', () => {
+    expect(pickIdeas(ideas, 9, 2)).toEqual(['e', 'a']);
+  });
+
+  it('given no more ideas than asked for, when picked, then all of them are shown', () => {
+    expect(pickIdeas(['a', 'b'], 7, 2)).toEqual(['a', 'b']);
   });
 });

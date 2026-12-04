@@ -102,3 +102,12 @@ export function logLines(log: readonly LogEntry[], known: readonly Countdown[] =
   for (const { event } of log) if (event.type === 'countdownAdded') for (const c of event.countdowns) names.set(c.id, c.name);
   return log.map((entry) => line(entry, names)).reverse();
 }
+
+/**
+ * A few ideas out of a longer list, going round: `start` moves on with every roll (and every
+ * "Other ideas"), so the GM doesn't see the same two lines all evening.
+ */
+export function pickIdeas<T>(ideas: readonly T[], start: number, count: number): readonly T[] {
+  if (ideas.length <= count) return ideas;
+  return Array.from({ length: count }, (_, i) => ideas[(start + i) % ideas.length]!);
+}

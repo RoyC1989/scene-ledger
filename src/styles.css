@@ -416,3 +416,5 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
   font-variant-numeric: tabular-nums; border-radius: 8px; padding: 0 4px; }
 .fear-pool button.count:hover, .fear-pool button.count:focus-visible { outline: 1px solid var(--accent); }
 .fear-pool form.count input { width: 3.2em; font-size: 22px; text-align: center; }
+.guide .other-ideas { margin-top: 8px; }
+.guide .other-ideas button { padding: 3px 12px; font-size: 14px; }

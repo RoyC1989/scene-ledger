@@ -14,7 +14,7 @@ import type { Module } from '../module';
 import { countdownsFromForm, type CountdownForm } from './countdowns-model';
 import { countdownsHtml, readCountdownForm } from './countdowns-panel';
 import { partyHtml, readPcForm, type PartyUi } from './party-panel';
-import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, sceneSummary, type LogLine } from './model';
+import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, pickIdeas, sceneSummary, type LogLine } from './model';
 
 /** Screen-only state, not saved: the severity picked for the current roll and a half-typed note. */
 let severity: Severity | undefined;
@@ -23,6 +23,9 @@ let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
 /** The log line being edited, by its place in the scene's events. */
 let editingLine: number | undefined;
+/** How many suggestions the guide shows at once, and how far "Other ideas" has moved on since the last roll. */
+const IDEAS_SHOWN = 2;
+let ideaShift = 0;
 /** Whether the Fear count is a field to type in. */
 let editingFear = false;
 /** The scene form that's open, if any. */
@@ -245,7 +248,7 @@ function guideHtml(table: TableState, rolls: number): string {
   const current = severity ?? startingSeverity(table.scene.consequenceLevel);
   const party = active.campaign().party.map(({ name, thresholds }) => ({ name, thresholds }));
   const guide = buildGuide({ outcome, context: table.scene.context, tier: table.scene.tier, severity: current, party }, guidance, lockedData());
-  const suggestions = guide.suggestions
+  const suggestions = pickIdeas(guide.suggestions, rolls * IDEAS_SHOWN + ideaShift, IDEAS_SHOWN)
     .map((s) => {
       const costs = s.costs.map((c) => guidance.costs[c].label).join(' · ');
       return `<button data-log="${esc(s.text)}"><span>${esc(s.text)}${costs ? `<small>${esc(costs)}</small>` : ''}</span><span class="add">+ Log</span></button>`;
@@ -274,6 +277,7 @@ function guideHtml(table: TableState, rolls: number): string {
   <h3>${esc(guide.headline)}</h3>
   <p class="framing">${esc(guide.framingText)}</p>
   <div class="suggest">${suggestions}</div>
+  ${guide.suggestions.length > IDEAS_SHOWN ? '<p class="row other-ideas"><button class="ghost" data-act="other-ideas">↻ Other ideas</button></p>' : ''}
   ${dials}
   ${costs}
   ${fearIdea}
@@ -419,6 +423,9 @@ export const table: Module = {
         const mode = act === 'scene-edit' ? 'edit' : 'next';
         sceneForm = sceneForm === mode ? undefined : mode;
         draw(root);
+      } else if (act === 'other-ideas') {
+        ideaShift += IDEAS_SHOWN;
+        draw(root);
       } else if (act === 'fear-edit') {
         editingFear = true;
         draw(root);
@@ -438,6 +445,7 @@ export const table: Module = {
         note = '';
         severity = undefined;
         editingLine = undefined;
+        ideaShift = 0;
         active.change((c, now) => logRoll(c, roll as Outcome, text, now));
       } else if (sev) {
         severity = sev as Severity;
