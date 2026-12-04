@@ -22,6 +22,40 @@ let note = '';
 let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
 const partyUi: PartyUi = {};
+/** The button to focus again after the next redraw (every change redraws the view, open dialog included). */
+let refocus: string | undefined;
+let dialogWasOpen = false;
+
+function closeParty(): void {
+  partyUi.openId = undefined;
+  partyUi.form = undefined;
+  partyUi.error = undefined;
+}
+
+let watchingRoute = false;
+
+/** A selector for the same button after a redraw, from its data attributes. */
+function selectorFor(button: HTMLElement): string {
+  return Object.entries(button.dataset)
+    .map(([key, value]) => `[data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(value ?? '')}"]`)
+    .join('');
+}
+
+/** Shows the PC card or form as a modal: it floats over the page, so nothing else moves. */
+function showPartyDialog(root: HTMLElement): void {
+  const dialog = root.querySelector<HTMLDialogElement>('dialog.pc-dialog');
+  if (!dialog) {
+    dialogWasOpen = false;
+    return;
+  }
+  // Only animate when it first opens, not on every redraw while it's open.
+  if (dialogWasOpen) dialog.classList.add('steady');
+  dialog.showModal();
+  dialogWasOpen = true;
+  const again = refocus ? dialog.querySelector<HTMLElement>(refocus) : null;
+  refocus = undefined;
+  if (again && !(again as HTMLButtonElement).disabled) again.focus();
+}
 
 const FRAMING_TEXT = { none: 'no move needed', soft: 'make a soft move', hard: 'make a hard move' } as const;
 const OUTCOME_BUTTON: Readonly<Record<Outcome, { title: string; sub?: string; tone: string }>> = {
@@ -168,6 +202,7 @@ ${partyHtml(active.campaign(), partyUi)}
   ${guideHtml(table, rolls)}
 </div>`;
   for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
+  showPartyDialog(root);
 }
 
 function log(event: TableEvent): void {
@@ -188,9 +223,13 @@ function sceneFrom(form: HTMLFormElement): Scene {
 /** Clicks on the party strip and the open PC card. Returns whether it handled the click. */
 function handlePartyClick(root: HTMLElement, button: HTMLButtonElement): boolean {
   const { pc, mark: track, delta, id, cond, spot, removePc, act } = button.dataset;
+  if (button.closest('dialog')) refocus = selectorFor(button);
   if (pc) {
-    partyUi.openId = partyUi.openId === pc ? undefined : pc;
+    partyUi.openId = pc;
     partyUi.form = undefined;
+    draw(root);
+  } else if (act === 'close-pc') {
+    closeParty();
     draw(root);
   } else if (track && id) {
     active.change((c, now) => updateParty(c, id, (p) => mark(p, track as TrackName, Number(delta)), now));
@@ -200,7 +239,7 @@ function handlePartyClick(root: HTMLElement, button: HTMLButtonElement): boolean
     active.change((c, now) => toggleSpotlight(c, spot, now));
   } else if (removePc) {
     if (!confirm('Remove this character from the party?')) return true;
-    partyUi.openId = undefined;
+    closeParty();
     active.change((c, now) => updateParty(c, removePc, () => undefined, now));
   } else if (act === 'add-pc' || act === 'edit-pc' || act === 'cancel-pc') {
     partyUi.form = act === 'add-pc' ? 'add' : act === 'edit-pc' ? 'edit' : undefined;
@@ -230,6 +269,11 @@ export const table: Module = {
   id: 'table',
   label: 'Table',
   render(root) {
+    if (!watchingRoute) {
+      // Leaving the Table view closes the PC dialog, so it doesn't pop up again on the way back.
+      window.addEventListener('hashchange', closeParty);
+      watchingRoute = true;
+    }
     draw(root);
 
     root.addEventListener('input', (event) => {
@@ -237,7 +281,18 @@ export const table: Module = {
       if (input.hasAttribute('data-note')) note = input.value;
     });
 
+    // Esc closes the dialog; so does a click on the dimmed page around it (the click lands on the dialog itself).
+    root.addEventListener('close', (event) => {
+      const dialog = event.target as HTMLElement;
+      // A redraw removes the open dialog too; only a dialog still on the page was really closed.
+      if (!dialog.matches('dialog.pc-dialog') || !dialog.isConnected) return;
+      closeParty();
+      draw(root);
+    }, true);
+
     root.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.matches('dialog.pc-dialog')) return (target as HTMLDialogElement).close();
       const button = (event.target as HTMLElement).closest('button');
       if (!button || (button.closest('form') && button.type === 'submit')) return;
       const { roll, sev, act, idea } = button.dataset;
@@ -279,6 +334,7 @@ export const table: Module = {
       if (form.dataset.form === 'condition') {
         const condition = String(new FormData(form).get('condition') ?? '');
         const id = form.dataset.id ?? '';
+        refocus = 'input[name="condition"]';
         return active.change((c, now) => updateParty(c, id, (pc) => toggleCondition(pc, condition), now));
       }
       if (form.dataset.form === 'countdown') {

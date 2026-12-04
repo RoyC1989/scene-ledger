@@ -18,15 +18,19 @@ function meter(name: TrackName, t: Track): string {
   return `<span class="meter">${TRACK_LABEL[name]} ${t.marked}/${t.max} <i style="--v:${pct}%;--c:${TRACK_COLOUR[name]}"></i></span>`;
 }
 
-/** A tap on the portrait moves the spotlight; a tap on the rest opens the card. */
+/**
+ * A tap on the portrait moves the spotlight; a tap on the rest opens the card.
+ * Every token has the same height whatever its state, so the page never jumps:
+ * the spotlight shows as light only, and the conditions line is always there.
+ */
 function token(pc: Pc, lit: boolean, open: boolean): string {
-  const badges = pc.conditions.length ? `<span class="badge">${esc(pc.conditions.join(' · '))}</span>` : '';
+  const conditions = esc(pc.conditions.join(' · '));
   const id = esc(pc.id);
   const spotLabel = lit ? `Take ${esc(pc.name)} out of the spotlight` : `Put ${esc(pc.name)} in the spotlight`;
   return `<div class="token${lit ? ' spot' : ''}${open ? ' open' : ''}">
   <button class="spot-toggle" data-spot="${id}" aria-pressed="${lit}" aria-label="${spotLabel}" title="${spotLabel}"><span class="portrait">${portraitSvg(pc.name, pc.ancestry, lit)}</span></button>
-  <button class="who" data-pc="${id}" aria-expanded="${open}"><span class="name">${esc(pc.name)}${lit ? ' <span class="wait">in the spotlight</span>' : ''}</span>
-  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}${badges}</button>
+  <button class="who" data-pc="${id}" aria-haspopup="dialog"><span class="name">${esc(pc.name)}${lit ? '<span class="sr-only">, in the spotlight</span>' : ''}</span>
+  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}<span class="badge"${conditions ? ` title="${conditions}"` : ''}>${conditions}</span></button>
 </div>`;
 }
 
@@ -48,7 +52,7 @@ function card(pc: Pc, lit: boolean): string {
     .filter((c) => !COMMON_CONDITIONS.some((x) => x.toLowerCase() === c.toLowerCase()))
     .map((c) => `<button class="on" data-cond="${esc(c)}" data-id="${id}" aria-pressed="true" title="Remove">${esc(c)} ×</button>`)
     .join('');
-  return `<section class="glass panel pc-card" aria-label="${esc(pc.name)}">
+  return `<section class="panel pc-card" aria-label="${esc(pc.name)}">
   <div class="pc-head">
     <span class="portrait big">${portraitSvg(pc.name, pc.ancestry, lit)}</span>
     <div><h3>${esc(pc.name)}</h3><span class="muted small">${pc.ancestry[0]!.toUpperCase() + pc.ancestry.slice(1)} · thresholds Major ${pc.thresholds.major} · Severe ${pc.thresholds.severe}</span></div>
@@ -56,7 +60,7 @@ function card(pc: Pc, lit: boolean): string {
       <button data-spot="${id}"${lit ? ' class="lit"' : ''}>${lit ? 'Spotlight off' : 'Spotlight'}</button>
       <button class="ghost" data-act="edit-pc">Edit</button>
       <button class="ghost" data-remove-pc="${id}">Remove</button>
-      <button class="ghost" data-pc="${id}" aria-label="Close">×</button>
+      <button class="ghost" data-act="close-pc" aria-label="Close" autofocus>×</button>
     </span>
   </div>
   <div class="steppers">${stepper(pc, 'hp')}${stepper(pc, 'stress')}${stepper(pc, 'hope')}</div>
@@ -71,10 +75,10 @@ function pcForm(mode: 'add' | 'edit', pc: Pc | undefined, error: string | undefi
   const num = (name: string, label: string, value: number | undefined) =>
     `<label class="field">${label} <input name="${name}" type="number" min="1" max="99" inputmode="numeric" value="${v(value)}" required></label>`;
   const ancestry = ANCESTRIES.map((a) => `<option value="${a}"${a === pc?.ancestry ? ' selected' : ''}>${a[0]!.toUpperCase() + a.slice(1)}</option>`).join('');
-  return `<section class="glass panel">
+  return `<section class="panel">
   <form data-form="pc" data-mode="${mode}" class="pc-form">
     <h2>${mode === 'add' ? 'Add a player character' : 'Edit ' + esc(pc?.name ?? '')}</h2>
-    <label class="field">Name <input name="name" maxlength="60" value="${esc(pc?.name ?? '')}" required></label>
+    <label class="field">Name <input name="name" maxlength="60" value="${esc(pc?.name ?? '')}" required autofocus></label>
     <label class="field">Portrait <select name="ancestry">${ancestry}</select></label>
     ${num('hpMax', 'Max HP', pc?.hp.max)}${num('stressMax', 'Max Stress', pc?.stress.max)}${num('hopeMax', 'Max Hope', pc?.hope.max)}
     ${num('major', 'Major threshold', pc?.thresholds.major)}${num('severe', 'Severe threshold', pc?.thresholds.severe)}
@@ -85,12 +89,14 @@ function pcForm(mode: 'add' | 'edit', pc: Pc | undefined, error: string | undefi
 </section>`;
 }
 
+/** The party strip, plus the open card or form in a dialog that floats over the page (see `showPartyDialog`). */
 export function partyHtml(campaign: Campaign, ui: PartyUi): string {
   const open = campaign.party.find((pc) => pc.id === ui.openId);
   const tokens = campaign.party.map((pc) => token(pc, pc.id === campaign.spotlightId, pc.id === open?.id)).join('');
-  const add = `<button class="token add" data-act="add-pc"><span class="portrait plus">+</span><span class="who"><span class="name">Add a PC</span><span class="muted small">HP, Stress, Hope</span></span></button>`;
-  const below = ui.form ? pcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? card(open, open.id === campaign.spotlightId) : '';
-  return `<section class="party" aria-label="Party">${tokens}${add}</section>${below}`;
+  const add = `<button class="token add" data-act="add-pc" aria-haspopup="dialog"><span class="portrait plus">+</span><span class="who"><span class="name">Add a PC</span><span class="muted small">HP, Stress, Hope</span></span></button>`;
+  const inside = ui.form ? pcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? card(open, open.id === campaign.spotlightId) : '';
+  const dialog = inside ? `<dialog class="pc-dialog glass" aria-label="${esc(open?.name ?? 'Add a player character')}">${inside}</dialog>` : '';
+  return `<section class="party" aria-label="Party">${tokens}${add}</section>${dialog}`;
 }
 
 export function readPcForm(form: HTMLFormElement): NewPc {
