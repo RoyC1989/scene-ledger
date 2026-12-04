@@ -8,7 +8,9 @@ import { SCENE_TYPES, TIERS, type SceneType, type Tier } from '../../core/locked
 import { OUTCOMES, outcomeInfo, type Outcome } from '../../core/outcomes';
 import { CONTEXTS, eventText, rollCounts, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
 import { guidance } from '../../guidance';
+import { hideSetup, setupChecklist, type SetupStep } from '../../campaign/setup';
 import { lockStatus, lockedData, tableRules } from '../../locked/state';
+import { hrefFor } from '../../shell/router';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
 import { countdownsFromForm, type CountdownForm } from './countdowns-model';
@@ -143,6 +145,24 @@ function sceneHtml(table: TableState, rolls: number): string {
   </div>
 </section>
 ${sceneForm ? sceneFormHtml(scene, sceneForm) : ''}`;
+}
+
+const SETUP_TEXT: Readonly<Record<SetupStep, string>> = {
+  name: `<a class="click ghost" href="${hrefFor('campaigns')}">Name the campaign</a>`,
+  party: '<button class="ghost" data-act="add-pc">Add the party</button> from their character sheets',
+  scene: '<button class="ghost" data-act="scene-edit">Name the first scene</button> and set the tier',
+  unlock: `<a class="click ghost" href="${hrefFor('campaigns')}">Unlock the rules numbers</a> on this device`,
+};
+
+/** A short checklist for a new campaign; it goes away once done, closed or play has started. */
+function setupHtml(): string {
+  const items = setupChecklist(active.campaign(), lockStatus());
+  if (!items.length) return '';
+  const lines = items.map(({ step, done }) => `<li class="${done ? 'done' : ''}"><span aria-hidden="true">${done ? '✓' : '○'}</span><span>${SETUP_TEXT[step]}${done ? '<span class="sr-only"> (done)</span>' : ''}</span></li>`).join('');
+  return `<section class="glass panel setup" aria-label="Getting started">
+  <div class="panel-head"><h2>Getting started</h2><button class="ghost" data-act="setup-hide">Hide</button></div>
+  <ol>${lines}</ol>
+</section>`;
 }
 
 /** Edit this scene, or set up the next one: a fresh name, the rest as now. */
@@ -295,7 +315,7 @@ function draw(root: HTMLElement): void {
   const table = currentTable(active.campaign(), tableRules());
   const rolls = Object.values(rollCounts(table.log)).reduce((a, b) => a + b, 0);
   const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
-  root.innerHTML = `${sceneHtml(table, rolls)}
+  root.innerHTML = `${setupHtml()}${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
 <div class="work">
   <div class="col">${rollHtml(table)}</div>
@@ -442,6 +462,8 @@ export const table: Module = {
       } else if (act === 'draft-cancel') {
         draft = undefined;
         draw(root);
+      } else if (act === 'setup-hide') {
+        active.change(hideSetup);
       } else if (act === 'other-ideas') {
         ideaShift += IDEAS_SHOWN;
         draw(root);

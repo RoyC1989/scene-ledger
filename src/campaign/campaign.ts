@@ -41,6 +41,8 @@ export interface Campaign {
   readonly updatedAt: string;
   /** When this campaign was last exported, for the backup reminder. */
   readonly lastExportAt?: string;
+  /** The GM closed the first-run checklist. */
+  readonly setupHidden?: boolean;
 }
 
 export const CAMPAIGN_FORMAT = 'scene-ledger/campaign';
