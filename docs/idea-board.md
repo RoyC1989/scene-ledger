@@ -282,7 +282,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
      - tokens get a fixed height: the spotlight shows by the beam and gold ring only (the "in the spotlight" line goes; it stays in the label for screen readers), and conditions sit in one reserved line that is always there, cut off with "…" when long (full list in the card and the tooltip);
      - the PC card opens as a modal (the browser's own `<dialog>`, no library): nothing on the page moves, clicking outside or Esc closes it, and on phones it slides up from the bottom. Edit and Add PC use the same dialog;
    - scene recap;
-   - **portraits show the PC's state** (owner, 2026-12-04): Done in the steady strip PR. HP drains the colour (grey when all is marked), Stress shades the edges, Hope is gold sparks; the spotlight beam comes from the upper left and sways like a hand-held lamp. The portrait design language is in `docs/portraits.md`: follow it for every change;
+   - **portraits show the PC's state** (owner, 2026-12-04): Done in the steady strip PR. HP drains the colour (grey when all is marked), Stress shades the edges, Hope is gold sparks; the spotlight beam comes from the upper left and sways like a hand-held lamp. The portrait design language is in `docs/portraits.md`: follow it for every change. HP and Stress show as boxes like the sheet's slots (filled = marked, the last empty one glows red as a warning), not bars; Hope as gold diamonds, since it's a resource;
    - character cards (do the SVG placeholder portraits first, they're the fun part to get right). Portraits for the other ancestries, one `SHAPES` entry each per `docs/portraits.md`;
    - fight builder;
    - location cards;

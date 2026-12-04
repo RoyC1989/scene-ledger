@@ -1,5 +1,5 @@
 import type { Campaign } from '../../campaign/campaign';
-import { ANCESTRIES, COMMON_CONDITIONS, type Ancestry, type NewPc, type Pc, type Track, type TrackName } from '../../campaign/party';
+import { ANCESTRIES, COMMON_CONDITIONS, type Ancestry, type NewPc, type Pc, type Track, type TrackName, trackState } from '../../campaign/party';
 import { esc } from '../../ui/html';
 import { portraitSvg } from '../../ui/portraits';
 
@@ -13,9 +13,18 @@ export interface PartyUi {
 const TRACK_LABEL: Readonly<Record<TrackName, string>> = { hp: 'HP', stress: 'Stress', hope: 'Hope' };
 const TRACK_COLOUR: Readonly<Record<TrackName, string>> = { hp: 'var(--hp)', stress: 'var(--stress)', hope: 'var(--hope)' };
 
+/**
+ * The track as boxes, like the slots on the character sheet: filled = marked.
+ * HP and Stress fill up as things get worse; Hope is a resource, so its boxes are gold diamonds.
+ */
+export function boxesHtml(name: TrackName, t: Track): string {
+  const boxes = Array.from({ length: t.max }, (_, i) => `<i${i < t.marked ? ' class="on"' : ''}></i>`).join('');
+  return `<span class="boxes ${name} ${trackState(t)}" style="--c:${TRACK_COLOUR[name]}">${boxes}</span>`;
+}
+
 function meter(name: TrackName, t: Track): string {
-  const pct = t.max ? Math.round((t.marked / t.max) * 100) : 0;
-  return `<span class="meter">${TRACK_LABEL[name]} ${t.marked}/${t.max} <i style="--v:${pct}%;--c:${TRACK_COLOUR[name]}"></i></span>`;
+  const label = `${TRACK_LABEL[name]}: ${t.marked} of ${t.max} marked`;
+  return `<span class="meter" title="${label}"><span class="label">${TRACK_LABEL[name]}</span>${boxesHtml(name, t)}<span class="sr-only">${label}</span></span>`;
 }
 
 /**
@@ -41,7 +50,8 @@ function stepper(pc: Pc, name: TrackName): string {
   return `<div class="stepper"><h2>${TRACK_LABEL[name]}</h2>
   <span class="row tight"><button data-mark="${name}" data-delta="-1" data-id="${id}" aria-label="${what}: one less"${t.marked > 0 ? '' : ' disabled'}>−</button>
   <b class="count" style="color:${TRACK_COLOUR[name]}">${t.marked}<small>/${t.max}</small></b>
-  <button data-mark="${name}" data-delta="1" data-id="${id}" aria-label="${what}: one more"${t.marked < t.max ? '' : ' disabled'}>+</button></span></div>`;
+  <button data-mark="${name}" data-delta="1" data-id="${id}" aria-label="${what}: one more"${t.marked < t.max ? '' : ' disabled'}>+</button></span>
+  ${boxesHtml(name, t)}</div>`;
 }
 
 function card(pc: Pc, lit: boolean): string {

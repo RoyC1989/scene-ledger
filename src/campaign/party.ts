@@ -10,6 +10,15 @@ export interface Track {
   readonly max: number;
 }
 
+/**
+ * How close a track is to all marked: the last empty slot matters (for HP the next mark
+ * means a death move, for Stress it spills over), so the app warns about it.
+ */
+export function trackState(t: Track): 'open' | 'last' | 'full' {
+  if (t.max > 0 && t.marked >= t.max) return 'full';
+  return t.max - t.marked === 1 ? 'last' : 'open';
+}
+
 /** A player character's token: what the GM needs to see at a glance. Numbers come from the sheet. */
 export interface Pc {
   readonly id: string;

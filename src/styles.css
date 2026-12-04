@@ -253,9 +253,21 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .token .name { font-weight: 600; display: block; }
 /* One line each, always present, so a token never changes height. */
 .token .name, .token .badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meter { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
-.meter i { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .08); position: relative; overflow: hidden; }
-.meter i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: var(--c); border-radius: 3px; }
+.meter { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
+/* Tracks as boxes, like the slots on the character sheet: filled = marked. */
+.boxes { display: flex; gap: 2px; min-width: 0; }
+.boxes i { flex: 0 1 10px; min-width: 3px; height: 8px; border-radius: 2px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+.boxes i.on { background: var(--c); border-color: var(--c); }
+/* One slot left: the next mark is a big deal (a death move, or Stress spilling over). */
+.boxes.last i:not(.on) { border-color: var(--hp); box-shadow: 0 0 6px rgb(239 122 107 / .8); }
+/* All marked: the label takes the track's colour too. */
+.meter:has(.boxes.hp.full) .label { color: var(--hp); }
+.meter:has(.boxes.stress.full) .label { color: var(--stress); }
+/* Hope is a resource, not damage: gold diamonds, and no warning when they run low. */
+.boxes.hope i { transform: rotate(45deg) scale(.8); border-radius: 1px; }
+.boxes.hope.last i:not(.on) { border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: none; }
+.stepper .boxes { margin-top: 2px; }
+.stepper .boxes i { flex: 0 0 10px; height: 10px; }
 .badge { font-size: 11px; color: var(--fear); margin-top: 2px; }
 /* Fixed line heights: text from a fallback font (the "·" between conditions) can't grow a token. */
 .token .badge { height: 16px; line-height: 16px; }
@@ -291,7 +303,7 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .pc-form { display: flex; flex-wrap: wrap; gap: 10px 18px; }
 .pc-form h2, .pc-form .row, .pc-form .warn { flex-basis: 100%; }
 .pc-form input[type="number"] { width: 5em; }
-@media (max-width: 820px) { .party { grid-template-columns: 1fr 1fr; } .token .portrait { width: 40px; height: 40px; } .meter { grid-template-columns: 1fr; gap: 2px; } }
+@media (max-width: 820px) { .party { grid-template-columns: 1fr 1fr; } .token .portrait { width: 40px; height: 40px; } .meter { grid-template-columns: 1fr; gap: 2px; } .boxes i { height: 6px; } }
 
 /* Reference */
 .ref-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
