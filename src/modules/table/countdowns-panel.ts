@@ -36,7 +36,7 @@ export function countdownsHtml(table: TableState, draft: Partial<CountdownForm>,
   const rows = table.countdowns.map((c) => row(c, went.has(c.id), chartUnlocked)).join('');
   const kinds = options([...COUNTDOWN_KINDS, 'pair'] as const, { ...KIND_LABELS, pair: 'A race: progress against consequence' }, draft.kind);
   return `
-<section class="glass panel" aria-label="Countdowns">
+<section class="glass panel countdowns" aria-label="Countdowns">
   <div class="panel-head"><h2>Countdowns</h2><button class="ghost" data-act="rest" title="Long-term countdowns move on a rest">Rest</button></div>
   ${rows || '<p class="muted small">No countdowns in this scene.</p>'}
   <details class="add-countdown" data-keep="add-countdown"${error ? ' open' : ''}>

@@ -116,10 +116,13 @@ function rollHtml(table: TableState): string {
     .map((l, i) => lineHtml(l, events.length - 1 - i, events))
     .join('');
   return `
-<section class="glass panel" aria-label="Roll">
+<section class="glass panel roll" aria-label="Roll">
   <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
   <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what are they trying? (optional)" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
+</section>
+<section class="glass panel log" aria-label="This scene's log">
+  <h2>This scene</h2>
   ${lines ? `<ul class="entries">${lines}</ul>` : '<p class="muted small empty">Nothing logged in this scene yet.</p>'}
 </section>`;
 }
@@ -218,8 +221,8 @@ function draw(root: HTMLElement): void {
   root.innerHTML = `${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
 <div class="work">
-  <div class="col">${rollHtml(table)}${countdownsHtml(table, countdownDraft, countdownError, lockStatus() === 'unlocked')}</div>
-  ${guideHtml(table, rolls)}
+  <div class="col">${rollHtml(table)}</div>
+  <div class="col">${guideHtml(table, rolls)}${countdownsHtml(table, countdownDraft, countdownError, lockStatus() === 'unlocked')}</div>
 </div>`;
   for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
   showPartyDialog(root);

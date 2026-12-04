@@ -184,8 +184,12 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
   border-radius: 10px; background: rgb(176 140 245 / .08); color: var(--muted); }
 .fear-idea b { color: var(--fear); font-weight: 600; }
 
+/* On a laptop the guide sits next to the roll buttons, the countdowns under it. On a narrow screen the
+   columns dissolve, so the guide comes right after the roll buttons, before the log. */
+.work .roll { order: 1; } .work .guide { order: 2; } .work .log { order: 3; } .work .countdowns { order: 4; }
 @media (max-width: 820px) {
   .scene, .work { display: grid; grid-template-columns: 1fr; }
+  .work .col { display: contents; }
   .fear-pool { margin-left: 0; width: fit-content; }
   .brand span { display: none; }
 }
