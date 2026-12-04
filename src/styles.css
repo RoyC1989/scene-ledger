@@ -401,3 +401,12 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 /* Undo says what it takes back, cut short when long. */
 .panel-head .undo { display: flex; max-width: 65%; min-width: 0; white-space: nowrap; }
 .panel-head .undo .what { overflow: hidden; text-overflow: ellipsis; font-size: 13px; align-self: center; }
+
+/* Keyboard keys, shown only where there is a mouse (so, most likely, a keyboard). */
+.oc .key, .keys-hint { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .oc .key { display: inline-block; margin-right: 10px; min-width: 1.4em; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px;
+    font: 11px/1.5 ui-monospace, monospace; color: var(--muted); text-align: center; align-self: flex-start; }
+  .oc b { flex: 1; }
+  .keys-hint { display: block; margin-top: 8px; }
+}

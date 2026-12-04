@@ -39,6 +39,41 @@ function closeParty(): void {
 }
 
 let watchingRoute = false;
+/** The Table view on the page now, for the keyboard keys (each redraw makes a new one). */
+let currentRoot: HTMLElement | undefined;
+
+/** Laptop keys: 1–5 log a roll, U undoes, F gains a Fear (Shift+F spends one), N goes to the note. */
+const KEYS: Readonly<Record<string, string>> = {
+  '1': '[data-roll="critical"]',
+  '2': '[data-roll="successHope"]',
+  '3': '[data-roll="successFear"]',
+  '4': '[data-roll="failureHope"]',
+  '5': '[data-roll="failureFear"]',
+  u: '[data-act="undo"]',
+  f: '[data-act="fear-gain"]',
+  F: '[data-act="fear-spend"]',
+};
+
+/** A key press works like a tap on its button, unless the GM is typing or a dialog is open. */
+function onKey(event: KeyboardEvent): void {
+  const root = currentRoot;
+  if (!root?.isConnected || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  const target = event.target as HTMLElement;
+  if (target.closest('input, textarea, select, [contenteditable]')) {
+    if (event.key === 'Escape' && target.matches('[data-note]')) target.blur();
+    return;
+  }
+  if (document.querySelector('dialog[open]')) return;
+  if (event.key === 'n' || event.key === 'N') {
+    event.preventDefault();
+    root.querySelector<HTMLInputElement>('[data-note]')?.focus();
+    return;
+  }
+  const button = KEYS[event.key] ? root.querySelector<HTMLButtonElement>(KEYS[event.key]!) : null;
+  if (!button || button.disabled) return;
+  event.preventDefault();
+  button.click();
+}
 
 /** A selector for the same button after a redraw, from its data attributes. */
 function selectorFor(button: HTMLElement): string {
@@ -120,7 +155,7 @@ function rollHtml(table: TableState): string {
   const counts = rollCounts(table.log);
   const buttons = OUTCOMES.map((o) => {
     const b = OUTCOME_BUTTON[o];
-    return `<button class="oc ${b.tone}" data-roll="${o}"><b>${b.title}${b.sub ? `<small>${b.sub}</small>` : ''}</b><span>${counts[o]}</span></button>`;
+    return `<button class="oc ${b.tone}" data-roll="${o}"><kbd class="key" aria-hidden="true">${OUTCOMES.indexOf(o) + 1}</kbd><b>${b.title}${b.sub ? `<small>${b.sub}</small>` : ''}</b><span>${counts[o]}</span></button>`;
   }).join('');
   const events = active.campaign().events;
   const lines = logLines(table.log, active.campaign().sceneStart.countdowns)
@@ -131,6 +166,7 @@ function rollHtml(table: TableState): string {
   <div class="panel-head"><h2>Log a roll</h2>${undoButton(table)}</div>
   <label class="note"><span class="sr-only">Note for the next roll, or press Enter to log it on its own</span><input data-note title="A note for the next roll. Press Enter to log it on its own." placeholder="${esc(notePlaceholder())}" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
+  <p class="muted small keys-hint">Keys: 1–5 log a roll · U undo · F / Shift+F gain or spend a Fear · N note · Esc leaves the note</p>
 </section>
 <section class="glass panel log" aria-label="This scene's log">
   <h2>This scene</h2>
@@ -321,6 +357,7 @@ export const table: Module = {
   render(root) {
     if (!watchingRoute) {
       // Leaving the Table view closes the PC dialog and a half-edited log line, so they don't pop up again on the way back.
+      document.addEventListener('keydown', onKey);
       window.addEventListener('hashchange', () => {
         closeParty();
         editingLine = undefined;
@@ -328,6 +365,7 @@ export const table: Module = {
       });
       watchingRoute = true;
     }
+    currentRoot = root;
     draw(root);
 
     // Enter in the note field logs the note on its own, without a roll.
