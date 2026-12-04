@@ -14,4 +14,8 @@ describe('module list', () => {
   it('given the module list, when read, then every route id is safe to use in a URL as is', () => {
     expect(modules.every((m) => /^[a-z]+$/.test(m.id))).toBe(true);
   });
+
+  it('given views that are not built yet, when the tabs are listed, then only working views get one', () => {
+    expect(modules.filter((m) => !m.hidden).map((m) => m.id)).toEqual(['table', 'recap', 'reference']);
+  });
 });

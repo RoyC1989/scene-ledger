@@ -10,11 +10,15 @@ export interface Module {
   render(root: HTMLElement, rest: readonly string[]): void;
 }
 
-/** A view that isn't built yet: a short note on what it will hold. */
+/**
+ * A view that isn't built yet: a short note on what it will hold. It gets no tab, so the bar
+ * only offers what works; the route still opens it, for a look ahead.
+ */
 export function placeholder(id: string, label: string, note: string): Module {
   return {
     id,
     label,
+    hidden: true,
     render(root) {
       root.innerHTML = `<section class="glass panel placeholder"><h1>${label}</h1><p>${note}</p></section>`;
     },
