@@ -269,6 +269,7 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .meter:has(.boxes.stress.full) .label { color: var(--stress); }
 /* Hope is a resource, not damage: gold diamonds, and no warning when they run low. */
 .boxes.hope i { transform: rotate(45deg) scale(.8); border-radius: 1px; }
+.token .boxes.hope i { flex: 0 0 auto; width: 8px; height: 8px; } /* square, so the turn makes a diamond */
 .boxes.hope.last i:not(.on) { border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: none; }
 .stepper .boxes { margin-top: 2px; }
 .stepper .boxes i { flex: 0 0 10px; height: 10px; }

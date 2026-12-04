@@ -39,7 +39,7 @@ function token(pc: Pc, lit: boolean, open: boolean): string {
   return `<div class="token${lit ? ' spot' : ''}${open ? ' open' : ''}">
   <button class="spot-toggle" data-spot="${id}" aria-pressed="${lit}" aria-label="${spotLabel}" title="${spotLabel}"><span class="portrait">${portraitSvg(pc.name, pc.ancestry, lit, pc)}</span></button>
   <button class="who" data-pc="${id}" aria-haspopup="dialog"><span class="name">${esc(pc.name)}${lit ? '<span class="sr-only">, in the spotlight</span>' : ''}</span>
-  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}<span class="badge"${conditions ? ` title="${conditions}"` : ''}>${conditions}</span></button>
+  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}${meter('hope', pc.hope)}<span class="badge"${conditions ? ` title="${conditions}"` : ''}>${conditions}</span></button>
 </div>`;
 }
 
