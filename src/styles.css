@@ -441,3 +441,4 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .wake[aria-pressed="true"] { color: var(--hope); border-color: rgb(244 184 96 / .5); }
 @media (max-width: 820px) { .wake .wake-text { display: none; } }
 @media print { .wake { display: none !important; } }
+.campaign-bar span.backup { border: 1px solid rgb(244 184 96 / .5); border-radius: 8px; cursor: help; }
