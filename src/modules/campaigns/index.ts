@@ -1,27 +1,13 @@
 import * as active from '../../campaign/active';
-import {
-  exportCampaign,
-  exportFileName,
-  markExported,
-  renameCampaign,
-  startNextSession,
-  type Campaign,
-} from '../../campaign/campaign';
+import { renameCampaign, startNextSession, type Campaign } from '../../campaign/campaign';
 import { isKept } from '../../campaign/store';
 import { lockAgain, lockStatus, tableRules, unlock } from '../../locked/state';
+import { downloadExport } from '../../ui/export-file';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const shortDate = (iso?: string) => (iso ? dateFormat.format(new Date(iso)) : 'never');
-
-function download(campaign: Campaign): void {
-  const url = URL.createObjectURL(new Blob([exportCampaign(campaign)], { type: 'application/json' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: exportFileName(campaign, new Date()) });
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  active.change(markExported);
-}
 
 const keptLine = (n: number) =>
   n === 0 ? 'Finished scenes are kept here for the recap once you start the next one.' : `${n === 1 ? '1 finished scene is' : `${n} finished scenes are`} kept for the recap.`;
@@ -131,7 +117,7 @@ export const campaigns: Module = {
       const button = (event.target as HTMLElement).closest('button');
       if (!button) return;
       const c = active.campaign();
-      if (button.dataset.action === 'export') download(c);
+      if (button.dataset.action === 'export') downloadExport(c);
       if (button.dataset.action === 'next-session') active.changeUndoable(`Session ${c.session + 1} started.`, (c, now) => startNextSession(c, now, tableRules()));
       if (button.dataset.action === 'lock') void lockAgain();
       if (button.dataset.open) void active.switchTo(button.dataset.open);
