@@ -245,7 +245,11 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .meter { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
 .meter i { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .08); position: relative; overflow: hidden; }
 .meter i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: var(--c); border-radius: 3px; }
-.badge { font-size: 11px; color: var(--fear); margin-top: 2px; min-height: 1.4em; }
+.badge { font-size: 11px; color: var(--fear); margin-top: 2px; }
+/* Fixed line heights: text from a fallback font (the "·" between conditions) can't grow a token. */
+.token .badge { height: 16px; line-height: 16px; }
+.token .name { height: 22px; line-height: 22px; }
+.token .meter { line-height: 14px; }
 
 /* The PC card and form float over the page as a modal, so nothing under them moves. */
 .pc-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; color: var(--text);
