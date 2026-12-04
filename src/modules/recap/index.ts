@@ -40,8 +40,8 @@ function sceneHtml(r: Recap): string {
   const tools = r.ongoing
     ? `<p class="row">${copyButton(key, 'Copy as Markdown')}<a class="click ghost" href="${hrefFor('table')}">Back to the table</a></p>`
     : `<form class="stack" data-form="note" data-id="${esc(r.id)}">
-    <label class="field">Your note <textarea name="note" rows="2" maxlength="600" placeholder="What mattered in this scene? (optional)">${esc(r.note ?? '')}</textarea></label>
-    <p class="row"><button>Save note</button>${copyButton(key, 'Copy as Markdown')}<button class="ghost" data-delete="${esc(r.id)}">Delete scene</button></p>
+    <label class="field">Your note <span class="muted small" data-saved></span><textarea name="note" rows="2" maxlength="600" placeholder="What mattered in this scene? (optional)">${esc(r.note ?? '')}</textarea></label>
+    <p class="row">${copyButton(key, 'Copy as Markdown')}<button class="ghost" data-delete="${esc(r.id)}">Delete scene</button></p>
   </form>`;
   return `<details class="scene-recap" data-key="${esc(key)}"${opened.has(key) ? ' open' : ''}>
   <summary><b>${esc(r.title)}</b>${r.ongoing ? ' <span class="live">now</span>' : ''}<small>${esc(r.summary)}</small></summary>
@@ -138,13 +138,17 @@ export const recap: Module = {
       true,
     );
 
-    root.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const form = event.target as HTMLFormElement;
-      if (form.dataset.form !== 'note') return;
-      const note = String(new FormData(form).get('note') ?? '');
+    // A note saves when the GM leaves the field, without a redraw: that would swallow the click
+    // that took them out of it (on Copy, say).
+    root.addEventListener('submit', (event) => event.preventDefault());
+    root.addEventListener('change', (event) => {
+      const area = event.target as HTMLTextAreaElement;
+      const form = area.closest<HTMLFormElement>('form[data-form="note"]');
+      if (!form || area.name !== 'note') return;
       const id = form.dataset.id ?? '';
-      active.change((c, now) => notePastScene(c, id, note, now));
+      active.changeQuietly((c, now) => notePastScene(c, id, area.value, now));
+      const saved = form.querySelector<HTMLElement>('[data-saved]');
+      if (saved) saved.textContent = '· saved';
     });
 
     root.addEventListener('click', (event) => {
