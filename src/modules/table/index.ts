@@ -128,7 +128,7 @@ function rollHtml(table: TableState): string {
     .join('');
   return `
 <section class="glass panel roll" aria-label="Roll">
-  <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
+  <div class="panel-head"><h2>Log a roll</h2>${undoButton(table)}</div>
   <label class="note"><span class="sr-only">Note for the next roll, or press Enter to log it on its own</span><input data-note title="A note for the next roll. Press Enter to log it on its own." placeholder="${esc(notePlaceholder())}" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
 </section>
@@ -136,6 +136,13 @@ function rollHtml(table: TableState): string {
   <h2>This scene</h2>
   ${lines ? `<ul class="entries">${lines}</ul>` : '<p class="muted small empty">Nothing logged in this scene yet.</p>'}
 </section>`;
+}
+
+/** Undo names the line it would take back, so a tap never surprises. */
+function undoButton(table: TableState): string {
+  const last = logLines(table.log, active.campaign().sceneStart.countdowns)[0];
+  if (!last) return '<button class="ghost undo" data-act="undo" disabled>↶ Undo</button>';
+  return `<button class="ghost undo" data-act="undo" title="Undo: ${esc(last.title)}">↶ Undo<span class="what">: ${esc(last.title)}</span></button>`;
 }
 
 /** The note field names the PC in the spotlight: their roll is the one logged. */
