@@ -23,6 +23,8 @@ export interface Scene {
 export type TableEvent =
   | { readonly type: 'roll'; readonly outcome: Outcome; readonly note?: string }
   | { readonly type: 'consequence'; readonly text: string }
+  /** Something worth remembering that isn't a roll: "they found the key". */
+  | { readonly type: 'note'; readonly text: string }
   | { readonly type: 'fearSpent'; readonly amount: number; readonly note?: string }
   | { readonly type: 'fearGained'; readonly amount: number; readonly note?: string }
   | { readonly type: 'rest' }
@@ -91,6 +93,7 @@ export function applyEvent(state: TableState, event: TableEvent, rules: TableRul
     case 'fearGained':
       return logged({ ...state, fear: gainFear(state.fear, event.amount) }, event);
     case 'consequence':
+    case 'note':
       return logged(state, event);
     case 'countdownAdded':
       return logged({ ...state, countdowns: [...state.countdowns, ...event.countdowns] }, event);
@@ -131,16 +134,16 @@ export function rollCounts(log: readonly LogEntry[]): Readonly<Record<Outcome, n
 
 /** The GM's own words on an event, if it can carry them: a roll's or Fear's note, or a consequence. */
 export function eventText(event: TableEvent): string | undefined {
-  if (event.type === 'consequence') return event.text;
+  if (event.type === 'consequence' || event.type === 'note') return event.text;
   if (event.type === 'roll' || event.type === 'fearSpent' || event.type === 'fearGained') return event.note ?? '';
   return undefined;
 }
 
-/** The event with new words. An empty note is dropped; a consequence keeps its text if the new one is empty. */
+/** The event with new words. An empty note on a roll is dropped; a consequence or note keeps its text if the new one is empty. */
 export function withText(event: TableEvent, text: string): TableEvent {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (eventText(event) === clean) return event;
-  if (event.type === 'consequence') return clean ? { ...event, text: clean } : event;
+  if (event.type === 'consequence' || event.type === 'note') return clean ? { ...event, text: clean } : event;
   if (event.type === 'roll' || event.type === 'fearSpent' || event.type === 'fearGained') {
     const { note: _old, ...rest } = event;
     return clean ? { ...rest, note: clean } : rest;

@@ -28,6 +28,8 @@ let sceneForm: 'edit' | 'next' | undefined;
 const partyUi: PartyUi = {};
 /** The button to focus again after the next redraw (every change redraws the view, open dialog included). */
 let refocus: string | undefined;
+/** Put the cursor back in the note field after the next redraw (after logging a note, say). */
+let focusNote = false;
 let dialogWasOpen = false;
 
 function closeParty(): void {
@@ -127,7 +129,7 @@ function rollHtml(table: TableState): string {
   return `
 <section class="glass panel roll" aria-label="Roll">
   <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
-  <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what for? (optional)" value="${esc(note)}" maxlength="160"></label>
+  <label class="note"><span class="sr-only">Note for the next roll, or press Enter to log it on its own</span><input data-note title="A note for the next roll. Press Enter to log it on its own." placeholder="Who, and what for? (optional)" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
 </section>
 <section class="glass panel log" aria-label="This scene's log">
@@ -235,6 +237,8 @@ ${partyHtml(active.campaign(), partyUi)}
 </div>`;
   for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
   showPartyDialog(root);
+  if (focusNote) root.querySelector<HTMLInputElement>('[data-note]')?.focus();
+  focusNote = false;
 }
 
 function log(event: TableEvent): void {
@@ -312,6 +316,18 @@ export const table: Module = {
       watchingRoute = true;
     }
     draw(root);
+
+    // Enter in the note field logs the note on its own, without a roll.
+    root.addEventListener('keydown', (event) => {
+      const input = event.target as HTMLInputElement;
+      if (event.key !== 'Enter' || !input.hasAttribute('data-note')) return;
+      event.preventDefault();
+      const text = note.trim();
+      if (!text) return;
+      note = '';
+      focusNote = true;
+      log({ type: 'note', text });
+    });
 
     root.addEventListener('input', (event) => {
       const input = event.target as HTMLInputElement;

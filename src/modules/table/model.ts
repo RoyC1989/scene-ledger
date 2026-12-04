@@ -64,6 +64,8 @@ function line({ event, triggered }: LogEntry, names: ReadonlyMap<string, string>
       return { title: outcomeInfo(event.outcome).label + off, detail: event.note, tone: rollTone(event.outcome) };
     case 'consequence':
       return { title: 'Consequence', detail: event.text, tone: 'muted' };
+    case 'note':
+      return { title: 'Note', detail: event.text, tone: 'accent' };
     case 'fearSpent':
       return { title: event.amount === 1 ? 'Spent a Fear' : `Spent ${event.amount} Fear`, detail: event.note, tone: 'fear' };
     case 'fearGained':

@@ -165,3 +165,15 @@ describe('the words on an event', () => {
     expect(withText(event, '')).toBe(event);
   });
 });
+
+describe('notes', () => {
+  it('given a note, when played, then it is logged and nothing else changes', () => {
+    const start = startTable(scene, { value: 2 });
+    const after = applyEvent(start, { type: 'note', text: 'They found the key' });
+    expect([after.log.length, after.fear.value, after.countdowns]).toEqual([1, 2, start.countdowns]);
+  });
+
+  it('given a note, when its words are changed, then the text is replaced', () => {
+    expect(withText({ type: 'note', text: 'key' }, 'the brass key')).toEqual({ type: 'note', text: 'the brass key' });
+  });
+});

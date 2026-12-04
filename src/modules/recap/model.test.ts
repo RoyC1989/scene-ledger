@@ -44,6 +44,10 @@ describe('recapOf', () => {
     expect(recapNow(c).happened.map((l) => l.title)).toEqual(['Critical', 'Consequence']);
   });
 
+  it('given a note without a roll, when recapped, then it is part of what happened', () => {
+    expect(recapNow(play(fresh(), { type: 'note', text: 'They found the key' })).happened).toEqual([{ title: 'Note', detail: 'They found the key', tone: 'accent' }]);
+  });
+
   it('given the scene was renamed, when recapped, then the title is its last name', () => {
     expect(recapNow(play(fresh(), { type: 'sceneUpdated', changes: { name: 'The gorge' } })).title).toBe('The gorge');
   });
