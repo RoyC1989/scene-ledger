@@ -18,13 +18,16 @@ function meter(name: TrackName, t: Track): string {
   return `<span class="meter">${TRACK_LABEL[name]} ${t.marked}/${t.max} <i style="--v:${pct}%;--c:${TRACK_COLOUR[name]}"></i></span>`;
 }
 
+/** A tap on the portrait moves the spotlight; a tap on the rest opens the card. */
 function token(pc: Pc, lit: boolean, open: boolean): string {
   const badges = pc.conditions.length ? `<span class="badge">${esc(pc.conditions.join(' · '))}</span>` : '';
-  return `<button class="token${lit ? ' spot' : ''}${open ? ' open' : ''}" data-pc="${esc(pc.id)}" aria-expanded="${open}">
-  <span class="portrait">${portraitSvg(pc.name, pc.ancestry, lit)}</span>
-  <span class="who"><span class="name">${esc(pc.name)}${lit ? ' <span class="wait">in the spotlight</span>' : ''}</span>
-  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}${badges}</span>
-</button>`;
+  const id = esc(pc.id);
+  const spotLabel = lit ? `Take ${esc(pc.name)} out of the spotlight` : `Put ${esc(pc.name)} in the spotlight`;
+  return `<div class="token${lit ? ' spot' : ''}${open ? ' open' : ''}">
+  <button class="spot-toggle" data-spot="${id}" aria-pressed="${lit}" aria-label="${spotLabel}" title="${spotLabel}"><span class="portrait">${portraitSvg(pc.name, pc.ancestry, lit)}</span></button>
+  <button class="who" data-pc="${id}" aria-expanded="${open}"><span class="name">${esc(pc.name)}${lit ? ' <span class="wait">in the spotlight</span>' : ''}</span>
+  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}${badges}</button>
+</div>`;
 }
 
 function stepper(pc: Pc, name: TrackName): string {
