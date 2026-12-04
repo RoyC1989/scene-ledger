@@ -1,12 +1,12 @@
 import * as active from '../../campaign/active';
-import { addEvent, addPc, currentTable, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
+import { addEvent, addPc, currentTable, deleteEvent, editEvent, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
 import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
 import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
 import { buildGuide, type ConsequenceGuide } from '../../core/guide';
 import { SCENE_TYPES, TIERS, type SceneType, type Tier } from '../../core/locked';
 import { OUTCOMES, outcomeInfo, type Outcome } from '../../core/outcomes';
-import { CONTEXTS, rollCounts, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
+import { CONTEXTS, eventText, rollCounts, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
 import { guidance } from '../../guidance';
 import { lockStatus, lockedData, tableRules } from '../../locked/state';
 import { esc } from '../../ui/html';
@@ -14,13 +14,15 @@ import type { Module } from '../module';
 import { countdownsFromForm, type CountdownForm } from './countdowns-model';
 import { countdownsHtml, readCountdownForm } from './countdowns-panel';
 import { partyHtml, readPcForm, type PartyUi } from './party-panel';
-import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, sceneSummary } from './model';
+import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, sceneSummary, type LogLine } from './model';
 
 /** Screen-only state, not saved: the severity picked for the current roll and a half-typed note. */
 let severity: Severity | undefined;
 let note = '';
 let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
+/** The log line being edited, by its place in the scene's events. */
+let editingLine: number | undefined;
 const partyUi: PartyUi = {};
 /** The button to focus again after the next redraw (every change redraws the view, open dialog included). */
 let refocus: string | undefined;
@@ -109,8 +111,9 @@ function rollHtml(table: TableState): string {
     const b = OUTCOME_BUTTON[o];
     return `<button class="oc ${b.tone}" data-roll="${o}"><b>${b.title}${b.sub ? `<small>${b.sub}</small>` : ''}</b><span>${counts[o]}</span></button>`;
   }).join('');
+  const events = active.campaign().events;
   const lines = logLines(table.log, active.campaign().sceneStart.countdowns)
-    .map((l) => `<li><span class="dot tone-${l.tone}"></span><span>${esc(l.title)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span></li>`)
+    .map((l, i) => lineHtml(l, events.length - 1 - i, events))
     .join('');
   return `
 <section class="glass panel" aria-label="Roll">
@@ -119,6 +122,23 @@ function rollHtml(table: TableState): string {
   <div class="outcomes">${buttons}</div>
   ${lines ? `<ul class="entries">${lines}</ul>` : '<p class="muted small empty">Nothing logged in this scene yet.</p>'}
 </section>`;
+}
+
+/** A log line, or the small form to change its words or take it out. */
+function lineHtml(l: LogLine, index: number, events: readonly TableEvent[]): string {
+  const event = events[index];
+  if (index === editingLine && event) {
+    const text = eventText(event);
+    const field =
+      text === undefined
+        ? `<span class="muted small">Nothing to edit on this line; you can take it out.</span>`
+        : `<input name="text" value="${esc(text)}" maxlength="200" aria-label="Words on this line" autofocus>`;
+    return `<li class="editing"><span class="dot tone-${l.tone}"></span><form data-form="line" data-index="${index}" class="stack-form">
+  <b>${esc(l.title)}</b>${field}
+  <span class="row tight">${text === undefined ? '' : '<button>Save</button>'}<button type="button" class="ghost" data-line-delete="${index}">Take out</button><button type="button" class="ghost" data-act="line-cancel">Cancel</button></span>
+</form></li>`;
+  }
+  return `<li><span class="dot tone-${l.tone}"></span><span>${esc(l.title)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span><button class="ghost line-edit" data-line="${index}" aria-label="Edit or take out: ${esc(l.title)}" title="Edit or take out">✎</button></li>`;
 }
 
 /** The scene's Fear budget, once the numbers are unlocked; gold under it, violet over it. */
@@ -206,6 +226,7 @@ ${partyHtml(active.campaign(), partyUi)}
 }
 
 function log(event: TableEvent): void {
+  editingLine = undefined;
   active.change((c, now) => addEvent(c, event, now));
 }
 
@@ -270,8 +291,11 @@ export const table: Module = {
   label: 'Table',
   render(root) {
     if (!watchingRoute) {
-      // Leaving the Table view closes the PC dialog, so it doesn't pop up again on the way back.
-      window.addEventListener('hashchange', closeParty);
+      // Leaving the Table view closes the PC dialog and a half-edited log line, so they don't pop up again on the way back.
+      window.addEventListener('hashchange', () => {
+        closeParty();
+        editingLine = undefined;
+      });
       watchingRoute = true;
     }
     draw(root);
@@ -297,7 +321,17 @@ export const table: Module = {
       if (!button || (button.closest('form') && button.type === 'submit')) return;
       const { roll, sev, act, idea } = button.dataset;
       if (handlePartyClick(root, button)) return;
-      if (roll) {
+      if (button.dataset.line) {
+        editingLine = Number(button.dataset.line);
+        draw(root);
+      } else if (act === 'line-cancel') {
+        editingLine = undefined;
+        draw(root);
+      } else if (button.dataset.lineDelete) {
+        const index = Number(button.dataset.lineDelete);
+        editingLine = undefined;
+        active.changeUndoable('Took the line out of the log.', (c, now) => deleteEvent(c, index, now));
+      } else if (roll) {
         const text = note.trim();
         note = '';
         severity = undefined;
@@ -309,6 +343,7 @@ export const table: Module = {
         log({ type: 'consequence', text: button.dataset.log });
       } else if (act === 'undo') {
         severity = undefined;
+        editingLine = undefined;
         active.change(undo);
       } else if (act === 'fear-spend') {
         log({ type: 'fearSpent', amount: 1 });
@@ -331,6 +366,13 @@ export const table: Module = {
       event.preventDefault();
       const form = event.target as HTMLFormElement;
       if (form.dataset.form === 'pc') return submitPc(root, form);
+      if (form.dataset.form === 'line') {
+        const text = String(new FormData(form).get('text') ?? '');
+        const index = Number(form.dataset.index);
+        editingLine = undefined;
+        draw(root);
+        return active.change((c, now) => editEvent(c, index, text, now));
+      }
       if (form.dataset.form === 'condition') {
         const condition = String(new FormData(form).get('condition') ?? '');
         const id = form.dataset.id ?? '';

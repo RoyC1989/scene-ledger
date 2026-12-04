@@ -19,10 +19,13 @@ import {
   updateParty,
   type Campaign,
   asCopy,
+  deleteEvent,
+  editEvent,
   importChoice,
 } from './campaign';
 import { firstScene } from './campaign';
 import { createCountdown } from '../core/countdowns';
+import type { TableEvent } from '../core/scene';
 import { createPc, type Pc } from './party';
 
 const day = 24 * 60 * 60 * 1000;
@@ -242,5 +245,24 @@ describe('asCopy', () => {
   it('given a file kept next to the device copy, when copied, then it gets its own id and a telling name', () => {
     const copy = asCopy(newCampaign('c', 'Salt', new Date()), 'c2', new Date());
     expect([copy.id, copy.name]).toEqual(['c2', 'Salt (from file)']);
+  });
+});
+
+describe('log lines', () => {
+  const t = new Date('2026-12-04T20:00:00Z');
+  const played = () => [{ type: 'roll', outcome: 'failureFear', note: 'Bram slipz' }, { type: 'rest' }].reduce((c, e) => addEvent(c, e as TableEvent, t), newCampaign('c', 'Salt', t));
+
+  it('given a typo in a roll note, when edited, then the scene has the new note', () => {
+    expect(editEvent(played(), 0, 'Bram slips', t).events[0]).toMatchObject({ note: 'Bram slips' });
+  });
+
+  it('given a line in the middle, when deleted, then the scene is replayed without it', () => {
+    const c = deleteEvent(played(), 0, t);
+    expect([c.events.length, currentTable(c).fear.value]).toEqual([1, 0]);
+  });
+
+  it('given an index past the end, when edited, then nothing changes', () => {
+    const c = played();
+    expect(editEvent(c, 5, 'x', t)).toBe(c);
   });
 });

@@ -367,3 +367,9 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .notice[hidden] { display: none; }
 @media (max-width: 820px) { .notice { bottom: calc(64px + env(safe-area-inset-bottom)); } }
 @media print { .notice { display: none !important; } }
+
+/* Editing a log line in place. */
+.entries li:has(.line-edit) { grid-template-columns: 12px 1fr auto; }
+.line-edit { padding: 2px 8px; font-size: 13px; opacity: .55; align-self: start; }
+.line-edit:hover, .line-edit:focus-visible { opacity: 1; }
+.entries li.editing form { display: grid; gap: 6px; }

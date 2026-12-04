@@ -1,5 +1,5 @@
 import type { Scene, TableEvent, TableRules, TableState } from '../core/scene';
-import { nextScene, replay, startTable } from '../core/scene';
+import { nextScene, replay, startTable, withText } from '../core/scene';
 import type { Pc } from './party';
 
 /**
@@ -76,6 +76,21 @@ export function addEvent(campaign: Campaign, event: TableEvent, now: Date): Camp
 export function undo(campaign: Campaign, now: Date): Campaign {
   if (campaign.events.length === 0) return campaign;
   return touched(campaign, now, { events: campaign.events.slice(0, -1) });
+}
+
+/** Changes the words on one event of the current scene (see `withText`). */
+export function editEvent(campaign: Campaign, index: number, text: string, now: Date): Campaign {
+  const event = campaign.events[index];
+  if (!event) return campaign;
+  const edited = withText(event, text);
+  if (edited === event) return campaign;
+  return touched(campaign, now, { events: campaign.events.with(index, edited) });
+}
+
+/** Takes one event out of the current scene; the scene is replayed without it. */
+export function deleteEvent(campaign: Campaign, index: number, now: Date): Campaign {
+  if (!campaign.events[index]) return campaign;
+  return touched(campaign, now, { events: campaign.events.toSpliced(index, 1) });
 }
 
 /** The current scene as a finished one, or nothing if nothing happened in it. */
