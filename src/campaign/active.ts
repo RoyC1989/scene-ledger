@@ -1,4 +1,4 @@
-import { importCampaign, newCampaign, upgrade, type Campaign } from './campaign';
+import { asCopy, importCampaign, importChoice, newCampaign, upgrade, type Campaign } from './campaign';
 import { store, withTimeout } from './store';
 
 /**
@@ -148,15 +148,39 @@ export async function deleteCampaign(id: string): Promise<void> {
   });
 }
 
-/** Imports an export file and opens it. A campaign with the same id is replaced. */
-export async function importFile(text: string): Promise<Campaign> {
-  const imported = importCampaign(text);
-  if (!saving) {
-    current = imported;
-    notify();
-    return imported;
+/** Opens a campaign that isn't on the device yet (or replaces its copy there). */
+async function openNew(opened: Campaign, withNotice: Notice): Promise<void> {
+  if (saving) {
+    await store.putCampaign(opened);
+    await store.setActiveId(opened.id);
   }
-  await save(imported);
-  await switchTo(imported.id);
-  return imported;
+  current = opened;
+  notify();
+  setNotice(withNotice);
+}
+
+/**
+ * Imports an export file and opens it. A newer file replaces the device's copy (with Undo);
+ * an older one is only kept, as a separate copy, if `keepBoth` says so.
+ */
+export async function importFile(text: string, keepBoth: (onDevice: Campaign, file: Campaign) => boolean): Promise<void> {
+  const file = importCampaign(text);
+  const before = current;
+  const onDevice = (await allCampaigns()).map(upgrade).find((c) => c.id === file.id);
+  const choice = importChoice(onDevice, file);
+  if (choice === 'deviceIsNewer') {
+    if (!keepBoth(onDevice!, file)) return;
+    const copy = asCopy(file, crypto.randomUUID(), new Date());
+    return openNew(copy, { message: `Imported "${file.name}" as a separate copy and opened it.` });
+  }
+  const undo =
+    choice === 'replacesOlder'
+      ? async () => {
+          if (saving) await store.putCampaign(onDevice!);
+          if (before && before.id !== onDevice!.id) await switchTo(before.id);
+          else await openNew(onDevice!, { message: 'Put the device copy back.' });
+        }
+      : undefined;
+  const message = choice === 'replacesOlder' ? `Replaced "${file.name}" with the newer copy from the file.` : `Imported "${file.name}" and opened it.`;
+  await openNew(file, { message, ...(undo ? { undo } : {}) });
 }

@@ -143,8 +143,11 @@ export const campaigns: Module = {
       const file = input.files?.[0];
       if (input.dataset.action !== 'import' || !file) return;
       try {
-        const imported = await active.importFile(await file.text());
-        alert(`Imported "${imported.name}" and opened it.`);
+        await active.importFile(await file.text(), (onDevice, fromFile) =>
+          confirm(
+            `This device has a newer copy of "${onDevice.name}" (changed ${shortDate(onDevice.updatedAt)}) than the file (changed ${shortDate(fromFile.updatedAt)}).\n\nImport the file as a separate copy? The device copy stays as it is.`,
+          ),
+        );
       } catch (error) {
         alert((error as Error).message);
       }

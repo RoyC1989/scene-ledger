@@ -191,3 +191,17 @@ export function importCampaign(text: string): Campaign {
   if (!looksRight) throw new Error('This export is damaged: parts of the campaign are missing.');
   return upgrade(campaign as Campaign);
 }
+
+/**
+ * What importing a file means next to what's on the device: a campaign the device doesn't have,
+ * a newer copy of one it has (it replaces it), or an older copy (the GM should decide).
+ */
+export function importChoice(onDevice: Campaign | undefined, file: Campaign): 'new' | 'replacesOlder' | 'deviceIsNewer' {
+  if (!onDevice) return 'new';
+  return onDevice.updatedAt > file.updatedAt ? 'deviceIsNewer' : 'replacesOlder';
+}
+
+/** The file's campaign as a separate one, next to the copy already on the device. */
+export function asCopy(file: Campaign, id: string, now: Date): Campaign {
+  return touched(file, now, { id, name: `${file.name} (from file)` });
+}

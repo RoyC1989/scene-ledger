@@ -18,6 +18,8 @@ import {
   toggleSpotlight,
   updateParty,
   type Campaign,
+  asCopy,
+  importChoice,
 } from './campaign';
 import { firstScene } from './campaign';
 import { createCountdown } from '../core/countdowns';
@@ -216,5 +218,29 @@ describe('party', () => {
     const { party: _, ...old } = fresh();
     const file = JSON.stringify({ format: 'scene-ledger/campaign', version: 1, campaign: old });
     expect(importCampaign(file).party).toEqual([]);
+  });
+});
+
+describe('importChoice', () => {
+  const older = newCampaign('c', 'Salt', new Date('2026-12-01T00:00:00Z'));
+  const newer = { ...older, updatedAt: '2026-12-04T00:00:00.000Z' };
+
+  it('given a campaign the device does not have, when imported, then it is new', () => {
+    expect(importChoice(undefined, older)).toBe('new');
+  });
+
+  it('given an older copy on the device, when a newer file is imported, then the file replaces it', () => {
+    expect(importChoice(older, newer)).toBe('replacesOlder');
+  });
+
+  it('given a newer copy on the device, when an older file is imported, then the GM has to decide', () => {
+    expect(importChoice(newer, older)).toBe('deviceIsNewer');
+  });
+});
+
+describe('asCopy', () => {
+  it('given a file kept next to the device copy, when copied, then it gets its own id and a telling name', () => {
+    const copy = asCopy(newCampaign('c', 'Salt', new Date()), 'c2', new Date());
+    expect([copy.id, copy.name]).toEqual(['c2', 'Salt (from file)']);
   });
 });
