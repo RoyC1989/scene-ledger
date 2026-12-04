@@ -278,6 +278,9 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
      - Once unlocked: Fear cap and budget per scene type, damage dice with expected HP per PC, the dynamic countdown chart, and a tier table in Reference. The DPCGL attribution shows at the foot of every view while unlocked.
    - ~~The owner sets both secrets~~ Done (2026-12-04), unlocking confirmed. (`gh secret set SCENE_LEDGER_DATA < data/benchmarks.local.json`, `gh secret set SCENE_LEDGER_PASSPHRASE`, at least 12 characters), redeploys (`gh workflow run deploy.yml`), unlocks on each device, then deletes the local JSON.
 8. **v1.x**, in this order:
+   - **steady party strip** (owner, 2026-12-04): spotlighting a PC or toggling a condition changes a token's height, and opening a card inserts it below the strip, so everything under it jumps. Fix both:
+     - tokens get a fixed height: the spotlight shows by the beam and gold ring only (the "in the spotlight" line goes; it stays in the label for screen readers), and conditions sit in one reserved line that is always there, cut off with "…" when long (full list in the card and the tooltip);
+     - the PC card opens as a modal (the browser's own `<dialog>`, no library): nothing on the page moves, clicking outside or Esc closes it, and on phones it slides up from the bottom. Edit and Add PC use the same dialog;
    - scene recap;
    - character cards (do the SVG placeholder portraits first, they're the fun part to get right);
    - fight builder;
