@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPc, editPc, mark, toggleCondition, type NewPc, type Pc } from './party';
+import { createPc, editPc, mark, toggleCondition, type NewPc, type Pc, trackState } from './party';
 
 // Made-up sheet values for tests.
 const sheet: NewPc = { name: 'Mira Vell', ancestry: 'elf', hpMax: 5, stressMax: 4, hopeMax: 3, major: 7, severe: 12 };
@@ -51,5 +51,19 @@ describe('editPc', () => {
 
   it('given conditions, when the sheet is edited, then the conditions stay', () => {
     expect((editPc(toggleCondition(mira(), 'Hidden'), sheet) as Pc).conditions).toEqual(['Hidden']);
+  });
+});
+
+describe('trackState', () => {
+  it('given empty slots to spare, when checked, then it is open', () => {
+    expect(trackState({ marked: 2, max: 6 })).toBe('open');
+  });
+
+  it('given one empty slot, when checked, then it is the last one', () => {
+    expect(trackState({ marked: 5, max: 6 })).toBe('last');
+  });
+
+  it('given every slot marked, when checked, then it is full', () => {
+    expect(trackState({ marked: 6, max: 6 })).toBe('full');
   });
 });

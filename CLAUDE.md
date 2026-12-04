@@ -11,6 +11,7 @@ Start every session by reading `docs/idea-board.md`: it holds the decisions, the
 ## Engineering
 - KISS and SOLID. Tests in Given/When/Then style, one concept per test. Node: current LTS.
 - This runs on a Raspberry Pi 4 (4 GB): few dependencies, no heavy frameworks, no parallel heavy builds.
+- Portraits follow the design language in `docs/portraits.md` (canvas, layers, colours, state, adding an ancestry).
 - Keep the domain logic (outcomes, tiers, dice → expected HP, countdowns, Fear) as pure TypeScript with tests, separate from the UI.
 
 ## Git
