@@ -232,6 +232,13 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
 @keyframes glow { 50% { box-shadow: 0 0 0 2px var(--hope), 0 0 26px 3px rgb(244 184 96 / .75); } }
 @media (prefers-reduced-motion: reduce) { .token.spot::before, .token.spot .portrait { animation: none; } }
 .token .who { flex: 1; min-width: 0; display: grid; }
+/* A real token holds two buttons (portrait = spotlight, rest = card); they borrow the token's look. */
+.token .spot-toggle, .token button.who { all: unset; cursor: pointer; border-radius: 12px; }
+.token button.who { display: grid; flex: 1; min-width: 0; align-self: stretch; align-content: center; }
+.token .spot-toggle { border-radius: 50%; }
+.token .spot-toggle:hover .portrait { box-shadow: 0 0 0 2px var(--hope); }
+.token .spot-toggle:focus-visible, .token button.who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+div.token { border: 1px solid var(--line); border-radius: 9px; }
 .token .name { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
 .token .name { display: block; } .token .wait { display: block; font-size: 11px; font-weight: 400; color: var(--hope); }
 .meter { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
