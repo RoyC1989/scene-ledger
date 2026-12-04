@@ -410,3 +410,9 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
   .oc b { flex: 1; }
   .keys-hint { display: block; margin-top: 8px; }
 }
+
+/* The Fear count is a button: tap it to type a value. */
+.fear-pool button.count { all: unset; cursor: pointer; font-size: 28px; font-weight: 700; color: var(--fear); min-width: 1.2em; text-align: center;
+  font-variant-numeric: tabular-nums; border-radius: 8px; padding: 0 4px; }
+.fear-pool button.count:hover, .fear-pool button.count:focus-visible { outline: 1px solid var(--accent); }
+.fear-pool form.count input { width: 3.2em; font-size: 22px; text-align: center; }

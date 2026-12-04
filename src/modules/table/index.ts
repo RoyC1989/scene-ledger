@@ -23,6 +23,8 @@ let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
 /** The log line being edited, by its place in the scene's events. */
 let editingLine: number | undefined;
+/** Whether the Fear count is a field to type in. */
+let editingFear = false;
 /** The scene form that's open, if any. */
 let sceneForm: 'edit' | 'next' | undefined;
 const partyUi: PartyUi = {};
@@ -126,7 +128,11 @@ function sceneHtml(table: TableState, rolls: number): string {
   <div class="fear-pool glass" aria-label="Fear">
     <span class="label">FEAR</span>
     <button data-act="fear-spend" aria-label="Spend a Fear"${canSpendFear(fear) ? '' : ' disabled'}>−</button>
-    <span class="count" aria-live="polite">${fear.value}${fear.max === undefined ? '' : `<small>/${fear.max}</small>`}</span>
+    ${
+      editingFear
+        ? `<form data-form="fear" class="count"><input name="value" type="number" inputmode="numeric" min="0"${fear.max === undefined ? '' : ` max="${fear.max}"`} value="${fear.value}" aria-label="Fear now" autofocus></form>`
+        : `<button class="count" data-act="fear-edit" aria-live="polite" title="Type a value" aria-label="Fear: ${fear.value}. Type a value">${fear.value}${fear.max === undefined ? '' : `<small>/${fear.max}</small>`}</button>`
+    }
     <button data-act="fear-gain" aria-label="Gain a Fear">+</button>
     <span class="of">${fearSpent} spent<br>this scene${budgetHtml(table)}</span>
   </div>
@@ -292,6 +298,7 @@ ${partyHtml(active.campaign(), partyUi)}
 
 function log(event: TableEvent): void {
   editingLine = undefined;
+  editingFear = false;
   active.change((c, now) => addEvent(c, event, now));
 }
 
@@ -371,6 +378,10 @@ export const table: Module = {
     // Enter in the note field logs the note on its own, without a roll.
     root.addEventListener('keydown', (event) => {
       const input = event.target as HTMLInputElement;
+      if (event.key === 'Escape' && input.closest('form[data-form="fear"]')) {
+        editingFear = false;
+        return draw(root);
+      }
       if (event.key !== 'Enter' || !input.hasAttribute('data-note')) return;
       event.preventDefault();
       const text = note.trim();
@@ -408,6 +419,10 @@ export const table: Module = {
         const mode = act === 'scene-edit' ? 'edit' : 'next';
         sceneForm = sceneForm === mode ? undefined : mode;
         draw(root);
+      } else if (act === 'fear-edit') {
+        editingFear = true;
+        draw(root);
+        root.querySelector<HTMLInputElement>('form[data-form="fear"] input')?.select();
       } else if (act === 'scene-cancel') {
         sceneForm = undefined;
         draw(root);
@@ -454,6 +469,13 @@ export const table: Module = {
       event.preventDefault();
       const form = event.target as HTMLFormElement;
       if (form.dataset.form === 'pc') return submitPc(root, form);
+      if (form.dataset.form === 'fear') {
+        const value = Number(new FormData(form).get('value'));
+        editingFear = false;
+        const now = currentTable(active.campaign(), tableRules()).fear.value;
+        if (!Number.isInteger(value) || value < 0 || value === now) return draw(root);
+        return log({ type: 'fearSet', value });
+      }
       if (form.dataset.form === 'line') {
         const text = String(new FormData(form).get('text') ?? '');
         const index = Number(form.dataset.index);

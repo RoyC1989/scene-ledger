@@ -177,3 +177,14 @@ describe('notes', () => {
     expect(withText({ type: 'note', text: 'key' }, 'the brass key')).toEqual({ type: 'note', text: 'the brass key' });
   });
 });
+
+describe('setting Fear', () => {
+  it('given Fear set by hand, when played, then the pool has that value and nothing counts as spent', () => {
+    const after = applyEvent(startTable(scene, { value: 5 }), { type: 'fearSet', value: 2 });
+    expect([after.fear.value, after.fearSpent]).toEqual([2, 0]);
+  });
+
+  it('given a cap, when Fear is set above it, then it stops at the cap', () => {
+    expect(applyEvent(startTable(scene, { value: 0, max: 4 }), { type: 'fearSet', value: 9 }).fear.value).toBe(4);
+  });
+});

@@ -35,6 +35,8 @@ export type TableEvent =
   | { readonly type: 'note'; readonly text: string }
   | { readonly type: 'fearSpent'; readonly amount: number; readonly note?: string }
   | { readonly type: 'fearGained'; readonly amount: number; readonly note?: string }
+  /** The GM sets the pool straight, e.g. to carry Fear over from paper notes. */
+  | { readonly type: 'fearSet'; readonly value: number }
   | { readonly type: 'rest' }
   | { readonly type: 'countdownAdded'; readonly countdowns: readonly Countdown[] }
   | { readonly type: 'countdownTicked'; readonly id: string; readonly steps: number }
@@ -107,6 +109,8 @@ export function applyEvent(state: TableState, event: TableEvent, rules: TableRul
     }
     case 'fearGained':
       return logged({ ...state, fear: gainFear(state.fear, event.amount) }, event);
+    case 'fearSet':
+      return logged({ ...state, fear: setFear(state.fear, event.value) }, event);
     case 'consequence':
     case 'note':
       return logged(state, event);

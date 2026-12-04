@@ -78,6 +78,8 @@ function line({ event, triggered }: LogEntry, names: ReadonlyMap<string, string>
       return { title: event.amount === 1 ? 'Spent a Fear' : `Spent ${event.amount} Fear`, detail: event.note, tone: 'fear' };
     case 'fearGained':
       return { title: event.amount === 1 ? 'Gained a Fear' : `Gained ${event.amount} Fear`, detail: event.note, tone: 'fear' };
+    case 'fearSet':
+      return { title: `Fear set to ${event.value}`, tone: 'fear' };
     case 'rest':
       return { title: 'Rest' + off, tone: 'muted' };
     case 'countdownAdded':
