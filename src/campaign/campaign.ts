@@ -1,5 +1,6 @@
 import type { Scene, TableEvent, TableRules, TableState } from '../core/scene';
 import { nextScene, replay, startTable, withText } from '../core/scene';
+import type { Outcome } from '../core/outcomes';
 import type { Pc } from './party';
 
 /**
@@ -76,6 +77,18 @@ export function addEvent(campaign: Campaign, event: TableEvent, now: Date): Camp
 export function undo(campaign: Campaign, now: Date): Campaign {
   if (campaign.events.length === 0) return campaign;
   return touched(campaign, now, { events: campaign.events.slice(0, -1) });
+}
+
+/** The PC in the spotlight, if any. */
+export function spotlit(campaign: Campaign): Pc | undefined {
+  return campaign.party.find((pc) => pc.id === campaign.spotlightId);
+}
+
+/** Logs a roll, for the PC in the spotlight if there is one. */
+export function logRoll(campaign: Campaign, outcome: Outcome, note: string, now: Date): Campaign {
+  const text = note.trim();
+  const pc = spotlit(campaign);
+  return addEvent(campaign, { type: 'roll', outcome, ...(text ? { note: text } : {}), ...(pc ? { who: pc.name } : {}) }, now);
 }
 
 /** Changes the words on one event of the current scene (see `withText`). */

@@ -61,7 +61,7 @@ function line({ event, triggered }: LogEntry, names: ReadonlyMap<string, string>
   const off = went.length ? ` · ${went.join(', ')} reached 0` : '';
   switch (event.type) {
     case 'roll':
-      return { title: outcomeInfo(event.outcome).label + off, detail: event.note, tone: rollTone(event.outcome) };
+      return { title: outcomeInfo(event.outcome).label + (event.who ? ` · ${event.who}` : '') + off, detail: event.note, tone: rollTone(event.outcome) };
     case 'consequence':
       return { title: 'Consequence', detail: event.text, tone: 'muted' };
     case 'note':

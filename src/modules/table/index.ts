@@ -1,5 +1,5 @@
 import * as active from '../../campaign/active';
-import { addEvent, addPc, currentTable, deleteEvent, editEvent, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
+import { addEvent, addPc, currentTable, deleteEvent, editEvent, logRoll, spotlit, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
 import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
 import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
@@ -129,13 +129,19 @@ function rollHtml(table: TableState): string {
   return `
 <section class="glass panel roll" aria-label="Roll">
   <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
-  <label class="note"><span class="sr-only">Note for the next roll, or press Enter to log it on its own</span><input data-note title="A note for the next roll. Press Enter to log it on its own." placeholder="Who, and what for? (optional)" value="${esc(note)}" maxlength="160"></label>
+  <label class="note"><span class="sr-only">Note for the next roll, or press Enter to log it on its own</span><input data-note title="A note for the next roll. Press Enter to log it on its own." placeholder="${esc(notePlaceholder())}" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
 </section>
 <section class="glass panel log" aria-label="This scene's log">
   <h2>This scene</h2>
   ${lines ? `<ul class="entries">${lines}</ul>` : '<p class="muted small empty">Nothing logged in this scene yet.</p>'}
 </section>`;
+}
+
+/** The note field names the PC in the spotlight: their roll is the one logged. */
+function notePlaceholder(): string {
+  const pc = spotlit(active.campaign());
+  return pc ? `${pc.name}: what for? (optional)` : 'Who, and what for? (optional)';
 }
 
 /** A log line, or the small form to change its words or take it out. */
@@ -368,10 +374,11 @@ export const table: Module = {
         editingLine = undefined;
         active.changeUndoable('Took the line out of the log.', (c, now) => deleteEvent(c, index, now));
       } else if (roll) {
-        const text = note.trim();
+        const text = note;
         note = '';
         severity = undefined;
-        log({ type: 'roll', outcome: roll as Outcome, ...(text ? { note: text } : {}) });
+        editingLine = undefined;
+        active.change((c, now) => logRoll(c, roll as Outcome, text, now));
       } else if (sev) {
         severity = sev as Severity;
         draw(root);

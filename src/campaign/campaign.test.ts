@@ -22,6 +22,7 @@ import {
   deleteEvent,
   editEvent,
   importChoice,
+  logRoll,
 } from './campaign';
 import { firstScene } from './campaign';
 import { createCountdown } from '../core/countdowns';
@@ -264,5 +265,18 @@ describe('log lines', () => {
   it('given an index past the end, when edited, then nothing changes', () => {
     const c = played();
     expect(editEvent(c, 5, 'x', t)).toBe(c);
+  });
+});
+
+describe('logRoll', () => {
+  const t = new Date('2026-12-04T20:00:00Z');
+  const withMira = () => toggleSpotlight(addPc(newCampaign('c', 'Salt', t), createPc('m', { name: 'Mira', ancestry: 'elf', hpMax: 6, stressMax: 6, hopeMax: 6, major: 7, severe: 14 }) as Pc, t), 'm', t);
+
+  it('given a PC in the spotlight, when a roll is logged, then it is theirs', () => {
+    expect(logRoll(withMira(), 'failureFear', '', t).events.at(-1)).toEqual({ type: 'roll', outcome: 'failureFear', who: 'Mira' });
+  });
+
+  it('given nobody in the spotlight, when a roll is logged with a note, then only the note is kept', () => {
+    expect(logRoll(newCampaign('c', 'Salt', t), 'failureFear', ' jumps ', t).events.at(-1)).toEqual({ type: 'roll', outcome: 'failureFear', note: 'jumps' });
   });
 });

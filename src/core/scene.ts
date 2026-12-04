@@ -21,7 +21,13 @@ export interface Scene {
 
 /** Everything that can happen at the table. The table state is these events replayed. */
 export type TableEvent =
-  | { readonly type: 'roll'; readonly outcome: Outcome; readonly note?: string }
+  | {
+      readonly type: 'roll';
+      readonly outcome: Outcome;
+      readonly note?: string;
+      /** The PC in the spotlight when the roll was logged, by name as it was then. */
+      readonly who?: string;
+    }
   | { readonly type: 'consequence'; readonly text: string }
   /** Something worth remembering that isn't a roll: "they found the key". */
   | { readonly type: 'note'; readonly text: string }
