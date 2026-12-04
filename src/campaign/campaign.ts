@@ -3,8 +3,26 @@ import { nextScene, replay, startTable } from '../core/scene';
 import type { Pc } from './party';
 
 /**
+ * A finished scene, kept for the recap: how it started, everything that happened in it,
+ * and the party as it was at the end. Its table state is `replay(start, events)`.
+ */
+export interface PastScene {
+  readonly id: string;
+  /** The session it was played in. */
+  readonly session: number;
+  readonly start: TableState;
+  readonly events: readonly TableEvent[];
+  /** The party when the scene ended: who was there, and how they were doing. */
+  readonly party: readonly Pc[];
+  readonly endedAt: string;
+  /** The GM's own few lines about the scene. */
+  readonly note?: string;
+}
+
+/**
  * A campaign: the top-level save, one per group. It holds the current scene (its start
- * state plus the events since, so undo is just dropping the last event) and the party.
+ * state plus the events since, so undo is just dropping the last event), the scenes
+ * played before it, and the party.
  * NPCs, places and threads join it in later steps: bump CAMPAIGN_VERSION and extend `upgrade`.
  */
 export interface Campaign {
@@ -14,6 +32,8 @@ export interface Campaign {
   readonly sceneStart: TableState;
   readonly events: readonly TableEvent[];
   readonly party: readonly Pc[];
+  /** Finished scenes, oldest first. */
+  readonly scenes: readonly PastScene[];
   /** The PC in the spotlight, if any. */
   readonly spotlightId?: string;
   readonly createdAt: string;
@@ -23,7 +43,7 @@ export interface Campaign {
 }
 
 export const CAMPAIGN_FORMAT = 'scene-ledger/campaign';
-export const CAMPAIGN_VERSION = 2;
+export const CAMPAIGN_VERSION = 3;
 /** After this many days without an export, the app suggests one. */
 export const BACKUP_AFTER_DAYS = 7;
 
@@ -37,7 +57,7 @@ export const firstScene: Scene = {
 
 export function newCampaign(id: string, name: string, now: Date): Campaign {
   const at = now.toISOString();
-  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], createdAt: at, updatedAt: at };
+  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], scenes: [], createdAt: at, updatedAt: at };
 }
 
 function touched(campaign: Campaign, now: Date, changes: Partial<Campaign>): Campaign {
@@ -58,17 +78,52 @@ export function undo(campaign: Campaign, now: Date): Campaign {
   return touched(campaign, now, { events: campaign.events.slice(0, -1) });
 }
 
-/** Closes the current scene: Fear and long-term countdowns carry over into the new one. */
+/** The current scene as a finished one, or nothing if nothing happened in it. */
+function archived(campaign: Campaign, now: Date): readonly PastScene[] {
+  if (campaign.events.length === 0) return campaign.scenes;
+  const ids = new Set(campaign.scenes.map((s) => s.id));
+  let id = `scene-${now.getTime()}`;
+  while (ids.has(id)) id += '+';
+  const past: PastScene = { id, session: campaign.session, start: campaign.sceneStart, events: campaign.events, party: campaign.party, endedAt: now.toISOString() };
+  return [...campaign.scenes, past];
+}
+
+/**
+ * Closes the current scene and files it in the history: Fear and long-term countdowns
+ * carry over into the new one. A scene where nothing was logged isn't kept.
+ */
 export function startNextScene(campaign: Campaign, scene: Scene, now: Date, rules: TableRules = {}): Campaign {
-  return touched(campaign, now, { sceneStart: nextScene(currentTable(campaign, rules), scene), events: [] });
+  return touched(campaign, now, { sceneStart: nextScene(currentTable(campaign, rules), scene), events: [], scenes: archived(campaign, now) });
 }
 
 export function renameCampaign(campaign: Campaign, name: string, now: Date): Campaign {
   return name.trim() ? touched(campaign, now, { name: name.trim() }) : campaign;
 }
 
-export function startNextSession(campaign: Campaign, now: Date): Campaign {
-  return touched(campaign, now, { session: campaign.session + 1 });
+/**
+ * Starts the next session. If the current scene has events, its part so far is filed
+ * under the old session and the scene goes on as it was (same countdowns, Fear and
+ * budget), so every kept scene belongs to exactly one session.
+ */
+export function startNextSession(campaign: Campaign, now: Date, rules: TableRules = {}): Campaign {
+  if (campaign.events.length === 0) return touched(campaign, now, { session: campaign.session + 1 });
+  const goingOn = { ...currentTable(campaign, rules), log: [] };
+  return touched(campaign, now, { session: campaign.session + 1, sceneStart: goingOn, events: [], scenes: archived(campaign, now) });
+}
+
+/** Changes the GM's note on a past scene; an empty note removes it. */
+export function notePastScene(campaign: Campaign, id: string, note: string, now: Date): Campaign {
+  const text = note.trim();
+  const scenes = campaign.scenes.map((s) => {
+    if (s.id !== id) return s;
+    const { note: _old, ...rest } = s;
+    return text ? { ...rest, note: text } : rest;
+  });
+  return touched(campaign, now, { scenes });
+}
+
+export function deletePastScene(campaign: Campaign, id: string, now: Date): Campaign {
+  return touched(campaign, now, { scenes: campaign.scenes.filter((s) => s.id !== id) });
 }
 
 export function isBackupDue(campaign: Campaign, now: Date): boolean {
@@ -96,7 +151,7 @@ export function toggleSpotlight(campaign: Campaign, id: string, now: Date): Camp
 
 /** Brings a campaign saved by an older version up to date. */
 export function upgrade(saved: Campaign): Campaign {
-  return { ...saved, party: saved.party ?? [] };
+  return { ...saved, party: saved.party ?? [], scenes: saved.scenes ?? [] };
 }
 
 export function markExported(campaign: Campaign, now: Date): Campaign {
