@@ -27,6 +27,8 @@ export type TableEvent =
       readonly note?: string;
       /** The PC in the spotlight when the roll was logged, by name as it was then. */
       readonly who?: string;
+      /** What the roll did to that PC's tracks, so undo can put it back. */
+      readonly effects?: RollEffects;
     }
   | { readonly type: 'consequence'; readonly text: string }
   /** Something worth remembering that isn't a roll: "they found the key". */
@@ -38,6 +40,13 @@ export type TableEvent =
   | { readonly type: 'countdownTicked'; readonly id: string; readonly steps: number }
   | { readonly type: 'countdownRemoved'; readonly id: string }
   | { readonly type: 'sceneUpdated'; readonly changes: Partial<Scene> };
+
+/** Track changes a roll made on a PC: a Hope for a roll with Hope, a Stress cleared on a Critical. */
+export interface RollEffects {
+  readonly pcId: string;
+  readonly hope?: number;
+  readonly stress?: number;
+}
 
 export interface LogEntry {
   readonly event: TableEvent;

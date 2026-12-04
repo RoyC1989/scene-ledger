@@ -276,6 +276,37 @@ describe('logRoll', () => {
     expect(logRoll(withMira(), 'failureFear', '', t).events.at(-1)).toEqual({ type: 'roll', outcome: 'failureFear', who: 'Mira' });
   });
 
+  const mira = (c: Campaign) => c.party[0]!;
+  const stressed = () => updateParty(withMira(), 'm', (p) => ({ ...p, stress: { ...p.stress, marked: 2 } }), t);
+
+  it('given a PC in the spotlight, when they roll with Hope, then they gain a Hope', () => {
+    expect(mira(logRoll(withMira(), 'failureHope', '', t)).hope.marked).toBe(1);
+  });
+
+  it('given a PC in the spotlight, when they roll with Fear, then their Hope stays', () => {
+    expect(mira(logRoll(withMira(), 'successFear', '', t)).hope.marked).toBe(0);
+  });
+
+  it('given a stressed PC in the spotlight, when they roll a Critical, then they gain a Hope and clear a Stress', () => {
+    const c = logRoll(stressed(), 'critical', '', t);
+    expect([mira(c).hope.marked, mira(c).stress.marked]).toEqual([1, 1]);
+  });
+
+  it('given a PC at full Hope, when they roll with Hope, then the roll records no effect', () => {
+    const full = updateParty(withMira(), 'm', (p) => ({ ...p, hope: { ...p.hope, marked: 6 } }), t);
+    expect(logRoll(full, 'successHope', '', t).events.at(-1)).not.toHaveProperty('effects');
+  });
+
+  it('given a Critical that helped a PC, when undone, then their Hope and Stress are as before', () => {
+    const c = undo(logRoll(stressed(), 'critical', '', t), t);
+    expect([mira(c).hope.marked, mira(c).stress.marked]).toEqual([0, 2]);
+  });
+
+  it('given a roll with Hope earlier in the log, when that line is taken out, then the Hope goes too', () => {
+    const c = addEvent(logRoll(withMira(), 'successHope', '', t), { type: 'rest' }, t);
+    expect(mira(deleteEvent(c, 0, t)).hope.marked).toBe(0);
+  });
+
   it('given nobody in the spotlight, when a roll is logged with a note, then only the note is kept', () => {
     expect(logRoll(newCampaign('c', 'Salt', t), 'failureFear', ' jumps ', t).events.at(-1)).toEqual({ type: 'roll', outcome: 'failureFear', note: 'jumps' });
   });

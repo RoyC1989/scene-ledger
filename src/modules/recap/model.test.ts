@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addEvent, addPc, firstScene, newCampaign, startNextScene, startNextSession, type Campaign } from '../../campaign/campaign';
+import { addEvent, addPc, firstScene, logRoll, newCampaign, startNextScene, startNextSession, toggleSpotlight, updateParty, type Campaign } from '../../campaign/campaign';
 import { createPc, toggleCondition, type Pc } from '../../campaign/party';
 import { createCountdown } from '../../core/countdowns';
 import type { TableEvent } from '../../core/scene';
@@ -46,6 +46,12 @@ describe('recapOf', () => {
 
   it('given a note without a roll, when recapped, then it is part of what happened', () => {
     expect(recapNow(play(fresh(), { type: 'note', text: 'They found the key' })).happened).toEqual([{ title: 'Note', detail: 'They found the key', tone: 'accent' }]);
+  });
+
+  it('given a Critical for the PC in the spotlight, when recapped, then the line names them and what it did', () => {
+    let c = toggleSpotlight(addPc(fresh(), mira, t0), 'm', t0);
+    c = logRoll(updateParty(c, 'm', (p) => ({ ...p, stress: { ...p.stress, marked: 1 } }), t0), 'critical', '', t0);
+    expect(recapNow(c).happened[0]?.title).toBe('Critical · Mira (+1 Hope, −1 Stress)');
   });
 
   it('given the scene was renamed, when recapped, then the title is its last name', () => {
