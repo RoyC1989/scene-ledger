@@ -155,7 +155,7 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
 .dot.tone-hope { background: var(--hope); } .dot.tone-fear { background: var(--fear); } .dot.tone-accent { background: var(--accent); }
 .empty { margin-top: 12px; }
 
-.guide { padding: 20px 22px; }
+.guide { padding: 20px 22px; background: rgb(15 19 31 / .88); } /* nearly solid: the backdrop d12 showed through the text */
 .guide.fearful { border-color: rgb(176 140 245 / .35); }
 .guide.hopeful { border-color: rgb(244 184 96 / .3); }
 .kicker { color: var(--fear); font-size: 13px; font-weight: 600; }
@@ -394,3 +394,6 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .line-edit { padding: 2px 8px; font-size: 13px; opacity: .55; align-self: start; }
 .line-edit:hover, .line-edit:focus-visible { opacity: 1; }
 .entries li.editing form { display: grid; gap: 6px; }
+
+/* The log scrolls inside its panel: fade the last line instead of cutting it in half. */
+.log .entries { padding-bottom: 20px; mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }

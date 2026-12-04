@@ -127,7 +127,7 @@ function rollHtml(table: TableState): string {
   return `
 <section class="glass panel roll" aria-label="Roll">
   <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
-  <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what are they trying? (optional)" value="${esc(note)}" maxlength="160"></label>
+  <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what for? (optional)" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
 </section>
 <section class="glass panel log" aria-label="This scene's log">
