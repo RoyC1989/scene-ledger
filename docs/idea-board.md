@@ -230,7 +230,16 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
 - **Later (parking lot):** sync through a file in a cloud folder the GM already uses, or a private GitHub gist.
 
 ## Roadmap (next sessions)
-**Next up: step 8** (v1.x), starting with the scene recap. Steps 5–7 are live at https://royc1989.github.io/scene-ledger/.
+**Next up: the QOL pass** (owner, 2026-12-04), before more of step 8. Steps 5–7 and the scene recap are live at https://royc1989.github.io/scene-ledger/.
+
+**QOL pass (2026-12-04):** a review of the existing views as a GM would use them on a game night, plus screenshots at laptop and tablet width. Six stacked PRs, one commit per item so any item can be reverted on its own. The owner reviews the preview of the top PR, then they are merged in order.
+1. **Safety** (`qol-safety`): an "Undo" bar after starting the next scene or session, removing a PC, deleting a scene or a campaign (instead of OK/Cancel popups); import asks before replacing a newer copy of the same campaign; tap a log line to edit its text or delete it; recap notes save when you leave the field.
+2. **Layout** (`qol-layout`): on a portrait tablet the guide comes right under the roll buttons; on a laptop the countdowns move under the guide and the guide stays in view; a compact party strip; small "Edit" and "Next scene" buttons by the scene title; Hope on the tokens; a countdown that goes off on the next roll is highlighted; small fixes (cut-off log and placeholder, the d12 behind the guide's text, the scene still going on opens in Recap).
+3. **Table flow** (`qol-table-flow`): Enter in the note field logs a note without a roll; the PC in the spotlight is named in the note; a roll with Hope gives them a Hope, and a Critical also clears a Stress (owner, 2026-12-04; undo puts both back); a next-scene form with an empty name; Undo says what it undoes; keyboard keys on a laptop; type a Fear value.
+4. **Guide** (`qol-guide`): 5–6 suggestions per outcome × context × severity instead of 2 (our own words), 2 shown with "Other ideas"; edit a suggestion before logging it; a first-run checklist on a new campaign.
+5. **Wrap-up and device** (`qol-wrap-up`): "Wrap up session" in Recap (copy the session recap, offer an export, start the next session); keep the screen on; tabs only for views that work; a warning when the app is open in a second tab.
+6. **Offline** (`qol-offline`): a web app manifest, icons and a small hand-written service worker (no plugin). It leaves `/preview/` alone, previews don't register one, and a self-removing worker is ready in case it ever misbehaves.
+- **Not now:** "Mark on Mira" from the guide, and armor, Evasion and class on the PC card: the owner isn't sure of the benefit.
 
 **Good to know:** previews live on the same origin as the main site (`royc1989.github.io`), so they share the save in IndexedDB. Trying a preview can change the campaign the main site opens; export first if it matters. Steps 1–4 are merged, the repo is public and `main` is protected, so every change goes through a PR with a green CI check.
 
@@ -286,7 +295,7 @@ This is a good-faith reading for a hobby project, not legal advice: encrypted da
    - ~~**steady party strip**~~ Done (2026-12-04) (owner's request, 2026-12-04): spotlighting a PC or toggling a condition changes a token's height, and opening a card inserts it below the strip, so everything under it jumps. Fix both:
      - tokens get a fixed height: the spotlight shows by the beam and gold ring only (the "in the spotlight" line goes; it stays in the label for screen readers), and conditions sit in one reserved line that is always there, cut off with "…" when long (full list in the card and the tooltip);
      - the PC card opens as a modal (the browser's own `<dialog>`, no library): nothing on the page moves, clicking outside or Esc closes it, and on phones it slides up from the bottom. Edit and Add PC use the same dialog;
-   - **scene recap** (building block 7, widened 2026-12-04), in two PRs:
+   - ~~**scene recap**~~ Done (2026-12-04, PRs #18 and #19) (building block 7, widened 2026-12-04), in two PRs:
      - **scene history:** finished scenes are kept in the campaign (save format version 3; older saves and exports get an empty history), so nothing more gets lost. The Campaign view shows how many are kept;
      - **recap view:** the recap built from the log (`src/modules/recap/model.ts`, pure with tests), a Recap tab next to Table with sessions newest first (the one being played starts open), copy a scene or a whole session as Markdown (where the browser blocks copying, the text is shown to copy by hand), a GM note per past scene, delete a past scene;
    - **portraits show the PC's state** (owner, 2026-12-04): Done in the steady strip PR. HP drains the colour (grey when all is marked), Stress shades the edges, Hope is gold sparks; the spotlight beam comes from the upper left and sways like a hand-held lamp. The portrait design language is in `docs/portraits.md`: follow it for every change. HP and Stress show as boxes like the sheet's slots (filled = marked, the last empty one glows red as a warning), not bars; Hope as gold diamonds, since it's a resource;
