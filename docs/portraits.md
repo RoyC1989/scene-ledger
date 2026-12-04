@@ -1,0 +1,50 @@
+# Portraits: the design language
+
+Every PC gets a placeholder portrait drawn in code (`src/ui/portraits.ts`): a silhouette, no face.
+Follow these rules when you change a portrait or add an ancestry, so the whole set stays one style.
+The tests in `src/ui/portraits.test.ts` check the mechanical ones for every ancestry.
+
+## Canvas
+- A 48 × 48 SVG box, shown cropped to a **circle**: 40–52 px in the party strip, 72 px on the card. Design for 40 px.
+- The head sits in the middle: centre x = 24, between about y = 11 and y = 30. Shoulders start around y = 30–36, and the body runs off the bottom edge (y = 48).
+- Keep the head and body inside the circle. Only an ancestry accent may reach past it on purpose (goblin ears), and it gets cut off by the crop there.
+- Leave the band above the head (y ≈ 3–12) mostly clear for tall headgear and the Hope sparks.
+- Nothing finer than about 1.5 units: it vanishes at 40 px. Bold, simple shapes.
+
+## Layers (back to front)
+| # | Layer | Where it comes from | Colour role |
+|---|---|---|---|
+| 1 | Backdrop | always | two hues from the name; drained by HP (see State) |
+| 2 | Spotlight light | when in the spotlight | warm light from the upper left |
+| 3 | Hair behind | the variant's `back` (long hair, hood, cloak) | hair |
+| 4 | Body | the ancestry's `body` | clothes |
+| 5 | Head | the ancestry's `head` (and jaw), nothing else | skin |
+| 6 | Hair in front | the variant's `front` (fringe, helmet, crest, beard) | hair |
+| 7 | Ancestry accent | the ancestry's `accent` (ears, tusks...) | skin or bone |
+| 8 | Stress shade | state | the Stress colour, from the edges |
+| 9 | Hope sparks | state | gold |
+
+- The **accent** is what tells the ancestry at a glance, so it's drawn over the hair and never hidden by a variant. If an ancestry's mark is better as part of the hair (the dwarf's beard), put it in **every** variant instead.
+- **Variants** are hair and headgear only. The name picks one, so a party of the same ancestry still differs. At least three per ancestry.
+- Shapes carry **no colours** of their own (no `fill`, `stroke` or `style`): the layer decides the colour.
+
+## Colours
+All from the name (`nameHash`), so the same name always looks the same:
+- backdrop: a hue and a second hue 40–120° away, as a radial gradient lit from the upper left;
+- clothes: the second hue, very dark; skin: the first hue, dark and greyish; hair: near black;
+- bone (tusks, horns): the second hue, very light.
+
+The silhouette stays dark against a brighter backdrop. Never colour by ancestry: colour belongs to the character.
+
+## State (how the PC is doing)
+No faces, so the state shows through light and colour, never expressions:
+- **HP marked:** the backdrop loses colour and light. With all HP marked, the whole portrait turns grey and dim.
+- **Stress:** the Stress colour creeps in from the edges, stronger with each one.
+- **Hope:** one gold spark per Hope in an arc above the head (at most six), twinkling gently.
+- **Spotlight:** a warm light from the upper left inside the portrait; the token adds the beam and the gold ring.
+Motion respects "reduce motion".
+
+## Adding an ancestry
+1. Add its id to `ANCESTRIES` in `src/campaign/party.ts`. TypeScript then demands a `SHAPES` entry.
+2. Add the entry in `src/ui/portraits.ts`: `body`, `head`, an `accent` if the ancestry has a clear mark, and at least three `variants`. Reuse a neighbour's body if the build is the same; draw in the 48 box with the anchors above.
+3. Run the tests, then look at it at 40 px next to the others, lit and unlit, with and without state.

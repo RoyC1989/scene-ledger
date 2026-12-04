@@ -28,7 +28,7 @@ function token(pc: Pc, lit: boolean, open: boolean): string {
   const id = esc(pc.id);
   const spotLabel = lit ? `Take ${esc(pc.name)} out of the spotlight` : `Put ${esc(pc.name)} in the spotlight`;
   return `<div class="token${lit ? ' spot' : ''}${open ? ' open' : ''}">
-  <button class="spot-toggle" data-spot="${id}" aria-pressed="${lit}" aria-label="${spotLabel}" title="${spotLabel}"><span class="portrait">${portraitSvg(pc.name, pc.ancestry, lit)}</span></button>
+  <button class="spot-toggle" data-spot="${id}" aria-pressed="${lit}" aria-label="${spotLabel}" title="${spotLabel}"><span class="portrait">${portraitSvg(pc.name, pc.ancestry, lit, pc)}</span></button>
   <button class="who" data-pc="${id}" aria-haspopup="dialog"><span class="name">${esc(pc.name)}${lit ? '<span class="sr-only">, in the spotlight</span>' : ''}</span>
   ${meter('hp', pc.hp)}${meter('stress', pc.stress)}<span class="badge"${conditions ? ` title="${conditions}"` : ''}>${conditions}</span></button>
 </div>`;
@@ -54,7 +54,7 @@ function card(pc: Pc, lit: boolean): string {
     .join('');
   return `<section class="panel pc-card" aria-label="${esc(pc.name)}">
   <div class="pc-head">
-    <span class="portrait big">${portraitSvg(pc.name, pc.ancestry, lit)}</span>
+    <span class="portrait big">${portraitSvg(pc.name, pc.ancestry, lit, pc)}</span>
     <div><h3>${esc(pc.name)}</h3><span class="muted small">${pc.ancestry[0]!.toUpperCase() + pc.ancestry.slice(1)} · thresholds Major ${pc.thresholds.major} · Severe ${pc.thresholds.severe}</span></div>
     <span class="row pc-actions">
       <button data-spot="${id}"${lit ? ' class="lit"' : ''}>${lit ? 'Spotlight off' : 'Spotlight'}</button>

@@ -222,20 +222,31 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
 .portrait svg { width: 100%; height: 100%; display: block; }
 .portrait.big { width: 72px; height: 72px; }
 .portrait.plus { display: grid; place-items: center; font-size: 26px; color: var(--accent); background: var(--accent-soft); }
-/* Spotlight: a warm beam falls from the top edge of the card onto the portrait. */
-.token.spot { border-color: rgb(244 184 96 / .45); background: radial-gradient(ellipse 120px 80px at 34px 0, rgb(244 184 96 / .16), transparent 70%), var(--glass); }
-.token.spot::before { content: ""; position: absolute; z-index: 0; top: -2px; left: 4px; width: 76px; height: 92%;
-  background: linear-gradient(180deg, rgb(255 238 205 / .55), rgb(244 184 96 / .18) 55%, transparent);
-  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); filter: blur(3px); pointer-events: none; animation: beam 5s ease-in-out infinite; }
+/* Spotlight: a warm beam from the upper left, aimed at the portrait's centre at any size.
+   It sways a little, unevenly, like a lamp held by hand following the character. */
+.token.spot { border-color: rgb(244 184 96 / .45); background: radial-gradient(ellipse 120px 80px at 22px 0, rgb(244 184 96 / .16), transparent 70%), var(--glass); }
+.token.spot .spot-toggle::before { content: ""; position: absolute; z-index: -1; top: -60px; left: calc(50% - 31px - 45px); width: 90px; height: 140px;
+  background: linear-gradient(180deg, rgb(255 238 205 / .55), rgb(244 184 96 / .2) 55%, transparent 85%);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); filter: blur(3px); pointer-events: none;
+  transform-origin: 50% 0; transform: rotate(-20deg); animation: sway 6.5s ease-in-out infinite, beam 5s ease-in-out infinite; }
+@keyframes sway {
+  0%, 100% { transform: rotate(-20deg); }
+  17% { transform: rotate(-17.5deg) translateX(1px); }
+  39% { transform: rotate(-22deg); }
+  58% { transform: rotate(-18.5deg) translateX(-1px); }
+  81% { transform: rotate(-21.5deg); }
+}
 .token.spot .portrait { box-shadow: 0 0 0 2px var(--hope), 0 0 18px 0 rgb(244 184 96 / .6); animation: glow 5s ease-in-out infinite; }
 @keyframes beam { 50% { opacity: .75; } }
 @keyframes glow { 50% { box-shadow: 0 0 0 2px var(--hope), 0 0 26px 3px rgb(244 184 96 / .75); } }
-@media (prefers-reduced-motion: reduce) { .token.spot::before, .token.spot .portrait { animation: none; } }
+.portrait .spark { filter: drop-shadow(0 0 1.5px #f4b860); transform-box: fill-box; transform-origin: center; animation: twinkle 3.2s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .45; transform: scale(.75); } }
+@media (prefers-reduced-motion: reduce) { .token.spot .spot-toggle::before, .token.spot .portrait, .portrait .spark { animation: none; } }
 .token .who { flex: 1; min-width: 0; display: grid; }
 /* A real token holds two buttons (portrait = spotlight, rest = card); they borrow the token's look. */
 .token .spot-toggle, .token button.who { all: unset; cursor: pointer; border-radius: 12px; }
 .token button.who { display: grid; flex: 1; min-width: 0; align-self: stretch; align-content: center; }
-.token .spot-toggle { border-radius: 50%; }
+.token .spot-toggle { border-radius: 50%; position: relative; z-index: 1; display: block; }
 .token .spot-toggle:hover .portrait { box-shadow: 0 0 0 2px var(--hope); }
 .token .spot-toggle:focus-visible, .token button.who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 div.token { border: 1px solid var(--line); border-radius: 9px; }
