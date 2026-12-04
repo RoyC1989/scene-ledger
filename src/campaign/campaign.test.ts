@@ -13,11 +13,14 @@ import {
   startNextSession,
   undo,
   addPc,
+  deletePastScene,
+  notePastScene,
   toggleSpotlight,
   updateParty,
   type Campaign,
 } from './campaign';
 import { firstScene } from './campaign';
+import { createCountdown } from '../core/countdowns';
 import { createPc, type Pc } from './party';
 
 const day = 24 * 60 * 60 * 1000;
@@ -59,9 +62,54 @@ describe('events and undo', () => {
 });
 
 describe('startNextScene', () => {
+  const gorge = { ...firstScene, name: 'The gorge' };
+  const played = () => addEvent(fresh(), { type: 'roll', outcome: 'failureFear' }, t0);
+
   it('given Fear in the scene, when the next scene starts, then the Fear carries over and the events are cleared', () => {
-    const c = startNextScene(addEvent(fresh(), { type: 'roll', outcome: 'failureFear' }, t0), { ...firstScene, name: 'The gorge' }, t0);
+    const c = startNextScene(played(), gorge, t0);
     expect([c.sceneStart.fear.value, c.events.length, c.sceneStart.scene.name]).toEqual([1, 0, 'The gorge']);
+  });
+
+  it('given a scene with events, when the next scene starts, then the finished scene is kept with its start and events', () => {
+    const before = played();
+    const [kept] = startNextScene(before, gorge, later(1)).scenes;
+    expect(kept).toMatchObject({ session: 1, start: before.sceneStart, events: before.events, endedAt: later(1).toISOString() });
+  });
+
+  it('given a party, when the next scene starts, then the kept scene remembers the party as it was', () => {
+    const pc = createPc('a', { name: 'Mira', ancestry: 'human', hpMax: 6, stressMax: 6, hopeMax: 6, major: 3, severe: 6 }) as Pc;
+    const before = addPc(played(), pc, t0);
+    expect(startNextScene(before, gorge, t0).scenes[0]?.party).toEqual([pc]);
+  });
+
+  it('given a scene where nothing was logged, when the next scene starts, then it is not kept', () => {
+    expect(startNextScene(fresh(), gorge, t0).scenes).toEqual([]);
+  });
+
+  it('given two scenes ended at the same moment, when kept, then they get different ids', () => {
+    const once = startNextScene(played(), gorge, t0);
+    const twice = startNextScene(addEvent(once, { type: 'rest' }, t0), gorge, t0);
+    expect(new Set(twice.scenes.map((s) => s.id)).size).toBe(2);
+  });
+});
+
+describe('past scenes', () => {
+  const withPast = () => startNextScene(addEvent(fresh(), { type: 'rest' }, t0), firstScene, t0);
+
+  it('given a past scene, when a note is written, then it is kept trimmed', () => {
+    const c = withPast();
+    expect(notePastScene(c, c.scenes[0]!.id, '  The bridge fell. ', t0).scenes[0]?.note).toBe('The bridge fell.');
+  });
+
+  it('given a past scene with a note, when the note is cleared, then the note is gone', () => {
+    const c = withPast();
+    const noted = notePastScene(c, c.scenes[0]!.id, 'x', t0);
+    expect(notePastScene(noted, c.scenes[0]!.id, ' ', t0).scenes[0]).not.toHaveProperty('note');
+  });
+
+  it('given a past scene, when deleted, then the history no longer has it', () => {
+    const c = withPast();
+    expect(deletePastScene(c, c.scenes[0]!.id, t0).scenes).toEqual([]);
   });
 });
 
@@ -72,6 +120,22 @@ describe('rename and session', () => {
 
   it('given session 1, when the next session starts, then it is session 2', () => {
     expect(startNextSession(fresh(), t0).session).toBe(2);
+  });
+
+  it('given a scene with events, when the next session starts, then its part so far is kept under the old session', () => {
+    const c = startNextSession(addEvent(fresh(), { type: 'rest' }, t0), t0);
+    expect(c.scenes.map((s) => s.session)).toEqual([1]);
+  });
+
+  it('given a scene with Fear and a countdown, when the next session starts, then the scene goes on with both and an empty log', () => {
+    const ropes = createCountdown({ id: 'r', name: 'Ropes', kind: 'standard', start: 4 });
+    let c = addEvent(fresh(), { type: 'countdownAdded', countdowns: [ropes] }, t0);
+    c = startNextSession(addEvent(c, { type: 'roll', outcome: 'failureFear' }, t0), t0);
+    expect([c.sceneStart.fear.value, c.sceneStart.countdowns.length, c.sceneStart.log.length, c.events.length]).toEqual([1, 1, 0, 0]);
+  });
+
+  it('given a scene where nothing was logged, when the next session starts, then nothing is kept', () => {
+    expect(startNextSession(fresh(), t0).scenes).toEqual([]);
   });
 });
 
@@ -140,6 +204,12 @@ describe('party', () => {
   it('given one PC in the spotlight, when another is picked, then only the new one has it', () => {
     const c = toggleSpotlight(addPc(addPc(fresh(), pc('a'), t0), pc('b'), t0), 'a', t0);
     expect(toggleSpotlight(c, 'b', t0).spotlightId).toBe('b');
+  });
+
+  it('given an export from version 2 without scene history, when imported, then the history is empty', () => {
+    const { scenes: _, ...old } = fresh();
+    const file = JSON.stringify({ format: 'scene-ledger/campaign', version: 2, campaign: old });
+    expect(importCampaign(file).scenes).toEqual([]);
   });
 
   it('given an export from version 1 without a party, when imported, then it gets an empty party', () => {

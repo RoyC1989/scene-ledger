@@ -8,7 +8,7 @@ import {
   type Campaign,
 } from '../../campaign/campaign';
 import { isKept } from '../../campaign/store';
-import { lockAgain, lockStatus, unlock } from '../../locked/state';
+import { lockAgain, lockStatus, tableRules, unlock } from '../../locked/state';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
 
@@ -22,6 +22,9 @@ function download(campaign: Campaign): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   active.change(markExported);
 }
+
+const keptLine = (n: number) =>
+  n === 0 ? 'Finished scenes are kept here for the recap once you start the next one.' : `${n === 1 ? '1 finished scene is' : `${n} finished scenes are`} kept for the recap.`;
 
 let unlockError: string | undefined;
 
@@ -71,6 +74,7 @@ async function draw(root: HTMLElement): Promise<void> {
     <button>Rename</button>
   </form>
   <p class="row">Session ${c.session} <button data-action="next-session">Start session ${c.session + 1}</button></p>
+  <p class="muted small">${keptLine(c.scenes.length)} A scene that's still going on when you start a new session is kept in two parts, one per session.</p>
 </section>
 
 <section class="glass panel stack">
@@ -128,7 +132,7 @@ export const campaigns: Module = {
       if (!button) return;
       const c = active.campaign();
       if (button.dataset.action === 'export') download(c);
-      if (button.dataset.action === 'next-session') active.change(startNextSession);
+      if (button.dataset.action === 'next-session') active.change((c, now) => startNextSession(c, now, tableRules()));
       if (button.dataset.action === 'lock') void lockAgain();
       if (button.dataset.open) void active.switchTo(button.dataset.open);
       if (button.dataset.delete && confirm('Delete this campaign from this device? Export it first if you want to keep it.')) {
