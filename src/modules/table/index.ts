@@ -231,7 +231,7 @@ function draw(root: HTMLElement): void {
 ${partyHtml(active.campaign(), partyUi)}
 <div class="work">
   <div class="col">${rollHtml(table)}</div>
-  <div class="col">${guideHtml(table, rolls)}${countdownsHtml(table, countdownDraft, countdownError, lockStatus() === 'unlocked')}</div>
+  <div class="col">${guideHtml(table, rolls)}${countdownsHtml(table, countdownDraft, countdownError, tableRules().chart)}</div>
 </div>`;
   for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
   showPartyDialog(root);

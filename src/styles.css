@@ -204,6 +204,9 @@ button:disabled { opacity: .4; cursor: default; transform: none; }
 .countdown small b { color: var(--hope); font-weight: 600; }
 .countdown button { padding: 2px 10px; font-size: 13px; }
 .countdown.done { opacity: .6; }
+.countdown.soon { background: linear-gradient(90deg, rgb(239 122 107 / .12), transparent); border-radius: 8px; }
+.countdown.soon small b { color: var(--hp); }
+.countdown.soon.someRolls small b { color: var(--stress); }
 .countdown.went { background: linear-gradient(90deg, rgb(244 184 96 / .12), transparent); border-radius: 8px; }
 .row.tight { gap: 2px; flex-wrap: nowrap; }
 .add-countdown { margin-top: 10px; }

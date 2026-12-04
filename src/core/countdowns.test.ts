@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Countdown, NewCountdown } from './countdowns';
-import { advance, advanceAll, createCountdown, createLinkedPair, isDone, stepsFor, windBack } from './countdowns';
+import { advance, advanceAll, createCountdown, createLinkedPair, goesOffNext, isDone, stepsFor, windBack } from './countdowns';
 import { dummyLocked } from './test-fixtures';
 
 const chart = dummyLocked.dynamicCountdown;
@@ -121,5 +121,31 @@ describe('advanceAll', () => {
     const pair = createLinkedPair('race', { id: 'p', name: 'Escape', start: 6 }, { id: 'q', name: 'Collapse', start: 6 });
     const { countdowns } = advanceAll(pair, { type: 'roll', outcome: 'successFear' }, chart);
     expect(countdowns.map((c) => c.value)).toEqual([6, 4]); // dummy chart: progress 0, consequence 2
+  });
+});
+
+describe('goesOffNext', () => {
+  it('given a standard countdown at 1, when checked, then it goes off on the next roll', () => {
+    expect(goesOffNext(make({ start: 1 }))).toBe('roll');
+  });
+
+  it('given a standard countdown at 2, when checked, then it is not about to go off', () => {
+    expect(goesOffNext(make({ start: 2 }))).toBeUndefined();
+  });
+
+  it('given a dynamic countdown only some results reach, when checked with the chart, then some rolls set it off', () => {
+    expect(goesOffNext(make({ kind: 'consequence', start: 3 }), chart)).toBe('someRolls');
+  });
+
+  it('given a dynamic countdown without the chart, when checked, then nothing is predicted', () => {
+    expect(goesOffNext(make({ kind: 'progress', start: 1 }))).toBeUndefined();
+  });
+
+  it('given a long-term countdown at 1, when checked, then it goes off at the next rest', () => {
+    expect(goesOffNext(make({ kind: 'longTerm', start: 1 }))).toBe('rest');
+  });
+
+  it('given a finished countdown, when checked, then it is not about to go off', () => {
+    expect(goesOffNext(advance(make({ start: 1 }), 1))).toBeUndefined();
   });
 });
