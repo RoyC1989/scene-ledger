@@ -1,5 +1,5 @@
 import { importCampaign, newCampaign, upgrade, type Campaign } from './campaign';
-import { store } from './store';
+import { store, withTimeout } from './store';
 
 /**
  * The campaign that's open, shared by every view. Views call `change` with a pure update
@@ -13,10 +13,6 @@ let saving = true;
 const STORAGE_WAIT_MS = 3000;
 
 export const savesOnDevice = () => saving;
-
-function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  return Promise.race([work, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('storage timed out')), ms))]);
-}
 
 function notify(): void {
   for (const listener of listeners) listener();

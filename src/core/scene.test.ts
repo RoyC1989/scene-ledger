@@ -129,3 +129,16 @@ describe('next scene', () => {
     expect(nextScene(played, scene).countdowns.map((c) => c.id)).toEqual(['ritual']);
   });
 });
+
+describe('Fear cap from the rules', () => {
+  const uncapped = startTable(scene, { value: 2 });
+  const fear = (outcome: 'failureFear') => ({ type: 'roll', outcome }) as TableEvent;
+
+  it('given a cap in the rules, when Fear is gained past it, then it stops at the cap', () => {
+    expect(replay(uncapped, [fear('failureFear'), fear('failureFear')], { fearMax: 3 }).fear.value).toBe(3);
+  });
+
+  it('given no cap, when Fear is gained, then it keeps counting', () => {
+    expect(replay(uncapped, [fear('failureFear'), fear('failureFear')]).fear.value).toBe(4);
+  });
+});

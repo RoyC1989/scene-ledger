@@ -2,7 +2,7 @@ import type { Countdown } from './countdowns';
 import { advance, advanceAll, windBack } from './countdowns';
 import type { ConsequenceLevel } from './damage';
 import type { FearPool } from './fear';
-import { gainFear, spendFear } from './fear';
+import { gainFear, setFear, spendFear } from './fear';
 import type { DynamicCountdownChart, SceneType, Tier } from './locked';
 import type { Outcome } from './outcomes';
 import { OUTCOMES, gainsFear } from './outcomes';
@@ -49,6 +49,8 @@ export interface TableState {
 /** The rules the events are played with. The chart is missing while the numbers are locked. */
 export interface TableRules {
   readonly chart?: DynamicCountdownChart;
+  /** The Fear cap, also from the locked numbers. */
+  readonly fearMax?: number;
 }
 
 export function startTable(scene: Scene, fear: FearPool): TableState {
@@ -111,7 +113,8 @@ export function applyEvent(state: TableState, event: TableEvent, rules: TableRul
 }
 
 export function replay(start: TableState, events: readonly TableEvent[], rules: TableRules = {}): TableState {
-  return events.reduce((state, event) => applyEvent(state, event, rules), start);
+  const capped = rules.fearMax === undefined ? start : { ...start, fear: setFear({ ...start.fear, max: rules.fearMax }, start.fear.value) };
+  return events.reduce((state, event) => applyEvent(state, event, rules), capped);
 }
 
 /** Undo the last event by replaying all but the last one from the scene's start. */
