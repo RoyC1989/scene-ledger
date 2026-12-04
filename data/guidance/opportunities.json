@@ -2,51 +2,91 @@
   "combat": {
     "critical": [
       "Their strike opens a gap: an ally gets a clear shot or a free move.",
-      "The enemy's nerve breaks, or they drop something that matters."
+      "The enemy's nerve breaks, or they drop something that matters.",
+      "They strike so well that the next foe thinks twice before stepping in.",
+      "Their move frees an ally who was pinned or held.",
+      "The blow knocks the enemy into ground the party can use.",
+      "They see the leader's weak spot and can tell the others."
     ],
     "successHope": [
       "The enemy line shifts; show who is now exposed.",
-      "A foe reconsiders: they hesitate, call for help or look for a way out."
+      "A foe reconsiders: they hesitate, call for help or look for a way out.",
+      "Show the enemy giving ground. Who steps into the space?",
+      "An ally sees the opening too. Ask who follows up.",
+      "The shape of the fight changes: a door opens, a light falls, the floor tilts.",
+      "Ask the player what their character notices about the enemy now."
     ]
   },
   "exploration": {
     "critical": [
       "They find more than they looked for: a hidden route, a stash or a secret.",
-      "They spot the danger before it spots them, and the party can act first."
+      "They spot the danger before it spots them, and the party can act first.",
+      "They learn how the place works: its trick, its way through, its weak spot.",
+      "They find something useful for later: gear, a key or a map.",
+      "They find a safe corner to rest, hidden from what lives here.",
+      "The place shows its history, and with it a clue about what comes next."
     ],
     "successHope": [
       "Show what the place gives away next: a sound, a draught, a new path.",
-      "Something here reacts to what they found; describe what changes."
+      "Something here reacts to what they found; describe what changes.",
+      "Ask the player what their character recognises here.",
+      "Show a choice of ways forward, each with a hint of what waits.",
+      "A small reward: food, light, a dry corner, a moment of calm.",
+      "Let them notice who else has passed this way."
     ]
   },
   "social": {
     "critical": [
       "They win a real ally: help now, and a favour later.",
-      "The person lets slip something they'd never share on purpose."
+      "The person lets slip something they'd never share on purpose.",
+      "They get more than they asked for: a name, a door, a warning.",
+      "The person treats them as friends now, and says so in front of others.",
+      "Someone overhears and wants to help too.",
+      "They learn what this person truly wants."
     ],
     "successHope": [
       "Show how the person's mood shifts. What do they offer?",
-      "Others in the room notice and react."
+      "Others in the room notice and react.",
+      "Ask the player how their character wins them over.",
+      "The person relaxes; show a detail they let slip.",
+      "The talk opens a topic the party didn't expect.",
+      "Show what the person asks in return, and that it's fair."
     ]
   },
   "traversal": {
     "critical": [
       "They find a shortcut, and the journey takes less time.",
-      "From up high they spot what's ahead: a camp, a threat or a landmark."
+      "From up high they spot what's ahead: a camp, a threat or a landmark.",
+      "The way is easy and beautiful; they arrive rested.",
+      "They find a camp, a cave or a hut to shelter in.",
+      "They spot a danger far ahead and can go around it.",
+      "They meet someone friendly on the road."
     ],
     "successHope": [
       "Show the next stretch of the way and what's on it.",
-      "The land changes; describe the new ground and how it feels."
+      "The land changes; describe the new ground and how it feels.",
+      "Ask the player what their character enjoys about the road.",
+      "Show the weather or the light, and what it does to the mood.",
+      "They make good time, and something ahead comes into view.",
+      "Let the path offer a choice: quick and risky, or slow and safe."
     ]
   },
   "event": {
     "critical": [
       "They turn the event to their advantage.",
-      "They save someone who will remember it."
+      "They save someone who will remember it.",
+      "The event stops or changes course because of them.",
+      "They come away from the chaos with something valuable.",
+      "Those in charge take notice, and want to thank them.",
+      "They see clearly who caused it."
     ],
     "successHope": [
       "Show how the event changes now: does it slow, shift or end?",
-      "Bystanders react to what the party did."
+      "Bystanders react to what the party did.",
+      "Ask the player what their character does to calm things down.",
+      "Show one small good thing in the middle of it all.",
+      "The event leaves a gap; show where it leads.",
+      "Someone caught up in it reaches out to the party."
     ]
   }
 }

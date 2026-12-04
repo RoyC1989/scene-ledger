@@ -27,17 +27,17 @@ function allText(): string[] {
 }
 
 describe('guidance data', () => {
-  it('given every context, outcome and severity, when looked up, then there are at least two suggestions', () => {
+  it('given every context, outcome and severity, when looked up, then there are at least six suggestions', () => {
     for (const context of CONTEXTS)
       for (const outcome of CONSEQUENCE_OUTCOMES)
         for (const severity of SEVERITIES)
-          expect(guidance.consequences[context][outcome][severity].length, `${context}/${outcome}/${severity}`).toBeGreaterThanOrEqual(2);
+          expect(guidance.consequences[context][outcome][severity].length, `${context}/${outcome}/${severity}`).toBeGreaterThanOrEqual(6);
   });
 
-  it('given every context, when looking up a critical or a success with Hope, then there are at least two openings', () => {
+  it('given every context, when looking up a critical or a success with Hope, then there are at least six openings', () => {
     for (const context of CONTEXTS)
       for (const outcome of OPPORTUNITY_OUTCOMES)
-        expect(guidance.opportunities[context][outcome].length, `${context}/${outcome}`).toBeGreaterThanOrEqual(2);
+        expect(guidance.opportunities[context][outcome].length, `${context}/${outcome}`).toBeGreaterThanOrEqual(6);
   });
 
   it('given every suggestion, when its costs are checked, then each is a known cost', () => {
