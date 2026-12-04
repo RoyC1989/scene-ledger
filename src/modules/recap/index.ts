@@ -157,7 +157,7 @@ export const recap: Module = {
       const id = button.dataset.delete;
       if (id) {
         event.preventDefault();
-        if (confirm('Delete this scene from the recap? This cannot be undone.')) active.change((c, now) => deletePastScene(c, id, now));
+        active.changeUndoable('Scene deleted from the recap.', (c, now) => deletePastScene(c, id, now));
       }
     });
   },

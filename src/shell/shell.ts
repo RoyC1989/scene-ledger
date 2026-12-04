@@ -13,6 +13,9 @@ import { hrefFor, parseRoute } from './router';
  * and every change to the campaign. Each draw gets a fresh element, so a view's listeners
  * never pile up.
  */
+/** How long a notice (and its Undo) stays. */
+const NOTICE_MS = 10_000;
+
 export function startShell(body: HTMLElement, modules: readonly Module[]): void {
   body.innerHTML = `${d12Symbol}
 <svg class="die hope" viewBox="0 0 120 120" aria-hidden="true"><use href="#d12"/></svg>
@@ -26,12 +29,15 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
   <nav class="tabs" aria-label="Views"></nav>
 </header>
 <main class="page" id="view"></main>
+<div class="notice glass" role="status" hidden></div>
 <footer class="attribution" hidden>This product includes materials from the Daggerheart System Reference Document 2.0, © Critical Role, LLC. under the terms of the Darrington Press Community Gaming (DPCGL) License. More information can be found at <a href="https://www.daggerheart.com">daggerheart.com</a>. There are no previous modifications by others.</footer>`;
 
   const nav = body.querySelector<HTMLElement>('.tabs')!;
   const campaignBar = body.querySelector<HTMLElement>('.campaign-bar')!;
   const view = body.querySelector<HTMLElement>('#view')!;
   const attribution = body.querySelector<HTMLElement>('.attribution')!;
+  const noticeBar = body.querySelector<HTMLElement>('.notice')!;
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const ids = modules.map((m) => m.id);
   const tabs = modules.filter((m) => !m.hidden);
 
@@ -58,6 +64,24 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
     // The DPCGL notice shows wherever unlocked SRD numbers can appear.
     attribution.hidden = lockStatus() !== 'unlocked';
   };
+
+  // The notice lives outside the view, so it stays while the view redraws or the GM changes tabs.
+  const drawNotice = () => {
+    const notice = active.currentNotice();
+    clearTimeout(noticeTimer);
+    noticeBar.hidden = !notice;
+    if (!notice) return;
+    noticeBar.innerHTML = `<span>${esc(notice.message)}</span>${notice.undo ? '<button data-undo>Undo</button>' : ''}<button class="ghost" data-dismiss aria-label="Close">×</button>`;
+    noticeTimer = setTimeout(() => active.currentNotice() === notice && active.setNotice(undefined), NOTICE_MS);
+  };
+  noticeBar.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest('button');
+    const notice = active.currentNotice();
+    if (!button || !notice) return;
+    active.setNotice(undefined);
+    if (button.hasAttribute('data-undo')) void notice.undo?.();
+  });
+  active.onNotice(drawNotice);
 
   window.addEventListener('hashchange', show);
   active.onChange(show);

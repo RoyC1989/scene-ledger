@@ -60,12 +60,54 @@ export function onChange(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/** A short message under the page, with a way back for the last big step. Cleared by the next change. */
+export interface Notice {
+  readonly message: string;
+  readonly undo?: () => void | Promise<void>;
+}
+let notice: Notice | undefined;
+
+export const currentNotice = (): Notice | undefined => notice;
+
+const noticeListeners = new Set<() => void>();
+
+/** Shows a notice, or hides it (the shell's timer calls this). Doesn't redraw the views. */
+export function setNotice(next: Notice | undefined): void {
+  notice = next;
+  for (const listener of noticeListeners) listener();
+}
+
+export function onNotice(listener: () => void): void {
+  noticeListeners.add(listener);
+}
+
+function apply(next: Campaign, withNotice?: Notice): void {
+  current = next;
+  void save(next);
+  notify();
+  setNotice(withNotice);
+}
+
 export function change(update: (campaign: Campaign, now: Date) => Campaign): void {
+  const next = update(campaign(), new Date());
+  if (next === current) return;
+  apply(next);
+}
+
+/** A change big enough to want a way back: the notice offers to put the campaign back as it was. */
+export function changeUndoable(message: string, update: (campaign: Campaign, now: Date) => Campaign): void {
+  const before = campaign();
+  const next = update(before, new Date());
+  if (next === before) return;
+  apply(next, { message, undo: () => apply(before) });
+}
+
+/** Saves without redrawing, for a text field the GM is still in (a redraw would take the cursor away). */
+export function changeQuietly(update: (campaign: Campaign, now: Date) => Campaign): void {
   const next = update(campaign(), new Date());
   if (next === current) return;
   current = next;
   void save(next);
-  notify();
 }
 
 export const allCampaigns = async (): Promise<Campaign[]> => (saving ? store.allCampaigns() : [campaign()]);
@@ -77,6 +119,7 @@ export async function switchTo(id: string): Promise<void> {
   current = upgrade(found);
   await store.setActiveId(id);
   notify();
+  setNotice(undefined);
 }
 
 export async function createCampaign(name: string): Promise<void> {
@@ -89,11 +132,20 @@ export async function createCampaign(name: string): Promise<void> {
   await switchTo(created.id);
 }
 
-/** Deletes a campaign that isn't open. */
+/** Deletes a campaign that isn't open, with a way back while the notice shows. */
 export async function deleteCampaign(id: string): Promise<void> {
-  if (id === current?.id) return;
+  if (id === current?.id || !saving) return;
+  const gone = (await store.allCampaigns()).find((c) => c.id === id);
+  if (!gone) return;
   await store.deleteCampaign(id);
   notify();
+  setNotice({
+    message: `Deleted "${gone.name}".`,
+    undo: async () => {
+      await store.putCampaign(gone);
+      notify();
+    },
+  });
 }
 
 /** Imports an export file and opens it. A campaign with the same id is replaced. */

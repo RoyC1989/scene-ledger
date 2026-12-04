@@ -132,12 +132,10 @@ export const campaigns: Module = {
       if (!button) return;
       const c = active.campaign();
       if (button.dataset.action === 'export') download(c);
-      if (button.dataset.action === 'next-session') active.change((c, now) => startNextSession(c, now, tableRules()));
+      if (button.dataset.action === 'next-session') active.changeUndoable(`Session ${c.session + 1} started.`, (c, now) => startNextSession(c, now, tableRules()));
       if (button.dataset.action === 'lock') void lockAgain();
       if (button.dataset.open) void active.switchTo(button.dataset.open);
-      if (button.dataset.delete && confirm('Delete this campaign from this device? Export it first if you want to keep it.')) {
-        void active.deleteCampaign(button.dataset.delete);
-      }
+      if (button.dataset.delete) void active.deleteCampaign(button.dataset.delete);
     });
 
     root.addEventListener('change', async (event) => {

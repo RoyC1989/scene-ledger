@@ -238,9 +238,9 @@ function handlePartyClick(root: HTMLElement, button: HTMLButtonElement): boolean
   } else if (spot) {
     active.change((c, now) => toggleSpotlight(c, spot, now));
   } else if (removePc) {
-    if (!confirm('Remove this character from the party?')) return true;
+    const name = active.campaign().party.find((p) => p.id === removePc)?.name ?? 'The character';
     closeParty();
-    active.change((c, now) => updateParty(c, removePc, () => undefined, now));
+    active.changeUndoable(`${name} left the party.`, (c, now) => updateParty(c, removePc, () => undefined, now));
   } else if (act === 'add-pc' || act === 'edit-pc' || act === 'cancel-pc') {
     partyUi.form = act === 'add-pc' ? 'add' : act === 'edit-pc' ? 'edit' : undefined;
     partyUi.error = undefined;
@@ -353,7 +353,7 @@ export const table: Module = {
       const scene = sceneFrom(form);
       severity = undefined;
       if ((event.submitter as HTMLButtonElement | null)?.value === 'next') {
-        active.change((c, now) => startNextScene(c, scene, now, tableRules()));
+        active.changeUndoable(`"${scene.name}" started; the last scene is filed in Recap.`, (c, now) => startNextScene(c, scene, now, tableRules()));
       } else {
         log({ type: 'sceneUpdated', changes: scene });
       }
