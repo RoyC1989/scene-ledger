@@ -318,12 +318,35 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 @media (max-width: 820px) { .ref-list { grid-template-columns: 1fr; gap: 2px; } .ref-list dd { margin-bottom: 8px; } }
 
 /* Print: plain ink on paper (print mode in v1.x makes this complete) */
+/* Recap view */
+.session > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
+.session > summary::-webkit-details-marker { display: none; }
+.session > summary h2 { margin: 0; }
+.session > summary::before { content: '▸'; color: var(--accent); transition: transform .2s; }
+.session[open] > summary::before { transform: rotate(90deg); }
+.session > .stack { margin-top: 12px; }
+.scene-recap { border-top: 1px solid var(--line); padding: 10px 0 4px; }
+.scene-recap > summary { cursor: pointer; }
+.scene-recap > summary small { display: block; color: var(--muted); font-size: 13px; margin-left: 1.1em; }
+.scene-recap > summary:hover b { color: var(--accent); }
+.scene-recap > .stack { margin: 8px 0 8px 1.1em; }
+.scene-recap .live { color: var(--hope); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.scene-recap h3 { margin: 4px 0 0; font-size: 15px; }
+.scene-recap .entries { max-height: none; margin-top: 0; }
+.scene-recap blockquote { margin: 0; padding: 4px 12px; border-left: 3px solid var(--hope); color: var(--text); white-space: pre-wrap; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.copy-by-hand { width: 100%; font: 13px/1.4 ui-monospace, monospace; }
+.session textarea { width: 100%; box-sizing: border-box; }
+
 @media print {
   :root { --text: #000; --muted: #444; --line: #bbb; }
   html { background: #fff; }
   .die, .bar, .tabs { display: none !important; }
   .glass { background: none; backdrop-filter: none; border-color: #bbb; break-inside: avoid; }
   .page { padding: 0; }
+  .scene-recap form, .session .row button { display: none; }
 }
 
 /* DPCGL attribution, shown while the rules numbers are unlocked */
