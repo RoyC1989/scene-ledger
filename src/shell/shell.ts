@@ -6,6 +6,7 @@ import { lockStatus, onLockChange } from '../locked/state';
 import { esc } from '../ui/html';
 import { d12Symbol } from './d12';
 import { navHtml } from './nav';
+import { canKeepScreenOn, keepScreenOn, screenKeptOn, startKeepingScreenOn } from './wake';
 import { hrefFor, parseRoute } from './router';
 
 /**
@@ -26,6 +27,7 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
     <span>${appTitle}</span>
   </a>
   <span class="campaign-bar"></span>
+  <button class="ghost wake" hidden aria-pressed="false" title="Keep the screen from dimming during play"><span aria-hidden="true">☀</span><span class="wake-text"> Keep screen on</span></button>
   <nav class="tabs" aria-label="Views"></nav>
 </header>
 <main class="page" id="view"></main>
@@ -37,6 +39,14 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
   const view = body.querySelector<HTMLElement>('#view')!;
   const attribution = body.querySelector<HTMLElement>('.attribution')!;
   const noticeBar = body.querySelector<HTMLElement>('.notice')!;
+  const wake = body.querySelector<HTMLButtonElement>('.wake')!;
+  const drawWake = () => {
+    wake.hidden = !canKeepScreenOn();
+    wake.setAttribute('aria-pressed', String(screenKeptOn()));
+  };
+  wake.addEventListener('click', () => void keepScreenOn(!screenKeptOn()).then(drawWake));
+  startKeepingScreenOn(drawWake);
+  drawWake();
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const ids = modules.map((m) => m.id);
   const tabs = modules.filter((m) => !m.hidden);
