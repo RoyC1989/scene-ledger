@@ -39,7 +39,7 @@ function token(pc: Pc, lit: boolean, open: boolean): string {
   return `<div class="token${lit ? ' spot' : ''}${open ? ' open' : ''}">
   <button class="spot-toggle" data-spot="${id}" aria-pressed="${lit}" aria-label="${spotLabel}" title="${spotLabel}"><span class="portrait">${portraitSvg(pc.name, pc.ancestry, lit, pc)}</span></button>
   <button class="who" data-pc="${id}" aria-haspopup="dialog"><span class="name">${esc(pc.name)}${lit ? '<span class="sr-only">, in the spotlight</span>' : ''}</span>
-  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}<span class="badge"${conditions ? ` title="${conditions}"` : ''}>${conditions}</span></button>
+  ${meter('hp', pc.hp)}${meter('stress', pc.stress)}${meter('hope', pc.hope)}<span class="badge"${conditions ? ` title="${conditions}"` : ''}>${conditions}</span></button>
 </div>`;
 }
 
@@ -103,7 +103,7 @@ function pcForm(mode: 'add' | 'edit', pc: Pc | undefined, error: string | undefi
 export function partyHtml(campaign: Campaign, ui: PartyUi): string {
   const open = campaign.party.find((pc) => pc.id === ui.openId);
   const tokens = campaign.party.map((pc) => token(pc, pc.id === campaign.spotlightId, pc.id === open?.id)).join('');
-  const add = `<button class="token add" data-act="add-pc" aria-haspopup="dialog"><span class="portrait plus">+</span><span class="who"><span class="name">Add a PC</span><span class="muted small">HP, Stress, Hope</span></span></button>`;
+  const add = `<button class="token add" data-act="add-pc" aria-haspopup="dialog" aria-label="Add a PC" title="Add a PC"><span class="portrait plus">+</span><span class="who"><span class="name">Add a PC</span><span class="muted small">HP, Stress, Hope</span></span></button>`;
   const inside = ui.form ? pcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? card(open, open.id === campaign.spotlightId) : '';
   const dialog = inside ? `<dialog class="pc-dialog glass" aria-label="${esc(open?.name ?? 'Add a player character')}">${inside}</dialog>` : '';
   return `<section class="party" aria-label="Party">${tokens}${add}</section>${dialog}`;

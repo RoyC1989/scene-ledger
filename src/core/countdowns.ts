@@ -1,5 +1,5 @@
 import type { DynamicCountdownChart } from './locked';
-import type { Outcome } from './outcomes';
+import { OUTCOMES, type Outcome } from './outcomes';
 
 /**
  * Countdown kinds, in our own words:
@@ -146,4 +146,17 @@ export function advanceAll(
     return moved;
   });
   return { countdowns: next, triggered };
+}
+
+/**
+ * Whether this countdown is about to reach 0: on the next roll whatever the result, on some
+ * results of the next roll, or on the next rest. Undefined when it's further off or done.
+ */
+export function goesOffNext(countdown: Countdown, chart?: DynamicCountdownChart): 'roll' | 'someRolls' | 'rest' | undefined {
+  if (isDone(countdown)) return undefined;
+  const reaches = (cause: CountdownCause) => stepsFor(countdown, cause, chart) >= countdown.value;
+  const byRoll = OUTCOMES.filter((outcome) => reaches({ type: 'roll', outcome })).length;
+  if (byRoll === OUTCOMES.length) return 'roll';
+  if (byRoll > 0) return 'someRolls';
+  return reaches({ type: 'rest' }) ? 'rest' : undefined;
 }

@@ -33,6 +33,9 @@ function copyButton(key: string, label: string): string {
 
 function sceneHtml(r: Recap): string {
   const key = `scene:${r.id}`;
+  // The scene still going on starts open, like its session; after that, the GM's choice sticks.
+  if (r.ongoing && !seen.has(key)) opened.add(key);
+  seen.add(key);
   const lines = r.happened
     .map((l) => `<li><span class="dot tone-${l.tone}"></span><span>${esc(l.title)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span></li>`)
     .join('');

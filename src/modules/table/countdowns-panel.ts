@@ -1,4 +1,5 @@
-import { COUNTDOWN_KINDS, LOOP_MODES, isDone, type Countdown, type CountdownKind, type LoopMode } from '../../core/countdowns';
+import { COUNTDOWN_KINDS, LOOP_MODES, goesOffNext, isDone, type Countdown, type CountdownKind, type LoopMode } from '../../core/countdowns';
+import type { DynamicCountdownChart } from '../../core/locked';
 import type { TableState } from '../../core/scene';
 import { esc } from '../../ui/html';
 import { KIND_LABELS, LOOP_LABELS, describeCountdown, ringFraction, type CountdownForm } from './countdowns-model';
@@ -16,12 +17,19 @@ function ring(c: Countdown): string {
   return `<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="#ffffff1a" stroke-width="3"/><circle cx="15" cy="15" r="12" fill="none" stroke="${RING_COLOUR[c.kind]}" stroke-width="3" stroke-dasharray="${CIRCUMFERENCE.toFixed(1)}" stroke-dashoffset="${gap.toFixed(1)}" transform="rotate(-90 15 15)" stroke-linecap="round"/><text x="15" y="15">${c.value}</text></svg>`;
 }
 
-function row(c: Countdown, justWent: boolean, chartUnlocked: boolean): string {
+const SOON: Readonly<Record<NonNullable<ReturnType<typeof goesOffNext>>, string>> = {
+  roll: 'Goes off on the next roll',
+  someRolls: 'Can go off on the next roll',
+  rest: 'Goes off at the next rest',
+};
+
+function row(c: Countdown, justWent: boolean, chart: DynamicCountdownChart | undefined): string {
   const id = esc(c.id);
+  const soon = justWent ? undefined : goesOffNext(c, chart);
   const tick = isDone(c) ? '<span class="muted small">Done</span>' : `<button data-tick="${id}">Tick</button>`;
-  return `<div class="countdown${isDone(c) ? ' done' : ''}${justWent ? ' went' : ''}">
+  return `<div class="countdown${isDone(c) ? ' done' : ''}${justWent ? ' went' : ''}${soon ? ` soon ${soon}` : ''}">
   ${ring(c)}
-  <span>${esc(c.name)}<small>${justWent ? '<b>Reached 0 just now</b> · ' : ''}${esc(describeCountdown(c, chartUnlocked))}</small></span>
+  <span>${esc(c.name)}<small>${justWent ? '<b>Reached 0 just now</b> · ' : ''}${soon ? `<b>${SOON[soon]}</b> · ` : ''}${esc(describeCountdown(c, chart !== undefined))}</small></span>
   <span class="row tight">${tick}<button class="ghost" data-back="${id}" title="Wind back one" aria-label="Wind back ${esc(c.name)}"${c.value >= c.start ? ' disabled' : ''}>↺</button><button class="ghost" data-remove="${id}" aria-label="Remove ${esc(c.name)}">×</button></span>
 </div>`;
 }
@@ -30,13 +38,14 @@ function options<T extends string>(values: readonly T[], labels: Readonly<Record
   return values.map((v) => `<option value="${v}"${v === selected ? ' selected' : ''}>${esc(labels[v])}</option>`).join('');
 }
 
-export function countdownsHtml(table: TableState, draft: Partial<CountdownForm>, error: string | undefined, chartUnlocked: boolean): string {
+/** `chart` is the dynamic countdown chart, there only while the numbers are unlocked. */
+export function countdownsHtml(table: TableState, draft: Partial<CountdownForm>, error: string | undefined, chart: DynamicCountdownChart | undefined): string {
   const last = table.log.at(-1);
   const went = new Set(last?.triggered ?? []);
-  const rows = table.countdowns.map((c) => row(c, went.has(c.id), chartUnlocked)).join('');
+  const rows = table.countdowns.map((c) => row(c, went.has(c.id), chart)).join('');
   const kinds = options([...COUNTDOWN_KINDS, 'pair'] as const, { ...KIND_LABELS, pair: 'A race: progress against consequence' }, draft.kind);
   return `
-<section class="glass panel" aria-label="Countdowns">
+<section class="glass panel countdowns" aria-label="Countdowns">
   <div class="panel-head"><h2>Countdowns</h2><button class="ghost" data-act="rest" title="Long-term countdowns move on a rest">Rest</button></div>
   ${rows || '<p class="muted small">No countdowns in this scene.</p>'}
   <details class="add-countdown" data-keep="add-countdown"${error ? ' open' : ''}>

@@ -23,6 +23,8 @@ let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
 /** The log line being edited, by its place in the scene's events. */
 let editingLine: number | undefined;
+/** The scene form that's open, if any. */
+let sceneForm: 'edit' | 'next' | undefined;
 const partyUi: PartyUi = {};
 /** The button to focus again after the next redraw (every change redraws the view, open dialog included). */
 let refocus: string | undefined;
@@ -79,6 +81,10 @@ function sceneHtml(table: TableState, rolls: number): string {
   <div>
     <h1>${esc(scene.name)}</h1>
     <div class="meta">${esc(sceneSummary(scene, rolls))}</div>
+    <p class="row tight scene-actions">
+      <button class="ghost" data-act="scene-edit" aria-expanded="${sceneForm === 'edit'}">Edit scene</button>
+      <button class="ghost" data-act="scene-next" aria-expanded="${sceneForm === 'next'}">Next scene →</button>
+    </p>
   </div>
   <div class="fear-pool glass" aria-label="Fear">
     <span class="label">FEAR</span>
@@ -88,21 +94,24 @@ function sceneHtml(table: TableState, rolls: number): string {
     <span class="of">${fearSpent} spent<br>this scene${budgetHtml(table)}</span>
   </div>
 </section>
-<details class="glass panel edit-scene" data-keep="edit-scene">
-  <summary>Edit scene or start the next one</summary>
-  <form data-form="scene" class="scene-form">
-    <label class="field">Name <input name="name" value="${esc(scene.name)}" maxlength="120" required></label>
+${sceneForm ? sceneFormHtml(scene, sceneForm) : ''}`;
+}
+
+/** Edit this scene, or set up the next one: a fresh name, the rest as now. */
+function sceneFormHtml(scene: Scene, mode: 'edit' | 'next'): string {
+  const next = mode === 'next';
+  return `<section class="glass panel">
+  <form data-form="scene" data-mode="${mode}" class="scene-form">
+    <h2>${next ? 'Start the next scene' : 'Edit this scene'}</h2>
+    <label class="field">Name <input name="name" value="${next ? '' : esc(scene.name)}" maxlength="120" placeholder="${next ? 'Where are they now?' : ''}" autofocus></label>
     <label class="field">Kind <select name="context">${options(CONTEXTS, (v) => CONTEXT_LABELS[v], scene.context)}</select></label>
     <label class="field">Size <select name="sceneType">${options(SCENE_TYPES, (v) => SCENE_TYPE_LABELS[v], scene.sceneType)}</select></label>
     <label class="field">Tier <select name="tier">${options(TIERS, (v) => `Tier ${v}`, scene.tier)}</select></label>
     <label class="field">Stakes <select name="consequenceLevel">${options(CONSEQUENCE_LEVELS, (v) => CONSEQUENCE_LABELS[v], scene.consequenceLevel)}</select></label>
-    <p class="row">
-      <button name="do" value="save">Save changes</button>
-      <button name="do" value="next" class="ghost">Start as the next scene</button>
-    </p>
-    <p class="muted small">The next scene keeps the Fear and long-term countdowns; the log starts fresh.</p>
+    <p class="row"><button>${next ? 'Start it' : 'Save changes'}</button><button type="button" class="ghost" data-act="scene-cancel">Cancel</button></p>
+    ${next ? '<p class="muted small">This scene is filed in Recap. Fear and long-term countdowns carry on; the log starts fresh.</p>' : ''}
   </form>
-</details>`;
+</section>`;
 }
 
 function rollHtml(table: TableState): string {
@@ -116,10 +125,13 @@ function rollHtml(table: TableState): string {
     .map((l, i) => lineHtml(l, events.length - 1 - i, events))
     .join('');
   return `
-<section class="glass panel" aria-label="Roll">
+<section class="glass panel roll" aria-label="Roll">
   <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
-  <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what are they trying? (optional)" value="${esc(note)}" maxlength="160"></label>
+  <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what for? (optional)" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
+</section>
+<section class="glass panel log" aria-label="This scene's log">
+  <h2>This scene</h2>
   ${lines ? `<ul class="entries">${lines}</ul>` : '<p class="muted small empty">Nothing logged in this scene yet.</p>'}
 </section>`;
 }
@@ -218,8 +230,8 @@ function draw(root: HTMLElement): void {
   root.innerHTML = `${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
 <div class="work">
-  <div class="col">${rollHtml(table)}${countdownsHtml(table, countdownDraft, countdownError, lockStatus() === 'unlocked')}</div>
-  ${guideHtml(table, rolls)}
+  <div class="col">${rollHtml(table)}</div>
+  <div class="col">${guideHtml(table, rolls)}${countdownsHtml(table, countdownDraft, countdownError, tableRules().chart)}</div>
 </div>`;
   for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
   showPartyDialog(root);
@@ -295,6 +307,7 @@ export const table: Module = {
       window.addEventListener('hashchange', () => {
         closeParty();
         editingLine = undefined;
+        sceneForm = undefined;
       });
       watchingRoute = true;
     }
@@ -323,6 +336,13 @@ export const table: Module = {
       if (handlePartyClick(root, button)) return;
       if (button.dataset.line) {
         editingLine = Number(button.dataset.line);
+        draw(root);
+      } else if (act === 'scene-edit' || act === 'scene-next') {
+        const mode = act === 'scene-edit' ? 'edit' : 'next';
+        sceneForm = sceneForm === mode ? undefined : mode;
+        draw(root);
+      } else if (act === 'scene-cancel') {
+        sceneForm = undefined;
         draw(root);
       } else if (act === 'line-cancel') {
         editingLine = undefined;
@@ -394,10 +414,14 @@ export const table: Module = {
       }
       const scene = sceneFrom(form);
       severity = undefined;
-      if ((event.submitter as HTMLButtonElement | null)?.value === 'next') {
+      sceneForm = undefined;
+      if (form.dataset.mode === 'next') {
         active.changeUndoable(`"${scene.name}" started; the last scene is filed in Recap.`, (c, now) => startNextScene(c, scene, now, tableRules()));
       } else {
-        log({ type: 'sceneUpdated', changes: scene });
+        const now = currentTable(active.campaign(), tableRules()).scene;
+        const changes = Object.fromEntries(Object.entries(scene).filter(([k, v]) => now[k as keyof Scene] !== v));
+        if (Object.keys(changes).length) log({ type: 'sceneUpdated', changes });
+        else draw(root);
       }
     });
   },
