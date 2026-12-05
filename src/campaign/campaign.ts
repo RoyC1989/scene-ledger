@@ -1,6 +1,7 @@
-import type { Scene, TableEvent, TableRules, TableState } from '../core/scene';
+import type { RollEffects, Scene, TableEvent, TableRules, TableState } from '../core/scene';
 import { nextScene, replay, startTable, withText } from '../core/scene';
-import type { Pc } from './party';
+import { outcomeInfo, type Outcome } from '../core/outcomes';
+import { mark, type Pc } from './party';
 
 /**
  * A finished scene, kept for the recap: how it started, everything that happened in it,
@@ -75,7 +76,43 @@ export function addEvent(campaign: Campaign, event: TableEvent, now: Date): Camp
 /** Drops the last event of the scene. Does nothing at the start of a scene. */
 export function undo(campaign: Campaign, now: Date): Campaign {
   if (campaign.events.length === 0) return campaign;
-  return touched(campaign, now, { events: campaign.events.slice(0, -1) });
+  return touched(withoutEffects(campaign, campaign.events.at(-1)), now, { events: campaign.events.slice(0, -1) });
+}
+
+/** The PC in the spotlight, if any. */
+export function spotlit(campaign: Campaign): Pc | undefined {
+  return campaign.party.find((pc) => pc.id === campaign.spotlightId);
+}
+
+/** What a roll does to the PC who made it: a roll with Hope gives a Hope, and a Critical also clears a Stress. */
+function rollEffects(pc: Pc, outcome: Outcome): { readonly pc: Pc; readonly effects?: RollEffects } {
+  let after = pc;
+  if (!outcomeInfo(outcome).withFear) after = mark(after, 'hope', 1);
+  if (outcome === 'critical') after = mark(after, 'stress', -1);
+  const hope = after.hope.marked - pc.hope.marked;
+  const stress = after.stress.marked - pc.stress.marked;
+  if (!hope && !stress) return { pc };
+  return { pc: after, effects: { pcId: pc.id, ...(hope ? { hope } : {}), ...(stress ? { stress } : {}) } };
+}
+
+/**
+ * Logs a roll, for the PC in the spotlight if there is one: their name goes on the roll, and
+ * the roll's effects on their tracks are applied and remembered (only what really changed).
+ */
+export function logRoll(campaign: Campaign, outcome: Outcome, note: string, now: Date): Campaign {
+  const text = note.trim();
+  const pc = spotlit(campaign);
+  const done = pc ? rollEffects(pc, outcome) : undefined;
+  const event: TableEvent = { type: 'roll', outcome, ...(text ? { note: text } : {}), ...(pc ? { who: pc.name } : {}), ...(done?.effects ? { effects: done.effects } : {}) };
+  const played = addEvent(campaign, event, now);
+  return done?.effects ? touched(played, now, { party: played.party.map((p) => (p.id === pc!.id ? done.pc : p)) }) : played;
+}
+
+/** Takes back what an event did to a PC's tracks, when the event itself is undone or taken out. */
+function withoutEffects(campaign: Campaign, event: TableEvent | undefined): Campaign {
+  if (event?.type !== 'roll' || !event.effects) return campaign;
+  const { pcId, hope = 0, stress = 0 } = event.effects;
+  return { ...campaign, party: campaign.party.map((p) => (p.id === pcId ? mark(mark(p, 'hope', -hope), 'stress', -stress) : p)) };
 }
 
 /** Changes the words on one event of the current scene (see `withText`). */
@@ -90,7 +127,7 @@ export function editEvent(campaign: Campaign, index: number, text: string, now: 
 /** Takes one event out of the current scene; the scene is replayed without it. */
 export function deleteEvent(campaign: Campaign, index: number, now: Date): Campaign {
   if (!campaign.events[index]) return campaign;
-  return touched(campaign, now, { events: campaign.events.toSpliced(index, 1) });
+  return touched(withoutEffects(campaign, campaign.events[index]), now, { events: campaign.events.toSpliced(index, 1) });
 }
 
 /** The current scene as a finished one, or nothing if nothing happened in it. */

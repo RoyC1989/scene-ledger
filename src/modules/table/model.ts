@@ -3,7 +3,7 @@ import type { ConsequenceLevel } from '../../core/damage';
 import type { SceneType } from '../../core/locked';
 import type { Outcome } from '../../core/outcomes';
 import { outcomeInfo } from '../../core/outcomes';
-import type { Context, LogEntry, Scene } from '../../core/scene';
+import type { Context, LogEntry, RollEffects, Scene } from '../../core/scene';
 
 /** Plain words for the scene settings, for labels and pickers. */
 export const CONTEXT_LABELS: Readonly<Record<Context, string>> = {
@@ -56,18 +56,30 @@ function rollTone(outcome: Outcome): Tone {
   return outcomeInfo(outcome).withFear ? 'fear' : 'hope';
 }
 
+/** " (+1 Hope, −1 Stress)" */
+function effectsText(effects?: RollEffects): string {
+  if (!effects) return '';
+  const signed = (n: number, what: string) => `${n > 0 ? '+' : '−'}${Math.abs(n)} ${what}`;
+  const parts = [effects.hope ? signed(effects.hope, 'Hope') : '', effects.stress ? signed(effects.stress, 'Stress') : ''].filter(Boolean);
+  return ` (${parts.join(', ')})`;
+}
+
 function line({ event, triggered }: LogEntry, names: ReadonlyMap<string, string>): LogLine {
   const went = triggered.map((id) => names.get(id) ?? 'A countdown');
   const off = went.length ? ` · ${went.join(', ')} reached 0` : '';
   switch (event.type) {
     case 'roll':
-      return { title: outcomeInfo(event.outcome).label + off, detail: event.note, tone: rollTone(event.outcome) };
+      return { title: outcomeInfo(event.outcome).label + (event.who ? ` · ${event.who}${effectsText(event.effects)}` : '') + off, detail: event.note, tone: rollTone(event.outcome) };
     case 'consequence':
       return { title: 'Consequence', detail: event.text, tone: 'muted' };
+    case 'note':
+      return { title: 'Note', detail: event.text, tone: 'accent' };
     case 'fearSpent':
       return { title: event.amount === 1 ? 'Spent a Fear' : `Spent ${event.amount} Fear`, detail: event.note, tone: 'fear' };
     case 'fearGained':
       return { title: event.amount === 1 ? 'Gained a Fear' : `Gained ${event.amount} Fear`, detail: event.note, tone: 'fear' };
+    case 'fearSet':
+      return { title: `Fear set to ${event.value}`, tone: 'fear' };
     case 'rest':
       return { title: 'Rest' + off, tone: 'muted' };
     case 'countdownAdded':

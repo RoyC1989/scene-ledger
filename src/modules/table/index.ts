@@ -1,5 +1,5 @@
 import * as active from '../../campaign/active';
-import { addEvent, addPc, currentTable, deleteEvent, editEvent, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
+import { addEvent, addPc, currentTable, deleteEvent, editEvent, logRoll, spotlit, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
 import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
 import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
@@ -23,11 +23,15 @@ let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
 /** The log line being edited, by its place in the scene's events. */
 let editingLine: number | undefined;
+/** Whether the Fear count is a field to type in. */
+let editingFear = false;
 /** The scene form that's open, if any. */
 let sceneForm: 'edit' | 'next' | undefined;
 const partyUi: PartyUi = {};
 /** The button to focus again after the next redraw (every change redraws the view, open dialog included). */
 let refocus: string | undefined;
+/** Put the cursor back in the note field after the next redraw (after logging a note, say). */
+let focusNote = false;
 let dialogWasOpen = false;
 
 function closeParty(): void {
@@ -37,6 +41,41 @@ function closeParty(): void {
 }
 
 let watchingRoute = false;
+/** The Table view on the page now, for the keyboard keys (each redraw makes a new one). */
+let currentRoot: HTMLElement | undefined;
+
+/** Laptop keys: 1–5 log a roll, U undoes, F gains a Fear (Shift+F spends one), N goes to the note. */
+const KEYS: Readonly<Record<string, string>> = {
+  '1': '[data-roll="critical"]',
+  '2': '[data-roll="successHope"]',
+  '3': '[data-roll="successFear"]',
+  '4': '[data-roll="failureHope"]',
+  '5': '[data-roll="failureFear"]',
+  u: '[data-act="undo"]',
+  f: '[data-act="fear-gain"]',
+  F: '[data-act="fear-spend"]',
+};
+
+/** A key press works like a tap on its button, unless the GM is typing or a dialog is open. */
+function onKey(event: KeyboardEvent): void {
+  const root = currentRoot;
+  if (!root?.isConnected || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  const target = event.target as HTMLElement;
+  if (target.closest('input, textarea, select, [contenteditable]')) {
+    if (event.key === 'Escape' && target.matches('[data-note]')) target.blur();
+    return;
+  }
+  if (document.querySelector('dialog[open]')) return;
+  if (event.key === 'n' || event.key === 'N') {
+    event.preventDefault();
+    root.querySelector<HTMLInputElement>('[data-note]')?.focus();
+    return;
+  }
+  const button = KEYS[event.key] ? root.querySelector<HTMLButtonElement>(KEYS[event.key]!) : null;
+  if (!button || button.disabled) return;
+  event.preventDefault();
+  button.click();
+}
 
 /** A selector for the same button after a redraw, from its data attributes. */
 function selectorFor(button: HTMLElement): string {
@@ -89,7 +128,11 @@ function sceneHtml(table: TableState, rolls: number): string {
   <div class="fear-pool glass" aria-label="Fear">
     <span class="label">FEAR</span>
     <button data-act="fear-spend" aria-label="Spend a Fear"${canSpendFear(fear) ? '' : ' disabled'}>−</button>
-    <span class="count" aria-live="polite">${fear.value}${fear.max === undefined ? '' : `<small>/${fear.max}</small>`}</span>
+    ${
+      editingFear
+        ? `<form data-form="fear" class="count"><input name="value" type="number" inputmode="numeric" min="0"${fear.max === undefined ? '' : ` max="${fear.max}"`} value="${fear.value}" aria-label="Fear now" autofocus></form>`
+        : `<button class="count" data-act="fear-edit" aria-live="polite" title="Type a value" aria-label="Fear: ${fear.value}. Type a value">${fear.value}${fear.max === undefined ? '' : `<small>/${fear.max}</small>`}</button>`
+    }
     <button data-act="fear-gain" aria-label="Gain a Fear">+</button>
     <span class="of">${fearSpent} spent<br>this scene${budgetHtml(table)}</span>
   </div>
@@ -118,7 +161,7 @@ function rollHtml(table: TableState): string {
   const counts = rollCounts(table.log);
   const buttons = OUTCOMES.map((o) => {
     const b = OUTCOME_BUTTON[o];
-    return `<button class="oc ${b.tone}" data-roll="${o}"><b>${b.title}${b.sub ? `<small>${b.sub}</small>` : ''}</b><span>${counts[o]}</span></button>`;
+    return `<button class="oc ${b.tone}" data-roll="${o}"><kbd class="key" aria-hidden="true">${OUTCOMES.indexOf(o) + 1}</kbd><b>${b.title}${b.sub ? `<small>${b.sub}</small>` : ''}</b><span>${counts[o]}</span></button>`;
   }).join('');
   const events = active.campaign().events;
   const lines = logLines(table.log, active.campaign().sceneStart.countdowns)
@@ -126,14 +169,28 @@ function rollHtml(table: TableState): string {
     .join('');
   return `
 <section class="glass panel roll" aria-label="Roll">
-  <div class="panel-head"><h2>Log a roll</h2><button class="ghost" data-act="undo"${table.log.length ? '' : ' disabled'}>↶ Undo</button></div>
-  <label class="note"><span class="sr-only">Note for the next roll</span><input data-note placeholder="Who, and what for? (optional)" value="${esc(note)}" maxlength="160"></label>
+  <div class="panel-head"><h2>Log a roll</h2>${undoButton(table)}</div>
+  <label class="note"><span class="sr-only">Note for the next roll, or press Enter to log it on its own</span><input data-note title="A note for the next roll. Press Enter to log it on its own." placeholder="${esc(notePlaceholder())}" value="${esc(note)}" maxlength="160"></label>
   <div class="outcomes">${buttons}</div>
+  <p class="muted small keys-hint">Keys: 1–5 log a roll · U undo · F / Shift+F gain or spend a Fear · N note · Esc leaves the note</p>
 </section>
 <section class="glass panel log" aria-label="This scene's log">
   <h2>This scene</h2>
   ${lines ? `<ul class="entries">${lines}</ul>` : '<p class="muted small empty">Nothing logged in this scene yet.</p>'}
 </section>`;
+}
+
+/** Undo names the line it would take back, so a tap never surprises. */
+function undoButton(table: TableState): string {
+  const last = logLines(table.log, active.campaign().sceneStart.countdowns)[0];
+  if (!last) return '<button class="ghost undo" data-act="undo" disabled>↶ Undo</button>';
+  return `<button class="ghost undo" data-act="undo" title="Undo: ${esc(last.title)}">↶ Undo<span class="what">: ${esc(last.title)}</span></button>`;
+}
+
+/** The note field names the PC in the spotlight: their roll is the one logged. */
+function notePlaceholder(): string {
+  const pc = spotlit(active.campaign());
+  return pc ? `${pc.name}: what for? (optional)` : 'Who, and what for? (optional)';
 }
 
 /** A log line, or the small form to change its words or take it out. */
@@ -235,10 +292,13 @@ ${partyHtml(active.campaign(), partyUi)}
 </div>`;
   for (const d of root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')) if (open.has(d.dataset.keep)) d.open = true;
   showPartyDialog(root);
+  if (focusNote) root.querySelector<HTMLInputElement>('[data-note]')?.focus();
+  focusNote = false;
 }
 
 function log(event: TableEvent): void {
   editingLine = undefined;
+  editingFear = false;
   active.change((c, now) => addEvent(c, event, now));
 }
 
@@ -304,6 +364,7 @@ export const table: Module = {
   render(root) {
     if (!watchingRoute) {
       // Leaving the Table view closes the PC dialog and a half-edited log line, so they don't pop up again on the way back.
+      document.addEventListener('keydown', onKey);
       window.addEventListener('hashchange', () => {
         closeParty();
         editingLine = undefined;
@@ -311,7 +372,24 @@ export const table: Module = {
       });
       watchingRoute = true;
     }
+    currentRoot = root;
     draw(root);
+
+    // Enter in the note field logs the note on its own, without a roll.
+    root.addEventListener('keydown', (event) => {
+      const input = event.target as HTMLInputElement;
+      if (event.key === 'Escape' && input.closest('form[data-form="fear"]')) {
+        editingFear = false;
+        return draw(root);
+      }
+      if (event.key !== 'Enter' || !input.hasAttribute('data-note')) return;
+      event.preventDefault();
+      const text = note.trim();
+      if (!text) return;
+      note = '';
+      focusNote = true;
+      log({ type: 'note', text });
+    });
 
     root.addEventListener('input', (event) => {
       const input = event.target as HTMLInputElement;
@@ -341,6 +419,10 @@ export const table: Module = {
         const mode = act === 'scene-edit' ? 'edit' : 'next';
         sceneForm = sceneForm === mode ? undefined : mode;
         draw(root);
+      } else if (act === 'fear-edit') {
+        editingFear = true;
+        draw(root);
+        root.querySelector<HTMLInputElement>('form[data-form="fear"] input')?.select();
       } else if (act === 'scene-cancel') {
         sceneForm = undefined;
         draw(root);
@@ -352,10 +434,11 @@ export const table: Module = {
         editingLine = undefined;
         active.changeUndoable('Took the line out of the log.', (c, now) => deleteEvent(c, index, now));
       } else if (roll) {
-        const text = note.trim();
+        const text = note;
         note = '';
         severity = undefined;
-        log({ type: 'roll', outcome: roll as Outcome, ...(text ? { note: text } : {}) });
+        editingLine = undefined;
+        active.change((c, now) => logRoll(c, roll as Outcome, text, now));
       } else if (sev) {
         severity = sev as Severity;
         draw(root);
@@ -386,6 +469,13 @@ export const table: Module = {
       event.preventDefault();
       const form = event.target as HTMLFormElement;
       if (form.dataset.form === 'pc') return submitPc(root, form);
+      if (form.dataset.form === 'fear') {
+        const value = Number(new FormData(form).get('value'));
+        editingFear = false;
+        const now = currentTable(active.campaign(), tableRules()).fear.value;
+        if (!Number.isInteger(value) || value < 0 || value === now) return draw(root);
+        return log({ type: 'fearSet', value });
+      }
       if (form.dataset.form === 'line') {
         const text = String(new FormData(form).get('text') ?? '');
         const index = Number(form.dataset.index);
