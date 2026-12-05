@@ -1,5 +1,5 @@
 import type { Scene, TableEvent, TableRules, TableState } from '../core/scene';
-import { nextScene, replay, startTable } from '../core/scene';
+import { nextScene, replay, startTable, withText } from '../core/scene';
 import type { Pc } from './party';
 
 /**
@@ -76,6 +76,21 @@ export function addEvent(campaign: Campaign, event: TableEvent, now: Date): Camp
 export function undo(campaign: Campaign, now: Date): Campaign {
   if (campaign.events.length === 0) return campaign;
   return touched(campaign, now, { events: campaign.events.slice(0, -1) });
+}
+
+/** Changes the words on one event of the current scene (see `withText`). */
+export function editEvent(campaign: Campaign, index: number, text: string, now: Date): Campaign {
+  const event = campaign.events[index];
+  if (!event) return campaign;
+  const edited = withText(event, text);
+  if (edited === event) return campaign;
+  return touched(campaign, now, { events: campaign.events.with(index, edited) });
+}
+
+/** Takes one event out of the current scene; the scene is replayed without it. */
+export function deleteEvent(campaign: Campaign, index: number, now: Date): Campaign {
+  if (!campaign.events[index]) return campaign;
+  return touched(campaign, now, { events: campaign.events.toSpliced(index, 1) });
 }
 
 /** The current scene as a finished one, or nothing if nothing happened in it. */
@@ -190,4 +205,18 @@ export function importCampaign(text: string): Campaign {
     Array.isArray(campaign.events);
   if (!looksRight) throw new Error('This export is damaged: parts of the campaign are missing.');
   return upgrade(campaign as Campaign);
+}
+
+/**
+ * What importing a file means next to what's on the device: a campaign the device doesn't have,
+ * a newer copy of one it has (it replaces it), or an older copy (the GM should decide).
+ */
+export function importChoice(onDevice: Campaign | undefined, file: Campaign): 'new' | 'replacesOlder' | 'deviceIsNewer' {
+  if (!onDevice) return 'new';
+  return onDevice.updatedAt > file.updatedAt ? 'deviceIsNewer' : 'replacesOlder';
+}
+
+/** The file's campaign as a separate one, next to the copy already on the device. */
+export function asCopy(file: Campaign, id: string, now: Date): Campaign {
+  return touched(file, now, { id, name: `${file.name} (from file)` });
 }

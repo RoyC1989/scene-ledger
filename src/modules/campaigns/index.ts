@@ -132,12 +132,10 @@ export const campaigns: Module = {
       if (!button) return;
       const c = active.campaign();
       if (button.dataset.action === 'export') download(c);
-      if (button.dataset.action === 'next-session') active.change((c, now) => startNextSession(c, now, tableRules()));
+      if (button.dataset.action === 'next-session') active.changeUndoable(`Session ${c.session + 1} started.`, (c, now) => startNextSession(c, now, tableRules()));
       if (button.dataset.action === 'lock') void lockAgain();
       if (button.dataset.open) void active.switchTo(button.dataset.open);
-      if (button.dataset.delete && confirm('Delete this campaign from this device? Export it first if you want to keep it.')) {
-        void active.deleteCampaign(button.dataset.delete);
-      }
+      if (button.dataset.delete) void active.deleteCampaign(button.dataset.delete);
     });
 
     root.addEventListener('change', async (event) => {
@@ -145,8 +143,11 @@ export const campaigns: Module = {
       const file = input.files?.[0];
       if (input.dataset.action !== 'import' || !file) return;
       try {
-        const imported = await active.importFile(await file.text());
-        alert(`Imported "${imported.name}" and opened it.`);
+        await active.importFile(await file.text(), (onDevice, fromFile) =>
+          confirm(
+            `This device has a newer copy of "${onDevice.name}" (changed ${shortDate(onDevice.updatedAt)}) than the file (changed ${shortDate(fromFile.updatedAt)}).\n\nImport the file as a separate copy? The device copy stays as it is.`,
+          ),
+        );
       } catch (error) {
         alert((error as Error).message);
       }

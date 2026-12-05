@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCountdown } from './countdowns';
 import type { Scene, TableEvent } from './scene';
-import { applyEvent, nextScene, replay, rollCounts, startTable, undoLast } from './scene';
+import { applyEvent, eventText, nextScene, replay, rollCounts, startTable, undoLast, withText } from './scene';
 import { dummyLocked } from './test-fixtures';
 
 const scene: Scene = { name: 'The rope bridge', consequenceLevel: 'typical', sceneType: 'standard', context: 'traversal', tier: 1 };
@@ -140,5 +140,28 @@ describe('Fear cap from the rules', () => {
 
   it('given no cap, when Fear is gained, then it keeps counting', () => {
     expect(replay(uncapped, [fear('failureFear'), fear('failureFear')]).fear.value).toBe(4);
+  });
+});
+
+describe('the words on an event', () => {
+  it('given a roll without a note, when its text is read, then it is empty but editable', () => {
+    expect(eventText({ type: 'roll', outcome: 'critical' })).toBe('');
+  });
+
+  it('given a rest, when its text is read, then it has none to edit', () => {
+    expect(eventText({ type: 'rest' })).toBeUndefined();
+  });
+
+  it('given a roll, when it gets a note, then the note is tidied', () => {
+    expect(withText({ type: 'roll', outcome: 'critical' }, '  Mira\n jumps ')).toEqual({ type: 'roll', outcome: 'critical', note: 'Mira jumps' });
+  });
+
+  it('given a roll with a note, when the note is emptied, then it is dropped', () => {
+    expect(withText({ type: 'fearSpent', amount: 1, note: 'x' }, ' ')).toEqual({ type: 'fearSpent', amount: 1 });
+  });
+
+  it('given a consequence, when its text is emptied, then it keeps the old text', () => {
+    const event: TableEvent = { type: 'consequence', text: 'The bridge sways' };
+    expect(withText(event, '')).toBe(event);
   });
 });
