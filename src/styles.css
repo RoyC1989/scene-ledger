@@ -435,3 +435,16 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .setup li.done a, .setup li.done button { color: var(--muted); border-color: transparent; text-decoration: line-through; }
 .setup button { padding: 2px 10px; }
 .setup a.click { padding: 2px 10px; }
+
+/* Keep screen on: lit (gold) while the screen is kept on. */
+.wake { padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+.wake[aria-pressed="true"] { color: var(--hope); border-color: rgb(244 184 96 / .5); }
+@media (max-width: 820px) { .wake .wake-text { display: none; } }
+@media print { .wake { display: none !important; } }
+.campaign-bar span.backup { border: 1px solid rgb(244 184 96 / .5); border-radius: 8px; cursor: help; }
+
+/* Wrapping up a session in Recap. */
+.wrap-up { border-top: 1px solid var(--line); padding-top: 10px; }
+.wrap-up h3 { margin: 0; font-size: 15px; }
+.wrap-up ol { margin: 0; padding-left: 1.4em; color: var(--muted); }
+.wrap-up .check { display: flex; gap: 8px; align-items: center; }

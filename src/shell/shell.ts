@@ -6,6 +6,8 @@ import { lockStatus, onLockChange } from '../locked/state';
 import { esc } from '../ui/html';
 import { d12Symbol } from './d12';
 import { navHtml } from './nav';
+import { otherTabs, watchOtherTabs } from './other-tabs';
+import { canKeepScreenOn, keepScreenOn, screenKeptOn, startKeepingScreenOn } from './wake';
 import { hrefFor, parseRoute } from './router';
 
 /**
@@ -26,6 +28,7 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
     <span>${appTitle}</span>
   </a>
   <span class="campaign-bar"></span>
+  <button class="ghost wake" hidden aria-pressed="false" title="Keep the screen from dimming during play"><span aria-hidden="true">☀</span><span class="wake-text"> Keep screen on</span></button>
   <nav class="tabs" aria-label="Views"></nav>
 </header>
 <main class="page" id="view"></main>
@@ -37,18 +40,29 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
   const view = body.querySelector<HTMLElement>('#view')!;
   const attribution = body.querySelector<HTMLElement>('.attribution')!;
   const noticeBar = body.querySelector<HTMLElement>('.notice')!;
+  const wake = body.querySelector<HTMLButtonElement>('.wake')!;
+  const drawWake = () => {
+    wake.hidden = !canKeepScreenOn();
+    wake.setAttribute('aria-pressed', String(screenKeptOn()));
+  };
+  wake.addEventListener('click', () => void keepScreenOn(!screenKeptOn()).then(drawWake));
+  startKeepingScreenOn(drawWake);
+  drawWake();
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   const ids = modules.map((m) => m.id);
   const tabs = modules.filter((m) => !m.hidden);
 
   const drawCampaignBar = () => {
     const c = active.campaign();
+    const tabs = otherTabs()
+      ? `<span class="backup" role="status" title="Each tab keeps its own copy, and the last one to save wins: close the other tabs of Scene Ledger.">Open in ${otherTabs() + 1} tabs</span>`
+      : '';
     const backup = !active.savesOnDevice()
       ? `<a class="click backup" href="${hrefFor('campaigns')}" title="This browser won't let Scene Ledger save">Not saving</a>`
       : isBackupDue(c, new Date())
       ? `<a class="click backup" href="${hrefFor('campaigns')}" title="Last export over a week ago">Back up</a>`
       : '';
-    campaignBar.innerHTML = `<a class="click ghost" href="${hrefFor('campaigns')}">${esc(c.name)} · session ${c.session}</a>${backup}`;
+    campaignBar.innerHTML = `<a class="click ghost" href="${hrefFor('campaigns')}">${esc(c.name)} · session ${c.session}</a>${tabs}${backup}`;
   };
 
   const show = () => {
@@ -82,6 +96,7 @@ export function startShell(body: HTMLElement, modules: readonly Module[]): void 
     if (button.hasAttribute('data-undo')) void notice.undo?.();
   });
   active.onNotice(drawNotice);
+  watchOtherTabs(drawCampaignBar);
 
   window.addEventListener('hashchange', show);
   active.onChange(show);
