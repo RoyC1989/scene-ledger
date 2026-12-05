@@ -1,4 +1,5 @@
 import { asCopy, importCampaign, importChoice, newCampaign, upgrade, type Campaign } from './campaign';
+import { DEFAULT_NAME } from './setup';
 import { store, withTimeout } from './store';
 
 /**
@@ -32,7 +33,7 @@ async function loadFromDevice(): Promise<Campaign> {
   const all = (await store.allCampaigns()).map(upgrade);
   const id = await store.activeId();
   const found = all.find((c) => c.id === id) ?? all[0];
-  const opened = found ?? newCampaign(crypto.randomUUID(), 'My campaign', new Date());
+  const opened = found ?? newCampaign(crypto.randomUUID(), DEFAULT_NAME, new Date());
   if (!found) await store.putCampaign(opened);
   await store.setActiveId(opened.id);
   return opened;
@@ -45,7 +46,7 @@ export async function openSession(): Promise<Campaign> {
   } catch (error) {
     console.warn('No storage on this device, keeping the campaign in memory:', error);
     saving = false;
-    current = newCampaign(crypto.randomUUID(), 'My campaign', new Date());
+    current = newCampaign(crypto.randomUUID(), DEFAULT_NAME, new Date());
   }
   return current;
 }

@@ -3,43 +3,79 @@
     "successFear": {
       "light": [
         { "text": "It works, but the effort costs them: mark a Stress.", "costs": ["stress"] },
-        { "text": "They land it, but an enemy gets a quick swing at them as they pull back.", "costs": ["damage"] }
+        { "text": "They land it, but an enemy gets a quick swing at them as they pull back.", "costs": ["damage"] },
+        { "text": "They connect, but lose their footing and need a moment to steady themselves.", "costs": ["lostOpportunity"] },
+        { "text": "The enemy laughs it off and comes straight back: they lose a Hope.", "costs": ["hope"] },
+        { "text": "It works, but an ally had to cover for them and is now exposed.", "costs": ["raisedStakes"] },
+        { "text": "They drive the foe back, straight toward someone the party is protecting.", "costs": ["raisedStakes"] }
       ],
       "typical": [
         { "text": "Their strike lands and leaves them open: the nearest enemy attacks them.", "costs": ["damage"] },
-        { "text": "They win the exchange, but a second foe moves in to flank them.", "costs": ["newThreat"] }
+        { "text": "They win the exchange, but a second foe moves in to flank them.", "costs": ["newThreat"] },
+        { "text": "The hit lands, but the foe's answer catches them as they turn.", "costs": ["damage"] },
+        { "text": "They win ground, and the enemy uses the noise to bring a friend.", "costs": ["newThreat"] },
+        { "text": "It lands, but leaves them caught in the open: Vulnerable until they move.", "costs": ["condition"] },
+        { "text": "They drop the foe, but it took too long: tick a countdown.", "costs": ["countdown"] }
       ],
       "harsh": [
         { "text": "It lands, but they overreach: an enemy hits back and they are Vulnerable until they regroup.", "costs": ["damage", "condition"] },
-        { "text": "They succeed, and the enemy answers by calling reinforcements.", "costs": ["newThreat", "raisedStakes"] }
+        { "text": "They succeed, and the enemy answers by calling reinforcements.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "They hit hard, and so does the enemy: both of them bleed.", "costs": ["damage"] },
+        { "text": "It lands, but the enemy shoves them into the mud: Restrained until they get loose.", "costs": ["condition"] },
+        { "text": "They take one foe down as the leader steps in, angry and fresh.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "They win the exchange at a price: take a blow and mark a Stress.", "costs": ["damage", "stress"] }
       ]
     },
     "failureHope": {
       "light": [
         { "text": "The blow glances off, and the strain shows: mark a Stress.", "costs": ["stress"] },
-        { "text": "They miss and stumble out of position; getting back in place costs them their next move.", "costs": ["lostOpportunity"] }
+        { "text": "They miss and stumble out of position; getting back in place costs them their next move.", "costs": ["lostOpportunity"] },
+        { "text": "They miss, and the foe slips out of reach.", "costs": ["lostOpportunity"] },
+        { "text": "The enemy shrugs off the attack and grins: they lose a Hope.", "costs": ["hope"] },
+        { "text": "They miss, and a foe edges closer to someone the party protects.", "costs": ["raisedStakes"] },
+        { "text": "The fight drags on: tick a countdown.", "costs": ["countdown"] }
       ],
       "typical": [
         { "text": "The enemy turns the miss into an opening and strikes back.", "costs": ["damage"] },
-        { "text": "They miss, and an adversary uses the moment to go after a wounded ally.", "costs": ["raisedStakes"] }
+        { "text": "They miss, and an adversary uses the moment to go after a wounded ally.", "costs": ["raisedStakes"] },
+        { "text": "The foe sidesteps and lands a quick cut.", "costs": ["damage"] },
+        { "text": "They miss and are pushed into a bad spot: Vulnerable until they move.", "costs": ["condition"] },
+        { "text": "The miss gives a hidden enemy its moment to show itself.", "costs": ["newThreat"] },
+        { "text": "The enemy uses the opening to grab the thing the party wanted.", "costs": ["lostOpportunity"] }
       ],
       "harsh": [
         { "text": "The enemy parries and counters hard.", "costs": ["damage"] },
-        { "text": "They miss, and a foe grabs hold of them: Restrained until they break free.", "costs": ["condition"] }
+        { "text": "They miss, and a foe grabs hold of them: Restrained until they break free.", "costs": ["condition"] },
+        { "text": "A brutal counter: they take the hit and mark a Stress.", "costs": ["damage", "stress"] },
+        { "text": "They miss, and two enemies close in on them together.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "The enemy disarms them and kicks the weapon away.", "costs": ["lostOpportunity"] },
+        { "text": "The foe turns their miss into a blow on the nearest ally.", "costs": ["damage", "raisedStakes"] }
       ]
     },
     "failureFear": {
       "light": [
         { "text": "The miss draws every eye: two enemies turn on them at once.", "costs": ["newThreat"] },
-        { "text": "They lose their footing and are driven away from the group.", "costs": ["separated"] }
+        { "text": "They lose their footing and are driven away from the group.", "costs": ["separated"] },
+        { "text": "They miss and the enemy presses: mark a Stress and give ground.", "costs": ["stress"] },
+        { "text": "The foe breaks off and runs to warn the others.", "costs": ["newThreat"] },
+        { "text": "Their miss leaves an ally exposed, and the enemy turns that way.", "costs": ["raisedStakes"] },
+        { "text": "The enemy uses the moment to rally, heal or ready something nasty.", "costs": ["raisedStakes"] }
       ],
       "typical": [
         { "text": "The enemy counters, and the hit lands hard.", "costs": ["damage"] },
-        { "text": "Their weapon is knocked away; getting it back will cost them.", "costs": ["lostOpportunity"] }
+        { "text": "Their weapon is knocked away; getting it back will cost them.", "costs": ["lostOpportunity"] },
+        { "text": "They're hit and knocked down: Vulnerable until they get up.", "costs": ["damage", "condition"] },
+        { "text": "The enemy drives them into a corner, away from the others.", "costs": ["separated"] },
+        { "text": "More foes pour in from a side passage.", "costs": ["newThreat"] },
+        { "text": "The counter lands and shakes them: take the hit and lose a Hope.", "costs": ["damage", "hope"] }
       ],
       "harsh": [
         { "text": "A crushing counterattack, and the enemy keeps the momentum for another move.", "costs": ["damage", "raisedStakes"] },
-        { "text": "The leader signals and the trap springs: they are cut off and surrounded.", "costs": ["separated", "newThreat"] }
+        { "text": "The leader signals and the trap springs: they are cut off and surrounded.", "costs": ["separated", "newThreat"] },
+        { "text": "A savage blow: they're badly hurt and Vulnerable.", "costs": ["damage", "condition"] },
+        { "text": "The enemy seizes them and drags them off the field.", "costs": ["separated", "condition"] },
+        { "text": "Something bigger joins the fight, and it's angry.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "The counter breaks their weapon or armour, and lands anyway.", "costs": ["damage", "lostOpportunity"] }
       ]
     }
   },
@@ -47,43 +83,79 @@
     "successFear": {
       "light": [
         { "text": "The search wears on them: mark a Stress.", "costs": ["stress"] },
-        { "text": "They find it, but it takes longer than hoped: tick a countdown.", "costs": ["countdown"] }
+        { "text": "They find it, but it takes longer than hoped: tick a countdown.", "costs": ["countdown"] },
+        { "text": "They find it, and scrape themselves getting it.", "costs": ["damage"] },
+        { "text": "They find the way, but leave a trail anyone could follow.", "costs": ["newThreat"] },
+        { "text": "It's there, but only half of it; the rest is somewhere else.", "costs": ["raisedStakes"] },
+        { "text": "The answer is clear, and so is the fact that someone got here first.", "costs": ["raisedStakes"] }
       ],
       "typical": [
         { "text": "They find the way, and notice tracks of something that is following them.", "costs": ["newThreat"] },
-        { "text": "They get what they came for, but make noise doing it: tick a countdown.", "costs": ["countdown"] }
+        { "text": "They get what they came for, but make noise doing it: tick a countdown.", "costs": ["countdown"] },
+        { "text": "They find it, and it's watched; whoever watches knows they're here now.", "costs": ["newThreat"] },
+        { "text": "They get in, but a door slides shut behind them.", "costs": ["raisedStakes"] },
+        { "text": "It's what they wanted, but taking it unsettles them: mark a Stress.", "costs": ["stress"] },
+        { "text": "They find the clue, and it points somewhere dangerous.", "costs": ["raisedStakes"] }
       ],
       "harsh": [
         { "text": "The clue is real, and so is the guardian that wakes when they take it.", "costs": ["newThreat", "raisedStakes"] },
-        { "text": "They open the way, and a trap catches them on the way through.", "costs": ["damage"] }
+        { "text": "They open the way, and a trap catches them on the way through.", "costs": ["damage"] },
+        { "text": "They find it, and the place starts to come down: tick a countdown.", "costs": ["countdown", "raisedStakes"] },
+        { "text": "They get it, but a needle trap catches them: hurt and Vulnerable.", "costs": ["damage", "condition"] },
+        { "text": "The way opens onto a room full of something hungry.", "costs": ["newThreat"] },
+        { "text": "What they find carries a curse: they lose a Hope as it settles on them.", "costs": ["hope", "raisedStakes"] }
       ]
     },
     "failureHope": {
       "light": [
         { "text": "Nothing here, but at least they know where not to look.", "costs": ["lostOpportunity"] },
-        { "text": "The dead end costs time: tick a countdown.", "costs": ["countdown"] }
+        { "text": "The dead end costs time: tick a countdown.", "costs": ["countdown"] },
+        { "text": "They find nothing, and the searching wears on them: mark a Stress.", "costs": ["stress"] },
+        { "text": "Something was here, but it's gone; there are signs of who took it.", "costs": ["raisedStakes"] },
+        { "text": "The way they tried is closed; they'll need another.", "costs": ["lostOpportunity"] },
+        { "text": "A dead end, and a sound behind them they can't place.", "costs": ["newThreat"] }
       ],
       "typical": [
         { "text": "They take a wrong turn and stumble into a hazard.", "costs": ["damage"] },
-        { "text": "They find something, but it's misleading and points them the wrong way.", "costs": ["raisedStakes"] }
+        { "text": "They find something, but it's misleading and points them the wrong way.", "costs": ["raisedStakes"] },
+        { "text": "A loose stone turns under them and they twist something on the way down.", "costs": ["damage"] },
+        { "text": "They find it, but it's broken; fixing it takes what they don't have.", "costs": ["lostOpportunity"] },
+        { "text": "They're caught in a thorny tangle: Restrained until they cut free.", "costs": ["condition"] },
+        { "text": "Their search leaves clear signs that someone was here.", "costs": ["newThreat"] }
       ],
       "harsh": [
         { "text": "Their searching sets off an old mechanism, and it hits them.", "costs": ["damage"] },
-        { "text": "The noise wakes something nearby, and it's coming to look.", "costs": ["newThreat"] }
+        { "text": "The noise wakes something nearby, and it's coming to look.", "costs": ["newThreat"] },
+        { "text": "A hidden spike trap: they're hurt and mark a Stress.", "costs": ["damage", "stress"] },
+        { "text": "They open the wrong door, and something answers.", "costs": ["newThreat"] },
+        { "text": "The clue crumbles as they touch it.", "costs": ["lostOpportunity"] },
+        { "text": "Bad air or spores fill the room: Vulnerable until they get out.", "costs": ["condition"] }
       ]
     },
     "failureFear": {
       "light": [
         { "text": "They get turned around and lose the others in the dark.", "costs": ["separated"] },
-        { "text": "The lead goes cold for good: whatever was here is gone.", "costs": ["lostOpportunity"] }
+        { "text": "The lead goes cold for good: whatever was here is gone.", "costs": ["lostOpportunity"] },
+        { "text": "A door slams between them and the party.", "costs": ["separated"] },
+        { "text": "They stumble into the light, and every watcher sees them.", "costs": ["newThreat"] },
+        { "text": "The way they mapped was wrong, and an hour is gone: tick a countdown.", "costs": ["countdown"] },
+        { "text": "They lose their nerve in the dark: lose a Hope.", "costs": ["hope"] }
       ],
       "typical": [
         { "text": "The floor gives way and drops them into the level below.", "costs": ["damage", "separated"] },
-        { "text": "They set off an alarm, and the place starts to wake up.", "costs": ["newThreat", "countdown"] }
+        { "text": "They set off an alarm, and the place starts to wake up.", "costs": ["newThreat", "countdown"] },
+        { "text": "A cave-in splits the party in two, and someone is hurt.", "costs": ["damage", "separated"] },
+        { "text": "The guardian wakes, and it stands between them and the exit.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "A snare drops: Restrained, and something is coming to check it.", "costs": ["condition", "newThreat"] },
+        { "text": "They grab the wrong thing, and the real prize is lost in the dark.", "costs": ["lostOpportunity"] }
       ],
       "harsh": [
         { "text": "A trap goes off in full: they're hurt and pinned in place.", "costs": ["damage", "condition"] },
-        { "text": "Their blunder ruins the clue and warns whoever hid it.", "costs": ["lostOpportunity", "newThreat"] }
+        { "text": "Their blunder ruins the clue and warns whoever hid it.", "costs": ["lostOpportunity", "newThreat"] },
+        { "text": "The room floods, and the way they came is under water.", "costs": ["raisedStakes", "separated"] },
+        { "text": "The trap was a lure: they're hurt, and its maker is on the way.", "costs": ["damage", "newThreat"] },
+        { "text": "They fall into a pit, alone, with something already down there.", "costs": ["separated", "newThreat"] },
+        { "text": "The place caves in: everyone takes a hit and the exit is blocked.", "costs": ["damage", "raisedStakes"] }
       ]
     }
   },
@@ -91,43 +163,79 @@
     "successFear": {
       "light": [
         { "text": "Keeping their cool was hard work: mark a Stress.", "costs": ["stress"] },
-        { "text": "They agree, but want a small favour in return.", "costs": ["raisedStakes"] }
+        { "text": "They agree, but want a small favour in return.", "costs": ["raisedStakes"] },
+        { "text": "They agree, but slowly, and the delay costs time: tick a countdown.", "costs": ["countdown"] },
+        { "text": "It works, but leaves them feeling cheap: lose a Hope.", "costs": ["hope"] },
+        { "text": "They get a yes, and a warning to keep it quiet.", "costs": ["raisedStakes"] },
+        { "text": "They agree, but only to part of it.", "costs": ["lostOpportunity"] }
       ],
       "typical": [
         { "text": "They agree, and someone else overhears the deal.", "costs": ["newThreat"] },
-        { "text": "They get the answer, but give away more about themselves than they meant to.", "costs": ["raisedStakes"] }
+        { "text": "They get the answer, but give away more about themselves than they meant to.", "costs": ["raisedStakes"] },
+        { "text": "They agree, and tell someone the party wanted kept out of it.", "costs": ["newThreat"] },
+        { "text": "It works, but the person will want something back soon: tick a countdown.", "costs": ["countdown", "raisedStakes"] },
+        { "text": "They say yes, while a rival in the room takes note.", "costs": ["newThreat"] },
+        { "text": "The deal holds, but keeping up the act shows: mark a Stress.", "costs": ["stress"] }
       ],
       "harsh": [
         { "text": "They agree, on a condition the party won't like.", "costs": ["raisedStakes"] },
-        { "text": "The deal is made, and it turns someone else against them.", "costs": ["newThreat"] }
+        { "text": "The deal is made, and it turns someone else against them.", "costs": ["newThreat"] },
+        { "text": "They agree, but what they share is dangerous to know.", "costs": ["raisedStakes"] },
+        { "text": "They help, and pay for it; the party feels responsible: lose a Hope.", "costs": ["hope", "raisedStakes"] },
+        { "text": "It works, and the person's enemies now count the party among them.", "costs": ["newThreat"] },
+        { "text": "They agree, but only if the party does something risky first.", "costs": ["raisedStakes", "countdown"] }
       ]
     },
     "failureHope": {
       "light": [
         { "text": "The talk goes nowhere and leaves them rattled: mark a Stress.", "costs": ["stress"] },
-        { "text": "Not yet: the person wants proof before they say yes.", "costs": ["raisedStakes"] }
+        { "text": "Not yet: the person wants proof before they say yes.", "costs": ["raisedStakes"] },
+        { "text": "They aren't convinced, and ask a question the party can't answer yet.", "costs": ["raisedStakes"] },
+        { "text": "The person stalls; the chance will come again, later: tick a countdown.", "costs": ["countdown"] },
+        { "text": "Someone else talks over them, and the moment is gone.", "costs": ["lostOpportunity"] },
+        { "text": "They stumble over their words and feel it: lose a Hope.", "costs": ["hope"] }
       ],
       "typical": [
         { "text": "They say no, and their attitude cools a step.", "costs": ["lostOpportunity"] },
-        { "text": "They refuse, and hint that someone else is offering more.", "costs": ["newThreat"] }
+        { "text": "They refuse, and hint that someone else is offering more.", "costs": ["newThreat"] },
+        { "text": "The person sees through part of the story and asks about it.", "costs": ["raisedStakes"] },
+        { "text": "They refuse, and someone outside the talk learns why the party asked.", "costs": ["newThreat"] },
+        { "text": "The talk costs them nerve: mark a Stress, and the answer is still no.", "costs": ["stress", "lostOpportunity"] },
+        { "text": "They say no, and the price of a yes goes up.", "costs": ["raisedStakes"] }
       ],
       "harsh": [
         { "text": "They refuse and take offence; their friends will hear about it.", "costs": ["raisedStakes"] },
-        { "text": "They say no and leave, taking what the party needed with them.", "costs": ["lostOpportunity"] }
+        { "text": "They say no and leave, taking what the party needed with them.", "costs": ["lostOpportunity"] },
+        { "text": "The person takes it as an insult and wants an apology, in public.", "costs": ["raisedStakes"] },
+        { "text": "They refuse and send for someone who asks harder questions.", "costs": ["newThreat"] },
+        { "text": "They refuse, and close a door the party was counting on.", "costs": ["lostOpportunity"] },
+        { "text": "The pressure gets to them: mark a Stress, and their Hope slips too (lose one).", "costs": ["stress", "hope"] }
       ]
     },
     "failureFear": {
       "light": [
         { "text": "They're shown the door, and won't be let back in today.", "costs": ["lostOpportunity"] },
-        { "text": "The put-down stings: they lose a Hope.", "costs": ["hope"] }
+        { "text": "The put-down stings: they lose a Hope.", "costs": ["hope"] },
+        { "text": "They're turned away, and word of it travels ahead of them.", "costs": ["raisedStakes"] },
+        { "text": "Someone in the crowd recognises them.", "costs": ["newThreat"] },
+        { "text": "The person leaves mid-sentence, and the trail goes cold.", "costs": ["lostOpportunity"] },
+        { "text": "They're held back to answer questions while the others go on.", "costs": ["separated"] }
       ],
       "typical": [
         { "text": "Guards are called, and the party has to leave in a hurry.", "costs": ["newThreat"] },
-        { "text": "The person now works against them, quietly.", "costs": ["newThreat", "raisedStakes"] }
+        { "text": "The person now works against them, quietly.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "The person lies to them, and they believe it.", "costs": ["raisedStakes", "lostOpportunity"] },
+        { "text": "A rival steps in and takes the deal for themselves.", "costs": ["newThreat", "lostOpportunity"] },
+        { "text": "They're taken aside for questioning, apart from the others.", "costs": ["separated"] },
+        { "text": "The insult is public, and their name is worth less here now: lose a Hope.", "costs": ["hope", "raisedStakes"] }
       ],
       "harsh": [
         { "text": "The talk turns ugly: someone draws a blade.", "costs": ["newThreat", "raisedStakes"] },
-        { "text": "Their plan is passed on to the very people they're hiding from.", "costs": ["lostOpportunity", "raisedStakes"] }
+        { "text": "Their plan is passed on to the very people they're hiding from.", "costs": ["lostOpportunity", "raisedStakes"] },
+        { "text": "The person calls for guards and points straight at them.", "costs": ["newThreat", "countdown"] },
+        { "text": "They're locked up while the rest of the party is told to leave.", "costs": ["separated", "condition"] },
+        { "text": "The talk ends with a threat to someone the party cares about.", "costs": ["raisedStakes"] },
+        { "text": "Their cover is blown in front of everyone who matters.", "costs": ["lostOpportunity", "newThreat"] }
       ]
     }
   },
@@ -135,43 +243,79 @@
     "successFear": {
       "light": [
         { "text": "They make it, but it takes it out of them: mark a Stress.", "costs": ["stress"] },
-        { "text": "They get through, but slower than planned: tick a countdown.", "costs": ["countdown"] }
+        { "text": "They get through, but slower than planned: tick a countdown.", "costs": ["countdown"] },
+        { "text": "They make it, but scrape themselves on the way.", "costs": ["damage"] },
+        { "text": "They're across, but had to leave the easy route behind.", "costs": ["lostOpportunity"] },
+        { "text": "They make it, and something across the valley sees them.", "costs": ["newThreat"] },
+        { "text": "They get there, worn out and glum: lose a Hope.", "costs": ["hope"] }
       ],
       "typical": [
         { "text": "They make it, but the path crumbles behind them; there's no easy way back.", "costs": ["raisedStakes"] },
-        { "text": "They cross, but drop some gear along the way.", "costs": ["lostOpportunity"] }
+        { "text": "They cross, but drop some gear along the way.", "costs": ["lostOpportunity"] },
+        { "text": "They make it, but turn an ankle at the very end.", "costs": ["damage"] },
+        { "text": "They're across, but the rope frays; the next crossing is harder.", "costs": ["raisedStakes"] },
+        { "text": "They get through and find someone waiting on the other side.", "costs": ["newThreat"] },
+        { "text": "The climb drains them: mark a Stress, and tick a countdown.", "costs": ["stress", "countdown"] }
       ],
       "harsh": [
         { "text": "They make it across, battered by the effort.", "costs": ["damage"] },
-        { "text": "They get through, but the path breaks up under them; whoever comes next has it worse.", "costs": ["raisedStakes"] }
+        { "text": "They get through, but the path breaks up under them; whoever comes next has it worse.", "costs": ["raisedStakes"] },
+        { "text": "They make it, with a rockfall chasing them down.", "costs": ["damage", "raisedStakes"] },
+        { "text": "They get across, but lose the supplies they needed for later.", "costs": ["lostOpportunity"] },
+        { "text": "They make it, tangled in the ropes at the top: Restrained until helped.", "costs": ["condition"] },
+        { "text": "They're through, and the way back closes for good.", "costs": ["raisedStakes"] }
       ]
     },
     "failureHope": {
       "light": [
         { "text": "They slip back and are winded: mark a Stress.", "costs": ["stress"] },
-        { "text": "They don't make it, and have to try again from a worse spot.", "costs": ["raisedStakes"] }
+        { "text": "They don't make it, and have to try again from a worse spot.", "costs": ["raisedStakes"] },
+        { "text": "They lose their grip and have to start over: tick a countdown.", "costs": ["countdown"] },
+        { "text": "A small slide scrapes them up.", "costs": ["damage"] },
+        { "text": "They freeze at the edge and lose their nerve: lose a Hope.", "costs": ["hope"] },
+        { "text": "They turn back; the next try has to go another way.", "costs": ["lostOpportunity"] }
       ],
       "typical": [
         { "text": "They slip and take a hard fall.", "costs": ["damage"] },
-        { "text": "They get stuck halfway: Restrained until someone helps.", "costs": ["condition"] }
+        { "text": "They get stuck halfway: Restrained until someone helps.", "costs": ["condition"] },
+        { "text": "They land in the cold water, soaked and shaking: mark a Stress.", "costs": ["stress"] },
+        { "text": "The ground shifts and throws them against the rocks.", "costs": ["damage"] },
+        { "text": "They slip and hang by one hand: Vulnerable until someone helps.", "costs": ["condition"] },
+        { "text": "Their struggle draws attention from below.", "costs": ["newThreat"] }
       ],
       "harsh": [
         { "text": "A bad fall hurts them.", "costs": ["damage"] },
-        { "text": "The weather or the ground turns, and the way gets harder for everyone.", "costs": ["raisedStakes", "countdown"] }
+        { "text": "The weather or the ground turns, and the way gets harder for everyone.", "costs": ["raisedStakes", "countdown"] },
+        { "text": "They fall, and the gear they carry goes over the edge.", "costs": ["damage", "lostOpportunity"] },
+        { "text": "They sink in the mud as the water rises: Restrained, and tick a countdown.", "costs": ["condition", "countdown"] },
+        { "text": "The path gives way and drops them hard.", "costs": ["damage"] },
+        { "text": "Their fall sends stones down onto the others.", "costs": ["raisedStakes"] }
       ]
     },
     "failureFear": {
       "light": [
         { "text": "The path collapses behind them: separated, and mark a Stress.", "costs": ["separated", "stress"] },
-        { "text": "They have to turn back; the easy route is gone.", "costs": ["lostOpportunity"] }
+        { "text": "They have to turn back; the easy route is gone.", "costs": ["lostOpportunity"] },
+        { "text": "They lose the trail and end up somewhere else entirely.", "costs": ["separated"] },
+        { "text": "The weather turns against them: tick a countdown.", "costs": ["countdown"] },
+        { "text": "Something in the hills notices the struggle.", "costs": ["newThreat"] },
+        { "text": "They give up the crossing, shaken: lose a Hope.", "costs": ["hope", "lostOpportunity"] }
       ],
       "typical": [
         { "text": "They fall into the river and are swept downstream.", "costs": ["damage", "separated"] },
-        { "text": "Their struggling draws a predator to the noise.", "costs": ["newThreat"] }
+        { "text": "Their struggling draws a predator to the noise.", "costs": ["newThreat"] },
+        { "text": "A rockslide hits them and splits the group.", "costs": ["damage", "separated"] },
+        { "text": "They're stuck on a ledge, Restrained, as the light goes.", "costs": ["condition", "countdown"] },
+        { "text": "Predators circle whoever fell behind.", "costs": ["newThreat", "separated"] },
+        { "text": "The route falls away; the only way on is the dangerous one.", "costs": ["raisedStakes", "lostOpportunity"] }
       ],
       "harsh": [
         { "text": "The ground gives out and they fall hard, landing out of sight of the group.", "costs": ["damage", "separated"] },
-        { "text": "The bridge fails with them on it; they cling on, Restrained, as it sways.", "costs": ["condition", "raisedStakes"] }
+        { "text": "The bridge fails with them on it; they cling on, Restrained, as it sways.", "costs": ["condition", "raisedStakes"] },
+        { "text": "They fall a long way and land hurt, Vulnerable and alone.", "costs": ["damage", "condition", "separated"] },
+        { "text": "The storm breaks in full: everyone suffers, and the path vanishes.", "costs": ["damage", "raisedStakes"] },
+        { "text": "A beast blocks the only way forward, and it's hungry.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "The bridge goes, with half the party on the wrong side.", "costs": ["separated", "lostOpportunity"] }
       ]
     }
   },
@@ -179,43 +323,79 @@
     "successFear": {
       "light": [
         { "text": "They keep up, but it's wearing: mark a Stress.", "costs": ["stress"] },
-        { "text": "They manage, but the event moves on without them: tick a countdown.", "costs": ["countdown"] }
+        { "text": "They manage, but the event moves on without them: tick a countdown.", "costs": ["countdown"] },
+        { "text": "They help, but get knocked about in the process.", "costs": ["damage"] },
+        { "text": "They manage, but something small is lost in the confusion.", "costs": ["lostOpportunity"] },
+        { "text": "They keep up, and someone in the crowd remembers their face.", "costs": ["newThreat"] },
+        { "text": "They make it, shaken by what they saw: lose a Hope.", "costs": ["hope"] }
       ],
       "typical": [
         { "text": "They help, but someone they care about is caught up in it.", "costs": ["raisedStakes"] },
-        { "text": "They succeed, and catch the eye of whoever is behind the event.", "costs": ["newThreat"] }
+        { "text": "They succeed, and catch the eye of whoever is behind the event.", "costs": ["newThreat"] },
+        { "text": "They hold it here, but the panic spreads to the next street.", "costs": ["raisedStakes"] },
+        { "text": "They succeed, but take a blow from the debris or the crowd.", "costs": ["damage"] },
+        { "text": "They get through, and the crowd closes in: Vulnerable until they're clear.", "costs": ["condition"] },
+        { "text": "They hold it together, at a cost: a Stress marked, a Hope lost.", "costs": ["stress", "hope"] }
       ],
       "harsh": [
         { "text": "They get through it, and take a hit on the way.", "costs": ["damage"] },
-        { "text": "They stop part of it, but the rest gets worse.", "costs": ["raisedStakes", "countdown"] }
+        { "text": "They stop part of it, but the rest gets worse.", "costs": ["raisedStakes", "countdown"] },
+        { "text": "They get through, but someone is lost to the event.", "costs": ["raisedStakes", "hope"] },
+        { "text": "They succeed, and the event turns its full force on them next.", "costs": ["newThreat", "countdown"] },
+        { "text": "It works, but they're caught under falling timber: hurt and Restrained.", "costs": ["damage", "condition"] },
+        { "text": "They succeed, but those in charge blame them for the chaos.", "costs": ["newThreat", "raisedStakes"] }
       ]
     },
     "failureHope": {
       "light": [
         { "text": "The chaos rattles them: mark a Stress.", "costs": ["stress"] },
-        { "text": "They're swept along and end up where the event takes them.", "costs": ["raisedStakes"] }
+        { "text": "They're swept along and end up where the event takes them.", "costs": ["raisedStakes"] },
+        { "text": "They can't help in time, and someone is hurt.", "costs": ["raisedStakes"] },
+        { "text": "They're jostled and scraped in the crush.", "costs": ["damage"] },
+        { "text": "They lose what they were carrying in the rush.", "costs": ["lostOpportunity"] },
+        { "text": "They watch it go wrong and feel it: lose a Hope.", "costs": ["hope"] }
       ],
       "typical": [
         { "text": "The event knocks them down.", "costs": ["damage"] },
-        { "text": "They lose sight of the goal in the chaos: tick a countdown.", "costs": ["countdown"] }
+        { "text": "They lose sight of the goal in the chaos: tick a countdown.", "costs": ["countdown"] },
+        { "text": "The crowd pins them: Restrained until it thins.", "costs": ["condition"] },
+        { "text": "Someone uses the chaos to rob or ambush them.", "costs": ["newThreat"] },
+        { "text": "They're hit by debris and mark a Stress.", "costs": ["damage", "stress"] },
+        { "text": "They stop the wrong part of it; the real problem grows.", "costs": ["raisedStakes"] }
       ],
       "harsh": [
         { "text": "Something comes crashing down on them in the chaos.", "costs": ["damage"] },
-        { "text": "The event spreads to a new place.", "costs": ["raisedStakes", "countdown"] }
+        { "text": "The event spreads to a new place.", "costs": ["raisedStakes", "countdown"] },
+        { "text": "The event knocks them flat and leaves them Vulnerable.", "costs": ["damage", "condition"] },
+        { "text": "Help they counted on is swept away.", "costs": ["lostOpportunity", "raisedStakes"] },
+        { "text": "The event turns on them, as if it noticed them.", "costs": ["newThreat", "damage"] },
+        { "text": "They're caught up in it and pushed far off course: mark a Stress.", "costs": ["stress", "raisedStakes"] }
       ]
     },
     "failureFear": {
       "light": [
         { "text": "The crowd sweeps them away from the party.", "costs": ["separated"] },
-        { "text": "The chance to stop it passes; now it runs its course.", "costs": ["lostOpportunity"] }
+        { "text": "The chance to stop it passes; now it runs its course.", "costs": ["lostOpportunity"] },
+        { "text": "The event cuts them off from the way out.", "costs": ["raisedStakes"] },
+        { "text": "They're hit by flying debris.", "costs": ["damage"] },
+        { "text": "The panic gets to them: lose a Hope.", "costs": ["hope"] },
+        { "text": "Someone they tried to save is lost.", "costs": ["raisedStakes", "lostOpportunity"] }
       ],
       "typical": [
         { "text": "The event hits them head-on.", "costs": ["damage"] },
-        { "text": "The event wakes something worse.", "costs": ["newThreat"] }
+        { "text": "The event wakes something worse.", "costs": ["newThreat"] },
+        { "text": "They're buried or trapped: hurt and Restrained.", "costs": ["damage", "condition"] },
+        { "text": "In the confusion the party ends up on opposite sides.", "costs": ["separated"] },
+        { "text": "The event draws out the ones who started it.", "costs": ["newThreat"] },
+        { "text": "The event speeds up: tick a countdown twice.", "costs": ["countdown", "raisedStakes"] }
       ],
       "harsh": [
         { "text": "The event peaks right where they stand: hurt, and cut off.", "costs": ["damage", "separated"] },
-        { "text": "It all goes wrong at once: tick every countdown tied to it.", "costs": ["countdown", "raisedStakes"] }
+        { "text": "It all goes wrong at once: tick every countdown tied to it.", "costs": ["countdown", "raisedStakes"] },
+        { "text": "The event swallows the place, and with it what they came for.", "costs": ["lostOpportunity", "raisedStakes"] },
+        { "text": "They're badly hurt and carried off by it.", "costs": ["damage", "separated"] },
+        { "text": "The one behind it all steps out to finish the job.", "costs": ["newThreat", "raisedStakes"] },
+        { "text": "Panic, pain and loss at once: take the hit, mark a Stress, lose a Hope.", "costs": ["damage", "stress", "hope"] }
       ]
     }
   }

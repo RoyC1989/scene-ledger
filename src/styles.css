@@ -416,3 +416,22 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
   font-variant-numeric: tabular-nums; border-radius: 8px; padding: 0 4px; }
 .fear-pool button.count:hover, .fear-pool button.count:focus-visible { outline: 1px solid var(--accent); }
 .fear-pool form.count input { width: 3.2em; font-size: 22px; text-align: center; }
+.guide .other-ideas { margin-top: 8px; }
+.guide .other-ideas button { padding: 3px 12px; font-size: 14px; }
+
+/* A suggestion with a pencil next to it: change the words, then log. */
+.suggest .idea { display: flex; gap: 6px; }
+.suggest .idea > button[data-log] { flex: 1; }
+.suggest button.reword { flex: none; justify-content: center; padding: 0 12px; }
+.guide .draft { align-items: end; margin-bottom: 10px; }
+.guide .draft .field { flex: 1; }
+.guide .draft input { width: 100%; }
+
+/* First-run checklist on a new campaign. */
+.setup ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.setup li { display: flex; gap: 10px; align-items: baseline; }
+.setup li > span:first-child { color: var(--accent); width: 1em; }
+.setup li.done { color: var(--muted); }
+.setup li.done a, .setup li.done button { color: var(--muted); border-color: transparent; text-decoration: line-through; }
+.setup button { padding: 2px 10px; }
+.setup a.click { padding: 2px 10px; }

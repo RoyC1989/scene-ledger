@@ -8,13 +8,15 @@ import { SCENE_TYPES, TIERS, type SceneType, type Tier } from '../../core/locked
 import { OUTCOMES, outcomeInfo, type Outcome } from '../../core/outcomes';
 import { CONTEXTS, eventText, rollCounts, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
 import { guidance } from '../../guidance';
+import { hideSetup, setupChecklist, type SetupStep } from '../../campaign/setup';
 import { lockStatus, lockedData, tableRules } from '../../locked/state';
+import { hrefFor } from '../../shell/router';
 import { esc } from '../../ui/html';
 import type { Module } from '../module';
 import { countdownsFromForm, type CountdownForm } from './countdowns-model';
 import { countdownsHtml, readCountdownForm } from './countdowns-panel';
 import { partyHtml, readPcForm, type PartyUi } from './party-panel';
-import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, sceneSummary, type LogLine } from './model';
+import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, pickIdeas, sceneSummary, type LogLine } from './model';
 
 /** Screen-only state, not saved: the severity picked for the current roll and a half-typed note. */
 let severity: Severity | undefined;
@@ -23,6 +25,11 @@ let countdownDraft: Partial<CountdownForm> = {};
 let countdownError: string | undefined;
 /** The log line being edited, by its place in the scene's events. */
 let editingLine: number | undefined;
+/** How many suggestions the guide shows at once, and how far "Other ideas" has moved on since the last roll. */
+const IDEAS_SHOWN = 2;
+let ideaShift = 0;
+/** A suggestion the GM is rewording before it's logged. */
+let draft: string | undefined;
 /** Whether the Fear count is a field to type in. */
 let editingFear = false;
 /** The scene form that's open, if any. */
@@ -140,6 +147,24 @@ function sceneHtml(table: TableState, rolls: number): string {
 ${sceneForm ? sceneFormHtml(scene, sceneForm) : ''}`;
 }
 
+const SETUP_TEXT: Readonly<Record<SetupStep, string>> = {
+  name: `<a class="click ghost" href="${hrefFor('campaigns')}">Name the campaign</a>`,
+  party: '<button class="ghost" data-act="add-pc">Add the party</button> from their character sheets',
+  scene: '<button class="ghost" data-act="scene-edit">Name the first scene</button> and set the tier',
+  unlock: `<a class="click ghost" href="${hrefFor('campaigns')}">Unlock the rules numbers</a> on this device`,
+};
+
+/** A short checklist for a new campaign; it goes away once done, closed or play has started. */
+function setupHtml(): string {
+  const items = setupChecklist(active.campaign(), lockStatus());
+  if (!items.length) return '';
+  const lines = items.map(({ step, done }) => `<li class="${done ? 'done' : ''}"><span aria-hidden="true">${done ? '✓' : '○'}</span><span>${SETUP_TEXT[step]}${done ? '<span class="sr-only"> (done)</span>' : ''}</span></li>`).join('');
+  return `<section class="glass panel setup" aria-label="Getting started">
+  <div class="panel-head"><h2>Getting started</h2><button class="ghost" data-act="setup-hide">Hide</button></div>
+  <ol>${lines}</ol>
+</section>`;
+}
+
 /** Edit this scene, or set up the next one: a fresh name, the rest as now. */
 function sceneFormHtml(scene: Scene, mode: 'edit' | 'next'): string {
   const next = mode === 'next';
@@ -245,10 +270,10 @@ function guideHtml(table: TableState, rolls: number): string {
   const current = severity ?? startingSeverity(table.scene.consequenceLevel);
   const party = active.campaign().party.map(({ name, thresholds }) => ({ name, thresholds }));
   const guide = buildGuide({ outcome, context: table.scene.context, tier: table.scene.tier, severity: current, party }, guidance, lockedData());
-  const suggestions = guide.suggestions
+  const suggestions = pickIdeas(guide.suggestions, rolls * IDEAS_SHOWN + ideaShift, IDEAS_SHOWN)
     .map((s) => {
       const costs = s.costs.map((c) => guidance.costs[c].label).join(' · ');
-      return `<button data-log="${esc(s.text)}"><span>${esc(s.text)}${costs ? `<small>${esc(costs)}</small>` : ''}</span><span class="add">+ Log</span></button>`;
+      return `<div class="idea"><button data-log="${esc(s.text)}"><span>${esc(s.text)}${costs ? `<small>${esc(costs)}</small>` : ''}</span><span class="add">+ Log</span></button><button class="ghost reword" data-draft="${esc(s.text)}" aria-label="Change the words, then log" title="Change the words, then log">✎</button></div>`;
     })
     .join('');
   const severityDial =
@@ -274,6 +299,12 @@ function guideHtml(table: TableState, rolls: number): string {
   <h3>${esc(guide.headline)}</h3>
   <p class="framing">${esc(guide.framingText)}</p>
   <div class="suggest">${suggestions}</div>
+  ${
+    draft === undefined
+      ? ''
+      : `<form data-form="consequence" class="row draft"><label class="field">Your words <input name="text" value="${esc(draft)}" maxlength="200" autofocus></label><button>Log</button><button type="button" class="ghost" data-act="draft-cancel">Cancel</button></form>`
+  }
+  ${guide.suggestions.length > IDEAS_SHOWN ? '<p class="row other-ideas"><button class="ghost" data-act="other-ideas">↻ Other ideas</button></p>' : ''}
   ${dials}
   ${costs}
   ${fearIdea}
@@ -284,7 +315,7 @@ function draw(root: HTMLElement): void {
   const table = currentTable(active.campaign(), tableRules());
   const rolls = Object.values(rollCounts(table.log)).reduce((a, b) => a + b, 0);
   const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
-  root.innerHTML = `${sceneHtml(table, rolls)}
+  root.innerHTML = `${setupHtml()}${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
 <div class="work">
   <div class="col">${rollHtml(table)}</div>
@@ -298,6 +329,7 @@ ${partyHtml(active.campaign(), partyUi)}
 
 function log(event: TableEvent): void {
   editingLine = undefined;
+  draft = undefined;
   editingFear = false;
   active.change((c, now) => addEvent(c, event, now));
 }
@@ -382,6 +414,10 @@ export const table: Module = {
         editingFear = false;
         return draw(root);
       }
+      if (event.key === 'Escape' && input.closest('form[data-form="consequence"]')) {
+        draft = undefined;
+        return draw(root);
+      }
       if (event.key !== 'Enter' || !input.hasAttribute('data-note')) return;
       event.preventDefault();
       const text = note.trim();
@@ -419,6 +455,18 @@ export const table: Module = {
         const mode = act === 'scene-edit' ? 'edit' : 'next';
         sceneForm = sceneForm === mode ? undefined : mode;
         draw(root);
+      } else if (button.dataset.draft) {
+        draft = button.dataset.draft;
+        draw(root);
+        root.querySelector<HTMLInputElement>('form[data-form="consequence"] input')?.focus();
+      } else if (act === 'draft-cancel') {
+        draft = undefined;
+        draw(root);
+      } else if (act === 'setup-hide') {
+        active.change(hideSetup);
+      } else if (act === 'other-ideas') {
+        ideaShift += IDEAS_SHOWN;
+        draw(root);
       } else if (act === 'fear-edit') {
         editingFear = true;
         draw(root);
@@ -438,6 +486,8 @@ export const table: Module = {
         note = '';
         severity = undefined;
         editingLine = undefined;
+        ideaShift = 0;
+        draft = undefined;
         active.change((c, now) => logRoll(c, roll as Outcome, text, now));
       } else if (sev) {
         severity = sev as Severity;
@@ -469,6 +519,11 @@ export const table: Module = {
       event.preventDefault();
       const form = event.target as HTMLFormElement;
       if (form.dataset.form === 'pc') return submitPc(root, form);
+      if (form.dataset.form === 'consequence') {
+        const text = String(new FormData(form).get('text') ?? '').trim();
+        if (!text) return;
+        return log({ type: 'consequence', text });
+      }
       if (form.dataset.form === 'fear') {
         const value = Number(new FormData(form).get('value'));
         editingFear = false;
