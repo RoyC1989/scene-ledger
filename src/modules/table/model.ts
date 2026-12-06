@@ -90,6 +90,10 @@ function line({ event, triggered }: LogEntry, names: ReadonlyMap<string, string>
       return { title: 'Countdown removed', detail: names.get(event.id), tone: 'muted' };
     case 'sceneUpdated':
       return { title: 'Scene changed', tone: 'muted' };
+    case 'npcJoined':
+      return { title: `${event.name} joined the scene`, tone: 'muted' };
+    case 'npcLeft':
+      return { title: `${event.name} left the scene`, tone: 'muted' };
   }
 }
 

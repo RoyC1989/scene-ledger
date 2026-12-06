@@ -42,22 +42,26 @@ function attitudeChips(npc: Npc): string {
   return `<div class="chips" role="group" aria-label="Attitude to the party">${chips}</div>`;
 }
 
-function card(npc: Npc): string {
+/** The Cast view's buttons on a card: change the look, edit, remove, close. */
+function castActions(npc: Npc): string {
   const id = esc(npc.id);
+  return `<button class="ghost" data-act="another-look" data-id="${id}" title="Another hairstyle or headgear">Another look</button>
+      <button class="ghost" data-act="edit-npc">Edit</button>
+      <button class="ghost" data-remove-npc="${id}">Remove</button>
+      <button class="ghost" data-act="close-npc" aria-label="Close" autofocus>×</button>`;
+}
+
+/** An NPC's card, with the given buttons in its head (the Cast view's by default). */
+export function npcCardHtml(npc: Npc, actions = castActions(npc), editLink = '<button class="link" data-act="edit-npc">Add a look, what they want and a voice</button>'): string {
   const rows = NPC_TEXT_FIELDS.filter((f) => f !== 'role' && npc[f])
     .map((f) => `<div class="${f === 'secret' ? 'secret' : ''}"><dt>${FIELDS[f].label}</dt><dd>${esc(npc[f]!)}</dd></div>`)
     .join('');
-  const empty = '<p class="muted small">Nothing written yet. <button class="link" data-act="edit-npc">Add a look, what they want and a voice</button>, so they are easy to play.</p>';
+  const empty = `<p class="muted small">Nothing written yet. ${editLink}, so they are easy to play.</p>`;
   return `<section class="panel npc-card" aria-label="${esc(npc.name)}">
   <div class="pc-head">
     ${npcTokenHtml({ name: npc.name, look: npc.look, attitude: npc.attitude, variant: npc.variant }, 'big')}
     <div><h3>${esc(npc.name)}</h3><span class="muted small">${subtitle(npc)}</span></div>
-    <span class="row pc-actions">
-      <button class="ghost" data-act="another-look" data-id="${id}" title="Another hairstyle or headgear">Another look</button>
-      <button class="ghost" data-act="edit-npc">Edit</button>
-      <button class="ghost" data-remove-npc="${id}">Remove</button>
-      <button class="ghost" data-act="close-npc" aria-label="Close" autofocus>×</button>
-    </span>
+    <span class="row pc-actions">${actions}</span>
   </div>
   <h2 class="small-head">Attitude to the party</h2>
   ${attitudeChips(npc)}
@@ -97,7 +101,7 @@ export function castHtml(npcs: readonly Npc[], ui: CastUi): string {
   const list = npcs.length
     ? `<div class="npc-grid">${newestFirst.map(tile).join('')}</div>`
     : '<p class="muted">No one yet. Add the people the party meets: townsfolk, rivals, villains. Their backdrop colour shows how they feel about the party.</p>';
-  const inside = ui.form ? npcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? card(open) : '';
+  const inside = ui.form ? npcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? npcCardHtml(open) : '';
   const dialog = inside ? `<dialog class="pc-dialog npc-dialog glass" aria-label="${esc(open?.name ?? 'Add an NPC')}">${inside}</dialog>` : '';
   return `<section class="glass panel cast">
   <div class="row cast-head"><h1>Cast</h1><span class="muted small">${npcs.length ? `${npcs.length} ${npcs.length === 1 ? 'person' : 'people'}` : ''}</span>

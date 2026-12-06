@@ -27,6 +27,7 @@ function factsHtml(r: Recap): string {
     ['Fear', fear],
     ...(r.countdownsDone.length ? ([['Reached 0', esc(r.countdownsDone.join(', '))]] as [string, string][]) : []),
     ...(r.party.length ? ([[r.ongoing ? 'Party now' : 'Party at the end', r.party.map(esc).join('<br>')]] as [string, string][]) : []),
+    ...(r.cast.length ? ([['Who was there', esc(r.cast.join(', '))]] as [string, string][]) : []),
   ];
   return `<dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }

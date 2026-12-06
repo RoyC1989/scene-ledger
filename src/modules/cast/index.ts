@@ -1,8 +1,9 @@
 import * as active from '../../campaign/active';
 import { addNpc, updateNpc } from '../../campaign/campaign';
-import { ATTITUDES, createNpc, editNpc, withAttitude, withVariant, type Attitude } from '../../campaign/npcs';
-import { lookCount, shownVariant } from '../../ui/portraits';
+import { createNpc, editNpc } from '../../campaign/npcs';
+import { hrefFor } from '../../shell/router';
 import type { Module } from '../module';
+import { handleCardTap } from './actions';
 import { castHtml, readNpcForm, type CastUi } from './cards';
 
 const ui: CastUi = {};
@@ -10,6 +11,8 @@ const ui: CastUi = {};
 let refocus: string | undefined;
 let dialogWasOpen = false;
 let watchingRoute = false;
+/** The NPC id in the route (`#/cast/<id>`) last time, so a link opens the card once, not on every redraw. */
+let routeId: string | undefined;
 
 function closeCard(): void {
   ui.openId = undefined;
@@ -58,8 +61,9 @@ function submit(root: HTMLElement, form: HTMLFormElement): void {
 }
 
 function onClick(root: HTMLElement, button: HTMLButtonElement): void {
-  const { npc, act, id, attitude, removeNpc } = button.dataset;
+  const { npc, act, removeNpc } = button.dataset;
   if (button.closest('dialog')) refocus = selectorFor(button);
+  if (handleCardTap(button)) return;
   if (npc) {
     closeCard();
     ui.openId = npc;
@@ -76,10 +80,6 @@ function onClick(root: HTMLElement, button: HTMLButtonElement): void {
     ui.error = undefined;
     if (act === 'cancel-npc' && !ui.openId) closeCard();
     draw(root);
-  } else if (attitude && id && (ATTITUDES as readonly string[]).includes(attitude)) {
-    active.change((c, now) => updateNpc(c, id, (n) => withAttitude(n, attitude as Attitude), now));
-  } else if (act === 'another-look' && id) {
-    active.change((c, now) => updateNpc(c, id, (n) => withVariant(n, (shownVariant(n.name, n.look, n.variant) + 1) % lookCount(n.look)), now));
   } else if (removeNpc) {
     const name = active.campaign().npcs.find((n) => n.id === removeNpc)?.name ?? 'The NPC';
     closeCard();
@@ -90,10 +90,23 @@ function onClick(root: HTMLElement, button: HTMLButtonElement): void {
 export const cast: Module = {
   id: 'cast',
   label: 'Cast',
-  render(root) {
+  render(root, rest) {
+    // A link to `#/cast/<id>` (from the Table, say) opens that NPC's card.
+    if (rest[0] !== routeId) {
+      routeId = rest[0];
+      if (routeId && active.campaign().npcs.some((n) => n.id === routeId)) {
+        closeCard();
+        ui.openId = routeId;
+      }
+    }
     if (!watchingRoute) {
-      // Leaving the view closes the open card, so it doesn't pop up again on the way back.
-      window.addEventListener('hashchange', closeCard);
+      // Leaving the view closes the open card, so it doesn't pop up again on the way back
+      // (and the same link can open it again next time).
+      window.addEventListener('hashchange', () => {
+        if (location.hash.startsWith(hrefFor('cast'))) return;
+        closeCard();
+        routeId = undefined;
+      });
       watchingRoute = true;
     }
     draw(root);

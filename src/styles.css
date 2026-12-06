@@ -509,3 +509,17 @@ button.link { all: unset; color: var(--accent); cursor: pointer; text-decoration
 .npc-form h2, .npc-form .row, .npc-form .warn, .npc-form .wide { flex-basis: 100%; }
 .npc-form .wide { display: grid; gap: 4px; }
 .npc-form input[name="role"], .npc-form input[name="voice"] { width: min(32em, 70vw); }
+
+/* ---- "In this scene": the NPCs in the scene, under the party ---- */
+.scene-cast { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 2px 4px; }
+.scene-npc { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--line); }
+.scene-npc:hover { border-color: var(--accent); }
+.scene-npc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scene-npc .npc:not(.solo):not(.horde) { --s: 36px; }
+.scene-npc .npc.solo, .scene-npc .npc.horde { --s: 44px; }
+.scene-npc .npc.minion { --s: 30px; }
+.scene-npc .name { font-weight: 600; max-width: 16ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene-cast .add-npc { font-size: 14px; }
+.scene-picker { display: grid; gap: 12px; }
+.scene-picker h2 { font-size: 16px; }
+.quick-npc { border-top: 1px solid var(--line); padding-top: 12px; }

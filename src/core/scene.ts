@@ -41,7 +41,10 @@ export type TableEvent =
   | { readonly type: 'countdownAdded'; readonly countdowns: readonly Countdown[] }
   | { readonly type: 'countdownTicked'; readonly id: string; readonly steps: number }
   | { readonly type: 'countdownRemoved'; readonly id: string }
-  | { readonly type: 'sceneUpdated'; readonly changes: Partial<Scene> };
+  | { readonly type: 'sceneUpdated'; readonly changes: Partial<Scene> }
+  /** An NPC from the Cast steps into the scene, or out of it; the name is kept as it was then, for the log and recap. */
+  | { readonly type: 'npcJoined'; readonly id: string; readonly name: string }
+  | { readonly type: 'npcLeft'; readonly id: string; readonly name: string };
 
 /** Track changes a roll made on a PC: a Hope for a roll with Hope, a Stress cleared on a Critical. */
 export interface RollEffects {
@@ -63,6 +66,14 @@ export interface TableState {
   readonly fearSpent: number;
   readonly countdowns: readonly Countdown[];
   readonly log: readonly LogEntry[];
+  /** NPCs in the scene now. Missing in saves from before NPCs could join a scene: read it as none. */
+  readonly present?: readonly ScenePresence[];
+}
+
+/** An NPC in the scene, by id, with the name they had when they joined. */
+export interface ScenePresence {
+  readonly id: string;
+  readonly name: string;
 }
 
 /** The rules the events are played with. The chart is missing while the numbers are locked. */
@@ -131,6 +142,12 @@ export function applyEvent(state: TableState, event: TableEvent, rules: TableRul
       return logged({ ...state, countdowns: state.countdowns.filter((c) => c.id !== event.id) }, event);
     case 'sceneUpdated':
       return logged({ ...state, scene: { ...state.scene, ...event.changes } }, event);
+    case 'npcJoined': {
+      const present = state.present ?? [];
+      return logged({ ...state, present: present.some((p) => p.id === event.id) ? present : [...present, { id: event.id, name: event.name }] }, event);
+    }
+    case 'npcLeft':
+      return logged({ ...state, present: (state.present ?? []).filter((p) => p.id !== event.id) }, event);
   }
 }
 
