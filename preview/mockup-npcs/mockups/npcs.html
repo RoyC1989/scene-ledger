@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene Ledger: NPC and adversary portraits (mockup)</title>
+<style>
+  :root {
+    --bg: #0b0e17; --glass: rgb(14 17 28 / .72); --line: rgb(255 255 255 / .10);
+    --text: #e6e9f0; --muted: #8f97ab; --accent: #5fd0bf; --hope: #f4b860; --hp: #ef7a6b; --stress: #8fa3c7;
+    --ring: rgb(255 255 255 / .16); --steel: #c9d1e0;
+  }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 4px; }
+  p { color: var(--muted); margin: 0 0 14px; max-width: 70ch; }
+  section { background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; }
+  figure { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--muted); text-align: center; min-width: 64px; }
+  figure b { color: var(--text); font-weight: 600; }
+  .wordrow { display: grid; grid-template-columns: 80px repeat(6, 56px); gap: 10px; align-items: center; margin-bottom: 8px; }
+
+  /* Tokens: --s is the size; the frame tells the threat type. */
+  .tok { --s: 52px; position: relative; display: inline-block; width: var(--s); height: var(--s); flex: none; }
+  .tok .disc { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--ring); }
+  .tok .disc svg { display: block; width: 100%; height: 100%; }
+  .t-minion { --s: 38px; }
+  .t-minion .disc { box-shadow: 0 0 0 1px var(--ring); }
+  .t-standard .disc { box-shadow: 0 0 0 2px #ffffff55; }
+  .t-bruiser .disc { box-shadow: 0 0 0 4px #ffffff70; }
+  .t-solo { --s: 66px; }
+  .t-solo .disc { box-shadow: 0 0 0 2px var(--steel), 0 0 0 4px var(--bg), 0 0 0 6px var(--steel); }
+  .t-leader .disc { box-shadow: 0 0 0 2.5px #ffffff70; }
+  .t-horde { --s: 58px; }
+  .t-horde .disc { box-shadow: 0 0 0 2px #ffffff55; }
+  .t-skulk .disc { box-shadow: none; outline: 2px dashed #ffffff70; outline-offset: 1px; }
+  .t-ranged .disc, .t-support .disc, .t-social .disc { box-shadow: 0 0 0 2px #ffffff55; }
+  .tok .badge { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #1a2030; border: 1.5px solid #ffffff55; color: var(--steel); display: grid; place-items: center; }
+  .tok .badge svg { width: 12px; height: 12px; }
+  .t-leader .badge { right: auto; bottom: auto; left: 50%; top: -11px; transform: translateX(-50%); }
+  .t-solo .badge { right: -2px; bottom: -2px; }
+  .tok .count { position: absolute; left: -6px; bottom: -5px; padding: 0 5px; border-radius: 9px; background: #1a2030; border: 1.5px solid #ffffff55; font-size: 11px; font-weight: 700; line-height: 16px; color: var(--text); }
+  .tok.out { opacity: .45; }
+  .tok.out .disc { filter: grayscale(1); }
+  .tok.out::after { content: ""; position: absolute; inset: 45% -3px auto; height: 2px; background: var(--hp); transform: rotate(-35deg); }
+
+  /* PC tokens, as in the app's party strip. */
+  .pc .disc { box-shadow: 0 0 0 2px #ffffff26; }
+  .pc.lit .disc { box-shadow: 0 0 0 2px var(--hope), 0 0 16px #f4b860aa; }
+
+  .strip { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 12px; border-radius: 10px; background: rgb(255 255 255 / .03); }
+  .strip .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+  .strip .who { display: grid; justify-items: center; gap: 6px; font-size: 11px; color: var(--muted); max-width: 72px; text-align: center; }
+
+  /* A sketch of the NPC card. */
+  .card { display: grid; grid-template-columns: auto 1fr; gap: 14px; max-width: 520px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: rgb(255 255 255 / .03); }
+  .card h3 { margin: 0; font-size: 18px; }
+  .card .meta { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--muted); background: none; }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .chip.on { color: var(--text); border-color: currentColor; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .btn { padding: 5px 12px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); background: none; font-size: 13px; }
+  .card .field { font-size: 13px; margin-top: 6px; }
+  .card .field span { color: var(--muted); }
+  .secret { border-left: 2px solid #b08cf5; padding-left: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>NPC and adversary portraits</h1>
+<p>A mockup for the character cards. NPCs use the same silhouettes as the PCs.
+  The <b>backdrop colour</b> is their attitude to the party, the <b>frame and size</b> tell the threat type,
+  and the state (HP drains the colour, Stress shades the edges, grey when defeated) works the same as for the PCs.</p>
+
+<h2>1. Attitude is the backdrop colour</h2>
+<section>
+  <p>The same NPC at all five attitudes, as the GM taps through them. The name still picks the clothes, the hair and a small shift in hue, so two friendly NPCs don't look alike.
+    Hostile is dark and friendly is light, so the two differ even without colour vision; the card always shows the word as well.</p>
+  <div class="row" id="attitudes"></div>
+  <div style="height:14px"></div>
+  <div id="attitude-grid"></div>
+</section>
+
+<h2>2. Threat type is the frame</h2>
+<section>
+  <p>Townsfolk have no type: a plain circle, like a PC. "Make it a fight" gives them one.
+    The bigger and heavier the frame, the more dangerous: a Minion is small with a thin ring and a count instead of four tokens; a Bruiser has a thick ring and broader shoulders; a Solo is the biggest, with a double ring.
+    The other types keep a normal ring and get a small badge.</p>
+  <div class="row" id="types"></div>
+</section>
+
+<h2>3. In a scene, next to the party</h2>
+<section>
+  <p>The toll bridge: the party on the left (bright, two-hue backdrops), then who's in the scene. You can tell PCs from NPCs, and friend from foe, at a glance.</p>
+  <div class="strip" id="scene"></div>
+</section>
+
+<h2>4. How they're doing</h2>
+<section>
+  <p>A hostile Bruiser taking damage and Stress, and a band of minions being taken down one by one (the count goes down; the last one crossed out).</p>
+  <div class="row" id="state"></div>
+</section>
+
+<h2>5. The hooded stranger and choosing a look</h2>
+<section>
+  <p>A cloaked figure with no ancestry mark, for "someone in the corner" whose ancestry you don't want to reveal yet.
+    And for every NPC, "Another look" cycles through the hair and headgear, so the guard can wear the helmet.</p>
+  <div class="row" id="looks"></div>
+</section>
+
+<h2>6. The card (rough sketch)</h2>
+<section>
+  <div class="card" id="card"></div>
+</section>
+</main>
+
+<script src="portraits-app.js"></script>
+<script src="npcs.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fig = (html, label, sub = '') => `<figure>${html}<span><b>${label}</b>${sub ? `<br>${sub}` : ''}</span></figure>`;
+  const keys = Object.keys(ATTITUDES);
+
+  // 1. Attitudes
+  $('attitudes').innerHTML = keys.map((k) => fig(npcToken({ name: 'Hesk the toll keeper', ancestry: 'dwarf', attitude: k, size: 64 }), ATTITUDES[k].label)).join('');
+  const crowd = [['Brother Aldo', 'human'], ['Sefa Moss', 'elf'], ['Grub', 'goblin'], ['Ottoline', 'halfling'], ['Kesh', 'katari'], ['Bramblecap', 'fungril']];
+  $('attitude-grid').innerHTML = keys.map((k) =>
+    `<div class="wordrow"><span>${ATTITUDES[k].label}</span>${crowd.map(([n, a]) => npcToken({ name: n, ancestry: a, attitude: k })).join('')}</div>`).join('');
+
+  // 2. Types (all hostile, so only the frame changes)
+  const types = [
+    ['none', 'Townsfolk', 'no type', { name: 'Marla', ancestry: 'human' }],
+    ['minion', 'Minion', 'small, ×4', { name: 'Bridge thug', ancestry: 'orc', count: 4 }],
+    ['standard', 'Standard', 'plain ring', { name: 'Road warden', ancestry: 'human' }],
+    ['bruiser', 'Bruiser', 'thick ring, broad', { name: 'Big Tull', ancestry: 'firbolg' }],
+    ['leader', 'Leader', 'crown on top', { name: 'Captain Vey', ancestry: 'infernis' }],
+    ['solo', 'Solo', 'largest, double ring', { name: 'The Ash Drake', ancestry: 'drakona' }],
+    ['horde', 'Horde', 'three in one', { name: 'Bandit mob', ancestry: 'human' }],
+    ['ranged', 'Ranged', 'crosshair', { name: 'Crossbow on the tower', ancestry: 'elf' }],
+    ['skulk', 'Skulk', 'dashed ring', { name: 'Knife in the reeds', ancestry: 'goblin' }],
+    ['support', 'Support', 'plus', { name: 'Hedge witch', ancestry: 'faerie' }],
+    ['social', 'Social', 'speech', { name: 'The magistrate', ancestry: 'giant' }],
+  ];
+  $('types').innerHTML = types.map(([type, label, sub, npc]) =>
+    fig(npcToken({ ...npc, type: type === 'none' ? undefined : type, attitude: type === 'none' ? 'neutral' : 'hostile' }), label, sub)).join('');
+
+  // 3. Scene: PCs (real app portraits), then NPCs
+  const pcs = [['Mira Vell', 'elf', true], ['Oskar Brann', 'dwarf'], ['Tamsin Reed', 'human'], ['Pip', 'ribbet']];
+  const pcState = { hp: { marked: 1, max: 6 }, stress: { marked: 1, max: 6 }, hope: { marked: 2, max: 6 } };
+  const who = (html, name) => `<span class="who">${html}<span>${name}</span></span>`;
+  $('scene').innerHTML =
+    pcs.map(([n, a, lit]) => who(`<span class="tok pc${lit ? ' lit' : ''}"><span class="disc">${Portraits.portraitSvg(n, a, !!lit, pcState)}</span></span>`, n)).join('') +
+    '<span class="sep"></span>' +
+    [
+      [{ name: 'Captain Vey', ancestry: 'infernis', attitude: 'hostile', type: 'leader' }, 'Captain Vey'],
+      [{ name: 'Bridge thug', ancestry: 'orc', attitude: 'hostile', type: 'minion', count: 4 }, 'Bridge thugs'],
+      [{ name: 'Hesk the toll keeper', ancestry: 'dwarf', attitude: 'wary' }, 'Hesk'],
+      [{ name: 'Sefa Moss', ancestry: 'elf', attitude: 'friendly' }, 'Sefa (merchant)'],
+      [{ name: 'Stranger', ancestry: 'stranger', attitude: 'neutral' }, 'A stranger'],
+    ].map(([npc, label]) => who(npcToken(npc), label)).join('');
+
+  // 4. State
+  const st = (hp, stress) => ({ hp: { marked: hp, max: 6 }, stress: { marked: stress, max: 4 } });
+  const tull = (hp, stress) => npcToken({ name: 'Big Tull', ancestry: 'firbolg', attitude: 'hostile', type: 'bruiser', state: st(hp, stress) });
+  const thugs = (left) => npcToken({ name: 'Bridge thug', ancestry: 'orc', attitude: 'hostile', type: 'minion', count: 4, left });
+  $('state').innerHTML =
+    fig(tull(0, 0), 'Fresh') + fig(tull(3, 1), '3 HP, 1 Stress') + fig(tull(5, 3), '5 HP, 3 Stress') + fig(tull(6, 3), 'Defeated') +
+    '<span style="width:24px"></span>' +
+    fig(thugs(4), '4 thugs') + fig(thugs(3), '3 left') + fig(thugs(1), '1 left') + fig(thugs(0), 'all down');
+
+  // 5. Stranger and looks
+  $('looks').innerHTML =
+    fig(npcToken({ name: 'Stranger', ancestry: 'stranger', attitude: 'neutral', size: 64 }), 'Hooded stranger', 'neutral') +
+    fig(npcToken({ name: 'Stranger', ancestry: 'stranger', attitude: 'hostile', size: 64 }), 'Hooded stranger', 'hostile') +
+    '<span style="width:24px"></span>' +
+    [0, 1, 2].map((i) => fig(npcToken({ name: 'Gate guard', ancestry: 'dwarf', attitude: 'wary', look: i, size: 64 }), 'Gate guard', `look ${i + 1}`)).join('');
+
+  // 6. Card
+  const dot = { hostile: '#c0392b', wary: '#d9902a', neutral: '#8a94a6', friendly: '#4fae5c', devoted: '#2fb3c2' };
+  $('card').innerHTML =
+    `<div>${npcToken({ name: 'Hesk the toll keeper', ancestry: 'dwarf', attitude: 'wary', size: 84 })}</div>` +
+    `<div><h3>Hesk the toll keeper</h3><div class="meta">Dwarf · keeps the toll bridge · not a combatant</div>` +
+    `<div class="chips">${keys.map((k) => `<button class="chip${k === 'wary' ? ' on' : ''}"><i style="background:${dot[k]}"></i>${ATTITUDES[k].label}</button>`).join('')}</div>` +
+    `<div class="field"><span>Wants:</span> the bridge fees, every coin, because the lord counts them.</div>` +
+    `<div class="field"><span>Voice:</span> repeats your last word back as a question.</div>` +
+    `<div class="field secret"><span>Secret (GM only):</span> skims a tenth for the bandits upstream.</div>` +
+    `<div class="btns"><button class="btn">Add to the scene</button><button class="btn">Another look</button><button class="btn">Make it a fight</button></div></div>`;
+</script>
+</body>
+</html>
