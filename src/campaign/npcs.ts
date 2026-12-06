@@ -15,3 +15,51 @@ export type ThreatType = (typeof THREAT_TYPES)[number];
 export type NpcLook = Ancestry | 'stranger';
 
 export const capitalised = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** The written parts of an NPC card. All optional: a name is enough to get going at the table. */
+export const NPC_TEXT_FIELDS = ['role', 'appearance', 'quirks', 'wants', 'manner', 'voice', 'notes', 'secret'] as const;
+export type NpcTextField = (typeof NPC_TEXT_FIELDS)[number];
+
+/**
+ * A person the party meets: townsfolk, a rival, a villain. The attitude is to the party and changes
+ * in play; whether they're truly good or evil belongs in the secret, which players never see.
+ */
+export interface Npc extends Partial<Readonly<Record<NpcTextField, string>>> {
+  readonly id: string;
+  readonly name: string;
+  readonly look: NpcLook;
+  /** The GM's pick of hair or headgear; without one, the name picks. */
+  readonly variant?: number;
+  readonly attitude: Attitude;
+}
+
+export type NewNpc = Omit<Npc, 'id' | 'variant'>;
+
+/** The NPC with these texts, trimmed; empty ones are left out. */
+function withTexts<T extends Partial<Record<NpcTextField, string>>>(base: T, input: Partial<Record<NpcTextField, string>>): T {
+  const out: Record<string, unknown> = { ...base };
+  for (const field of NPC_TEXT_FIELDS) {
+    const text = input[field]?.trim();
+    if (text) out[field] = text;
+    else delete out[field];
+  }
+  return out as T;
+}
+
+/** Builds an NPC from the form, or explains what's missing. */
+export function createNpc(id: string, input: NewNpc): Npc | { readonly error: string } {
+  const name = input.name.trim();
+  if (!name) return { error: 'Give them a name, even a working one ("the toll keeper").' };
+  const base: Npc = { id, name, look: input.look, attitude: input.attitude };
+  return withTexts(base, input);
+}
+
+/** The NPC with the form's changes; the chosen look stays. */
+export function editNpc(npc: Npc, input: NewNpc): Npc | { readonly error: string } {
+  const made = createNpc(npc.id, input);
+  if ('error' in made) return made;
+  return npc.variant === undefined || input.look !== npc.look ? made : { ...made, variant: npc.variant };
+}
+
+export const withAttitude = (npc: Npc, attitude: Attitude): Npc => ({ ...npc, attitude });
+export const withVariant = (npc: Npc, variant: number): Npc => ({ ...npc, variant });

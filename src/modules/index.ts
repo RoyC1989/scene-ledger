@@ -1,4 +1,5 @@
 import { campaigns } from './campaigns';
+import { cast } from './cast';
 import { placeholder, type Module } from './module';
 import { recap } from './recap';
 import { referenceView } from './reference';
@@ -11,7 +12,7 @@ import { table } from './table';
 export const modules: readonly Module[] = [
   table,
   recap,
-  placeholder('cast', 'Cast', 'NPC cards, with placeholder portraits. Coming after the Table view.'),
+  cast,
   placeholder('places', 'Places', 'Location cards. Coming later.'),
   placeholder('fights', 'Fights', 'The fight builder, with the adversary types explained plainly. Coming later.'),
   placeholder('threads', 'Threads', 'Story threads. Coming later.'),
