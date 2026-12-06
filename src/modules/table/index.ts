@@ -1,7 +1,7 @@
 import * as active from '../../campaign/active';
 import { addEvent, addNpc, addPc, currentTable, deleteEvent, editEvent, joinScene, leaveScene, logRoll, presentNpcs, spotlit, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
 import { createNpc } from '../../campaign/npcs';
-import { handleCardTap } from '../cast/actions';
+import { handleCardSubmit, handleCardTap } from '../cast/actions';
 import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
 import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
@@ -566,6 +566,7 @@ export const table: Module = {
       const form = event.target as HTMLFormElement;
       if (form.dataset.form === 'pc') return submitPc(root, form);
       if (form.dataset.form === 'quick-npc') return submitQuickNpc(root, form);
+      if (handleCardSubmit(form)) return;
       if (form.dataset.form === 'consequence') {
         const text = String(new FormData(form).get('text') ?? '').trim();
         if (!text) return;

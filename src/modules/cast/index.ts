@@ -3,7 +3,7 @@ import { addNpc, updateNpc } from '../../campaign/campaign';
 import { createNpc, editNpc } from '../../campaign/npcs';
 import { hrefFor } from '../../shell/router';
 import type { Module } from '../module';
-import { handleCardTap } from './actions';
+import { handleCardSubmit, handleCardTap } from './actions';
 import { castHtml, readNpcForm, type CastUi } from './cards';
 
 const ui: CastUi = {};
@@ -113,6 +113,11 @@ export const cast: Module = {
 
     root.addEventListener('submit', (event) => {
       const form = event.target as HTMLFormElement;
+      if (form.dataset.form === 'fight') {
+        event.preventDefault();
+        handleCardSubmit(form);
+        return;
+      }
       if (form.dataset.form !== 'npc') return;
       event.preventDefault();
       submit(root, form);

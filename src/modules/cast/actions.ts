@@ -1,6 +1,6 @@
 import * as active from '../../campaign/active';
 import { updateNpc } from '../../campaign/campaign';
-import { ATTITUDES, withAttitude, withVariant, type Attitude } from '../../campaign/npcs';
+import { ATTITUDES, THREAT_TYPES, downMinions, endFight, makeFight, markNpc, withAttitude, withVariant, type Attitude, type ThreatType } from '../../campaign/npcs';
 import { lookCount, shownVariant } from '../../ui/portraits';
 
 /**
@@ -17,5 +17,47 @@ export function handleCardTap(button: HTMLElement): boolean {
     active.change((c, now) => updateNpc(c, id, (n) => withVariant(n, (shownVariant(n.name, n.look, n.variant) + 1) % lookCount(n.look)), now));
     return true;
   }
+  const { npcMark, delta, npcDown, endFight: ending } = button.dataset;
+  if (npcMark && id) {
+    active.change((c, now) => updateNpc(c, id, (n) => markNpc(n, npcMark === 'stress' ? 'stress' : 'hp', Number(delta)), now));
+    return true;
+  }
+  if (npcDown) {
+    active.change((c, now) => updateNpc(c, npcDown, (n) => downMinions(n, Number(delta)), now));
+    return true;
+  }
+  if (ending) {
+    const name = active.campaign().npcs.find((n) => n.id === ending)?.name ?? 'The NPC';
+    active.changeUndoable(`${name} is out of the fight.`, (c, now) => updateNpc(c, ending, endFight, now));
+    return true;
+  }
   return false;
+}
+
+/**
+ * The fight form on an NPC card, wherever it's open. A problem shows in the form itself, so the
+ * view doesn't need to remember it. Returns whether the form was the fight form.
+ */
+export function handleCardSubmit(form: HTMLFormElement): boolean {
+  if (form.dataset.form !== 'fight') return false;
+  const id = form.dataset.id ?? '';
+  const data = new FormData(form);
+  const n = (key: string) => (String(data.get(key) ?? '').trim() === '' ? Number.NaN : Number(data.get(key)));
+  const type = String(data.get('type')) as ThreatType;
+  if (!THREAT_TYPES.includes(type)) return true;
+  const difficulty = n('difficulty');
+  const input = { type, hpMax: n('hpMax'), stressMax: Number.isNaN(n('stressMax')) ? 0 : n('stressMax'), count: Number.isNaN(n('count')) ? 1 : n('count'), ...(Number.isNaN(difficulty) ? {} : { difficulty }) };
+  const npc = active.campaign().npcs.find((x) => x.id === id);
+  if (!npc) return true;
+  const result = makeFight(npc, input);
+  if ('error' in result) {
+    const where = form.querySelector<HTMLElement>('[data-fight-error]');
+    if (where) {
+      where.textContent = result.error;
+      where.classList.add('warn-text');
+    }
+    return true;
+  }
+  active.change((c, now) => updateNpc(c, id, () => result, now));
+  return true;
 }

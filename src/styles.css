@@ -523,3 +523,12 @@ button.link { all: unset; color: var(--accent); cursor: pointer; text-decoration
 .scene-picker { display: grid; gap: 12px; }
 .scene-picker h2 { font-size: 16px; }
 .quick-npc { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* ---- NPC in a fight: steppers like a PC's, and the form to set it up ---- */
+.fight { display: grid; gap: 10px; }
+.fight-make summary { cursor: pointer; color: var(--accent); width: max-content; }
+.fight-form { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 10px; }
+.fight-form .wide, .fight-form .row { flex-basis: 100%; }
+.fight-form select { max-width: 100%; }
+.fight-form input[type="number"] { width: 5em; }
+.warn-text { color: var(--hope); }

@@ -3,8 +3,7 @@ import { ANCESTRIES } from '../../campaign/party';
 import type { ScenePresence } from '../../core/scene';
 import { hrefFor } from '../../shell/router';
 import { esc } from '../../ui/html';
-import { npcTokenHtml } from '../../ui/npc-token';
-import { lookLabel, npcCardHtml } from '../cast/cards';
+import { lookLabel, npcCardHtml, npcToken } from '../cast/cards';
 
 /** Screen-only state of the "In this scene" strip: an NPC's card, or the picker to bring someone in. */
 export interface SceneCastUi {
@@ -13,7 +12,6 @@ export interface SceneCastUi {
   error?: string;
 }
 
-const tokenOf = (npc: Npc) => npcTokenHtml({ name: npc.name, look: npc.look, attitude: npc.attitude, variant: npc.variant });
 
 /** The card's buttons at the table: change the look, step out of the scene, edit in the Cast, close. */
 function tableActions(npc: Npc): string {
@@ -29,7 +27,7 @@ function picker(away: readonly Npc[], error: string | undefined): string {
   const looks: NpcLook[] = [...ANCESTRIES, 'stranger'];
   const list = away.length
     ? `<div class="npc-grid">${away
-        .map((npc) => `<button class="npc-tile att-${npc.attitude}" data-join="${esc(npc.id)}">${tokenOf(npc)}<span class="who"><span class="name">${esc(npc.name)}</span><span class="muted small">${esc([lookLabel(npc.look), npc.role].filter(Boolean).join(' · '))}</span></span></button>`)
+        .map((npc) => `<button class="npc-tile att-${npc.attitude}" data-join="${esc(npc.id)}">${npcToken(npc)}<span class="who"><span class="name">${esc(npc.name)}</span><span class="muted small">${esc([lookLabel(npc.look), npc.role].filter(Boolean).join(' · '))}</span></span></button>`)
         .join('')}</div>`
     : '<p class="muted small">Everyone in the Cast is here already.</p>';
   return `<section class="panel scene-picker">
@@ -53,7 +51,7 @@ export function sceneCastHtml(npcs: readonly Npc[], present: readonly ScenePrese
   const here = present.flatMap((p) => npcs.find((n) => n.id === p.id) ?? []);
   const away = [...npcs].reverse().filter((n) => !here.includes(n));
   const tokens = here
-    .map((npc) => `<button class="scene-npc att-${npc.attitude}" data-scene-npc="${esc(npc.id)}" aria-haspopup="dialog">${tokenOf(npc)}<span class="name">${esc(npc.name)}</span></button>`)
+    .map((npc) => `<button class="scene-npc att-${npc.attitude}" data-scene-npc="${esc(npc.id)}" aria-haspopup="dialog">${npcToken(npc)}<span class="name">${esc(npc.name)}</span></button>`)
     .join('');
   const open = here.find((n) => n.id === ui.openId);
   const inside = ui.picking
