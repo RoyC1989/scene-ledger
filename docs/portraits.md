@@ -48,3 +48,14 @@ Motion respects "reduce motion".
 1. Add its id to `ANCESTRIES` in `src/campaign/party.ts`. TypeScript then demands a `SHAPES` entry.
 2. Add the entry in `src/ui/portraits.ts`: `body`, `head`, an `accent` if the ancestry has a clear mark, and at least three `variants`. Reuse a neighbour's body if the build is the same; draw in the 48 box with the anchors above.
 3. Run the tests, then look at it at 40 px next to the others, lit and unlit, with and without state.
+
+## NPCs and adversaries
+NPCs use the same silhouettes, layers and state (`npcPortraitSvg` in `src/ui/portraits.ts`). What differs:
+- **Backdrop = attitude to the party**, not the name: hostile (dark red), wary (amber), neutral (stone grey), friendly (green), devoted (teal). The name only nudges the hue a little, and still picks the clothes, skin and hair colours. Hostile is the darkest and friendly much lighter, so the two differ without colour vision too; the card always shows the word. PCs keep their own two-hue backdrops, so they stand apart.
+- **Look:** the GM can pick the hair or headgear variant ("Another look"); without a pick, the name picks as for PCs.
+- **Hooded stranger** (`STRANGER`): for NPCs whose ancestry the GM won't give away. It follows the same rules as an ancestry (and the same tests).
+- **Build by threat type:** a Bruiser's shoulders are widened; a Horde is three smaller figures in one portrait.
+- **No Hope:** NPCs have no Hope sparks.
+
+The token around the portrait (`src/ui/npc-token.ts`, styles under `.npc`) tells the threat type: the bigger and heavier the frame, the more dangerous. Townsfolk get a plain circle like a PC; Minions are small with a thin ring and a count; a Bruiser has a thick ring; a Solo is the largest, with a double ring; the other types get a small badge. The mockup is `docs/mockups/npcs.html`.
+
