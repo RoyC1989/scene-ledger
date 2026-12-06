@@ -99,6 +99,154 @@ export const SHAPES: Readonly<Record<Ancestry, Shape>> = {
       { front: '<path d="M17 22C17 16 31 16 31 22Z"/><path d="M23 17 24 13 25 17Z"/>' },
     ],
   },
+  clank: {
+    body: 'M6 48C7 38 13 33 24 33S41 38 42 48Z',
+    head: '<rect x="16.5" y="13" width="15" height="16" rx="3"/><path d="M20 28H28V34H20Z"/>',
+    // Bolts at the temples: a built body, not a born one.
+    accent: { shape: `<path d="${pair('M14 18.5 17 18.5 17 24.5 14 24.5Z')}"/>`, colour: 'bone' },
+    variants: [
+      {},
+      { front: '<path d="M23.2 13V6.5H24.8V13Z"/><circle cx="24" cy="6" r="2.2"/>' },
+      { front: '<path d="M16.5 17C16.5 9.5 31.5 9.5 31.5 17Z"/>' },
+      { front: '<path d="M18 13.5 19 8.5H21.5L22 13.5ZM26 13.5 26.5 8.5H29L30 13.5Z"/>' },
+    ],
+  },
+  drakona: {
+    body: 'M5 48C6 37 13 32 24 32S42 37 43 48Z',
+    head: '<path d="M16.5 21C16.5 13.5 31.5 13.5 31.5 21C31.5 27.5 28 31 24 31S16.5 27.5 16.5 21Z"/><path d="M20 29H28V33H20Z"/>',
+    // Horns sweeping up and back.
+    accent: { shape: `<path d="${pair('M18.5 15.5C15.5 12 13 8 12 3.5C16 6.5 19 10 21 14Z')}"/>`, colour: 'bone' },
+    variants: [
+      { front: '<path d="M22.5 15 24 9 25.5 15Z"/>' },
+      { back: '<path d="M15 25 9 17 15 18 13 11 19 14 24 8 29 14 35 11 33 18 39 17 33 25Z"/>' },
+      { back: '<path d="M14 23C14 9.5 34 9.5 34 23L36 34H12Z"/>', front: '<path d="M16.3 19C16.5 12 31.5 12 31.7 19C29 15 19 15 16.3 19Z"/>' },
+    ],
+  },
+  faerie: {
+    body: 'M12 48C13 39 18 35 24 35S35 39 36 48Z',
+    head: '<circle cx="24" cy="23" r="7"/>',
+    // Wings, drawn out to the sides so they never cover the face.
+    accent: { shape: `<path d="${pair('M16.5 34C10 31 4 23 4.5 13C8.5 20 13 26 18.5 31ZM13 39C8.5 39 5 42 4 47C8 46 11 44 13.5 41Z')}"/>`, colour: 'bone' },
+    variants: [
+      { front: '<path d="M16.8 22C16.5 14 31.5 14 31.2 22C28 17.5 20 17.5 16.8 22Z"/>' },
+      { back: '<path d="M16.8 22C16.5 13.5 31.5 13.5 31.2 22L32 35H16Z"/>', front: '<path d="M17 21C17 15 31 15 31 21C28 18 20 18 17 21Z"/>' },
+      { front: '<path d="M17 21C17 15 31 15 31 21Z"/><circle cx="19" cy="16.5" r="2"/><circle cx="24" cy="14.5" r="2"/><circle cx="29" cy="16.5" r="2"/>' },
+    ],
+  },
+  faun: {
+    body: 'M8 48C9 37 15 33 24 33S39 37 40 48Z',
+    head: '<ellipse cx="24" cy="21.5" rx="7" ry="8"/>',
+    // Ram horns curling down beside the head.
+    accent: { shape: `<path d="${pair('M18.5 15C13.5 12.5 9.5 16 11 21C12 24 15.5 24 16 21.5C14.5 21.5 13.5 19.5 14.5 18C15.5 16.5 17.5 17 18.5 18Z')}"/>`, colour: 'bone' },
+    variants: [
+      { front: '<path d="M17 19C17 12 31 12 31 19C28 16 20 16 17 19Z"/>' },
+      { back: '<path d="M16.5 20C16.5 12 31.5 12 31.5 20L33 35H15Z"/>', front: '<path d="M17 19C17 12.5 31 12.5 31 19C28 15.5 20 15.5 17 19Z"/>' },
+      { front: '<path d="M17 19 18 12 20.5 15 22 11 24 14.5 26 11 27.5 15 30 12 31 19C28 16.5 20 16.5 17 19Z"/>' },
+    ],
+  },
+  firbolg: {
+    body: 'M3 48C4 36 12 31 24 31S44 36 45 48Z',
+    head: '<circle cx="24" cy="21" r="8.5"/><path d="M18.5 23H29.5L28.5 30C26 32 22 32 19.5 30Z"/>',
+    // Long ears hanging out to the sides.
+    accent: { shape: `<path d="${pair('M16.5 18C12 17.5 8 19.5 7 23.5C11 24.5 14.5 23.5 16.5 21.5Z')}"/>`, colour: 'skin' },
+    variants: [
+      { back: '<path d="M15 21C14.5 10.5 33.5 10.5 33 21L36 34H12Z"/>', front: '<path d="M15.6 19C16 11.5 32 11.5 32.4 19C29 15 19 15 15.6 19Z"/>' },
+      { front: '<path d="M15.6 19C16 11.5 32 11.5 32.4 19C29 15 19 15 15.6 19Z"/><path d="M19 29C19 35 21 39 24 41C27 39 29 35 29 29Z"/>' },
+      { front: '<path d="M15.5 17H32.5V19.5H15.5Z"/><circle cx="24" cy="11.5" r="3"/>' },
+    ],
+  },
+  fungril: {
+    body: 'M10 48C11 38 17 34 24 34S37 38 38 48Z',
+    head: '<path d="M18 18H30L29 29C27 32 21 32 19 29Z"/>',
+    // The cap is the fungril's mark. With no hair, the variants are gills, threads and sprouts under it.
+    accent: { shape: '<path d="M8.5 21C8.5 8 39.5 8 39.5 21C33 18 15 18 8.5 21Z"/>', colour: 'bone' },
+    variants: [
+      {},
+      { back: '<path d="M12 21H36L33 25H15Z"/>' },
+      { back: '<path d="M17.5 27 13 40H16L19.5 30ZM30.5 27 35 40H32L28.5 30Z"/>' },
+      { front: '<path d="M30 35C30 31 37 31 37 35Z"/><path d="M32.8 35H34.2V38H32.8Z"/>' },
+    ],
+  },
+  galapa: {
+    body: 'M5 48C6 37 13 33 24 33S42 37 43 48Z',
+    head: '<ellipse cx="24" cy="23" rx="7" ry="7.5"/><path d="M19.5 28H28.5V34H19.5Z"/>',
+    // The rim of the shell, standing up behind the shoulders.
+    accent: { shape: `<path d="${pair('M4 48C4 36 11 30 19.5 29.5L20 32.5C13.5 33.5 8.5 38.5 8 48Z')}"/>`, colour: 'bone' },
+    variants: [
+      {},
+      { front: '<path d="M16.8 22C16.8 14.5 31.2 14.5 31.2 22Z"/><path d="M16.8 20.5H31.2V22.5H16.8Z"/>' },
+      { back: '<path d="M15 25C15 12 33 12 33 25L34 33H14Z"/>', front: '<path d="M16.8 21C17 15 31 15 31.2 21C28 17.5 20 17.5 16.8 21Z"/>' },
+    ],
+  },
+  giant: {
+    // Shoulders wider than the circle: the size is the giant's mark.
+    body: 'M0 48C0 33 10 28 24 28S48 33 48 48Z',
+    head: '<circle cx="24" cy="18" r="7"/><path d="M19 22H29V29H19Z"/>',
+    variants: [
+      { front: '<path d="M17 17C17 10.5 31 10.5 31 17C28 13.5 20 13.5 17 17Z"/>' },
+      { front: '<circle cx="24" cy="9" r="3.5"/><path d="M17 16C17 10.5 31 10.5 31 16Z"/>' },
+      { back: '<path d="M17 18C17 9 31 9 31 18L33 30H15Z"/>', front: '<path d="M17 17C17 11 31 11 31 17C28 14 20 14 17 17Z"/>' },
+      { front: '<path d="M18 22C18 30 21 34 24 35C27 34 30 30 30 22Z"/>' },
+    ],
+  },
+  halfling: {
+    body: 'M12 48C12 40 17 37 24 37S36 40 36 48Z',
+    head: '<circle cx="24" cy="27" r="7.5"/>',
+    // Curls are the halfling's mark, so every variant has them.
+    variants: [
+      { front: '<circle cx="18" cy="23" r="3"/><circle cx="21" cy="20.5" r="3.2"/><circle cx="24.5" cy="20" r="3.2"/><circle cx="28" cy="21" r="3"/><circle cx="30" cy="24" r="2.5"/>' },
+      {
+        back: '<circle cx="16.5" cy="29" r="3"/><circle cx="31.5" cy="29" r="3"/><circle cx="16" cy="33.5" r="2.5"/><circle cx="32" cy="33.5" r="2.5"/>',
+        front: '<circle cx="18" cy="23" r="3"/><circle cx="21.5" cy="20.5" r="3.2"/><circle cx="26.5" cy="20.5" r="3.2"/><circle cx="30" cy="23" r="3"/>',
+      },
+      { front: '<circle cx="17.5" cy="25" r="2.8"/><circle cx="30.5" cy="25" r="2.8"/><path d="M15 22H33V24H15Z"/><path d="M18 22C18 15 30 15 30 22Z"/>' },
+    ],
+  },
+  infernis: {
+    body: 'M7 48C8 37 15 33 24 33S40 37 41 48Z',
+    head: '<circle cx="24" cy="21" r="8"/>',
+    // Horns rising straight from the brow.
+    accent: { shape: `<path d="${pair('M19 15C18.5 10.5 17 6.5 15 3.5C19.5 6 21.5 10 21.5 14Z')}"/>`, colour: 'bone' },
+    variants: [
+      { front: '<path d="M15.6 20C15 11 33 11 32.4 20C29 15.5 19 15.5 15.6 20Z"/>' },
+      { back: '<path d="M15.5 21C15 10.5 33 10.5 32.5 21L34 35H14Z"/>', front: '<path d="M16 19C16 12 32 12 32 19C29 15.5 19 15.5 16 19Z"/>' },
+      { front: '<path d="M16 19 18 13.5 20 16.5 22 13 24 16 26 13 28 16.5 30 13.5 32 19C29 16 19 16 16 19Z"/>' },
+    ],
+  },
+  katari: {
+    body: 'M9 48C10 37 16 33 24 33S38 37 39 48Z',
+    head: '<circle cx="24" cy="22" r="7.5"/>',
+    // Tall cat ears on top of the head.
+    accent: { shape: `<path d="${pair('M17.5 18.5 16 8 22.5 15Z')}"/>`, colour: 'skin' },
+    variants: [
+      { front: '<path d="M16.7 20C17 14.5 31 14.5 31.3 20C28 17 20 17 16.7 20Z"/>' },
+      { back: '<path d="M16.5 22C16.5 14 31.5 14 31.5 22L33 36H15Z"/>', front: '<path d="M16.7 20C17 15 31 15 31.3 20C28 17.5 20 17.5 16.7 20Z"/>' },
+      { back: '<path d="M14 22C12 30 13 34 16 36H32C35 34 36 30 34 22C32 18 16 18 14 22Z"/>' },
+    ],
+  },
+  ribbet: {
+    body: 'M8 48C9 39 15 35 24 35S39 39 40 48Z',
+    head: '<ellipse cx="24" cy="27" rx="11" ry="6.5"/>',
+    // Eyes sitting up on top of a wide head.
+    accent: { shape: '<ellipse cx="17.5" cy="21.5" rx="4.5" ry="3.8"/><ellipse cx="30.5" cy="21.5" rx="4.5" ry="3.8"/>', colour: 'skin' },
+    variants: [
+      {},
+      { front: '<path d="M13 22H35V24H13Z"/><path d="M19 22C19 15 29 15 29 22Z"/>' },
+      { back: '<path d="M12.5 28C11.5 15 36.5 15 35.5 28L37 37H11Z"/>' },
+      { front: '<path d="M16 31H32L30 36H18Z"/>' },
+    ],
+  },
+  simiah: {
+    body: 'M9 48C10 38 16 34 24 34S38 38 39 48Z',
+    head: '<circle cx="24" cy="22" r="7.5"/><ellipse cx="24" cy="26.5" rx="5" ry="4"/>',
+    // Round ears out to the sides.
+    accent: { shape: '<circle cx="15" cy="21" r="3.5"/><circle cx="33" cy="21" r="3.5"/>', colour: 'skin' },
+    variants: [
+      { front: '<path d="M17 19C17 13 31 13 31 19C28 16 20 16 17 19Z"/>' },
+      { front: '<path d="M21 15.5 22.5 10 24 14 25.5 10 27 15.5Z"/>' },
+      { front: '<path d="M16.6 19C16.6 12 31.4 12 31.4 19Z"/><path d="M16 18.5H32V20.5H16Z"/>' },
+    ],
+  },
 };
 
 /** How full a track is: marked out of max. */
