@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNpc, type Npc } from '../../campaign/npcs';
-import { castHtml } from './cards';
+import { dummyLocked, dummyWithTypes } from '../../core/test-fixtures';
+import { castHtml, type FightContext } from './cards';
 
 const npc = (id: string, name: string, extra: Partial<Npc> = {}) => ({ ...(createNpc(id, { name, look: 'human', attitude: 'wary' }) as Npc), ...extra });
 
@@ -65,3 +66,44 @@ describe('the fight on a card', () => {
     expect(castHtml([vey({ type: 'leader', hp: { marked: 0, max: 5 }, stress: { marked: 0, max: 3 }, difficulty: 14 })], {})).toContain('Leader · Difficulty 14');
   });
 });
+
+describe('the fight form with the rules numbers', () => {
+  const vey = (fight?: Npc['fight']) => ({ ...npc('a', 'Vey'), ...(fight ? { fight } : {}) });
+  const unlocked = (locked = dummyWithTypes, tier: FightContext['tier'] = 2): FightContext => ({ tier, locked, party: [{ name: 'Mira', thresholds: { major: 5, severe: 9 } }] });
+
+  it('given locked numbers, when a new fight is drawn, then it starts at the scene tier', () => {
+    expect(castHtml([vey()], { openId: 'a' }, unlocked())).toContain('<option value="2" selected>Tier 2</option>');
+  });
+
+  it('given unlocked numbers, when a new fight is drawn, then Difficulty is filled in from the tier', () => {
+    expect(castHtml([vey()], { openId: 'a' }, unlocked(dummyLocked))).toMatch(/name="difficulty"[^>]*value="12"/);
+  });
+
+  it('given only the tier numbers, when a new fight is drawn, then HP stays empty for the stat block', () => {
+    expect(castHtml([vey()], { openId: 'a' }, unlocked(dummyLocked))).toMatch(/name="hpMax"[^>]*value=""/);
+  });
+
+  it('given unlocked numbers, when a new fight is drawn, then the form says where the numbers came from', () => {
+    expect(castHtml([vey()], { openId: 'a' }, unlocked(dummyLocked))).toContain('Filled in for a Tier 2 Standard');
+  });
+
+  it('given locked numbers, when a new fight is drawn, then nothing is filled in', () => {
+    expect(castHtml([vey()], { openId: 'a' }, { tier: 2, party: [] })).toMatch(/name="difficulty"[^>]*value=""/);
+  });
+
+  it('given a fight with attack, damage and thresholds, when the card opens, then its stat line shows them', () => {
+    const fight = { type: 'solo' as const, hp: { marked: 0, max: 9 }, stress: { marked: 0, max: 3 }, tier: 2 as const, attackModifier: 3, damage: '2d10+3', thresholds: { major: 9, severe: 17 } };
+    expect(castHtml([vey(fight)], { openId: 'a' })).toContain('Tier 2 · Attack +3 · Damage 2d10+3 · Thresholds 9 / 17');
+  });
+
+  it('given unlocked numbers and a party, when a fighter with damage is open, then it says what a hit marks on each PC', () => {
+    const fight = { type: 'solo' as const, hp: { marked: 0, max: 9 }, stress: { marked: 0, max: 3 }, damage: '9' };
+    expect(castHtml([vey(fight)], { openId: 'a' }, unlocked(dummyLocked))).toContain('≈ 9 HP for Mira');
+  });
+
+  it('given locked numbers, when a fighter with damage is open, then no HP per PC is guessed', () => {
+    const fight = { type: 'solo' as const, hp: { marked: 0, max: 9 }, stress: { marked: 0, max: 3 }, damage: '9' };
+    expect(castHtml([vey(fight)], { openId: 'a' }, { tier: 1, party: [{ name: 'Mira', thresholds: { major: 5, severe: 9 } }] })).not.toContain('HP for Mira');
+  });
+});
+

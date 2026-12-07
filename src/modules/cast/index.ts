@@ -3,7 +3,7 @@ import { addNpc, updateNpc } from '../../campaign/campaign';
 import { createNpc, editNpc } from '../../campaign/npcs';
 import { hrefFor } from '../../shell/router';
 import type { Module } from '../module';
-import { handleCardSubmit, handleCardTap } from './actions';
+import { fightContext, handleCardChange, handleCardSubmit, handleCardTap } from './actions';
 import { castHtml, readNpcForm, type CastUi } from './cards';
 
 const ui: CastUi = {};
@@ -43,7 +43,7 @@ function showDialog(root: HTMLElement): void {
 }
 
 function draw(root: HTMLElement): void {
-  root.innerHTML = castHtml(active.campaign().npcs, ui);
+  root.innerHTML = castHtml(active.campaign().npcs, ui, fightContext());
   showDialog(root);
 }
 
@@ -110,6 +110,8 @@ export const cast: Module = {
       watchingRoute = true;
     }
     draw(root);
+
+    root.addEventListener('change', (event) => handleCardChange(event.target));
 
     root.addEventListener('submit', (event) => {
       const form = event.target as HTMLFormElement;

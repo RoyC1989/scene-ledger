@@ -44,6 +44,27 @@ type is `LockedData` in `src/core/locked.ts`; keep the two in step:
 }
 ```
 
+Optional, as a second secret `SCENE_LEDGER_TYPES` (written by
+`node scripts/derive-type-benchmarks.ts srd/DH_SRD_2_2026_08_25.txt data/types.local.json`,
+the middle values of the SRD's own stat blocks per tier and type). The deploy adds it to the
+numbers above as `adversaryTypes`. A type with no SRD example at a tier is left out, and the
+app falls back to the tier's general numbers:
+
+```jsonc
+{
+  "1": {
+    "solo": {
+      "hp": 0, "stress": 0, "difficulty": 0,
+      "thresholds": { "major": 0, "severe": 0 },   // left out for minions
+      "attackModifier": 0,
+      "damage": "XdY+Z"                            // or a flat number, e.g. "4"
+    }
+    // other types the same
+  }
+  // "2", "3", "4" the same
+}
+```
+
 Encrypted file published on the site (`locked.json`):
 
 ```jsonc

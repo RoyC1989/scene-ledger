@@ -308,11 +308,11 @@ The short checklist of what's done and what's next is the **Roadmap in the READM
      Not done yet: Difficulty suggestions and abilities (they come with the fight builder, which uses the locked numbers); exporting cards on their own (the campaign export already holds them); the later ancestries outside the Core Set; a creature silhouette set for beasts and monsters;
    - **fight builder** (block 9), in parts:
      1. ~~**Which type is this? and type cards**~~ Done (2026-12-07, `fight-type-helper`): every type in Reference has "Not a good fit when" and an example; the NPC fight form has a "Not sure? Which type is this?" helper, one plain question at a time (`src/campaign/type-helper.ts`), the first yes decides, all no means Standard. It is screen-only: nothing is saved until the GM makes the fight.
-     2. **Quick stat block** (locked numbers): pick type and tier, get Difficulty, thresholds, attack and damage; also Difficulty suggestions on NPC fights.
+     2. ~~**Quick stat block**~~ Done (2026-12-07, `fight-stat-block`), the owner's request: the fight form has a tier (starting at the scene's) and, while unlocked, picking a type or tier fills in HP, Stress, Difficulty, attack, damage and thresholds. The card shows the stat line and what a hit marks on each PC. The numbers per type are the middle values of the SRD's own stat blocks per tier and type (`scripts/derive-type-benchmarks.ts`, a second secret `SCENE_LEDGER_TYPES`); without it, or for a type the SRD has no example of at that tier (a Tier 1 Support), the tier's general numbers fill in everything but HP and Stress. Left out: abilities and features (they're the GM's own); a damage roller.
      3. **Encounter budget** (locked numbers): adversaries in a fight against the budget for the party size, with a warning when over or under.
      4. **Hand-off:** drop a built fight into the current scene.
    - location cards;
-   - spotlight tracker;
+   - spotlight tracker; also **spotlighting NPCs** (owner, 2026-12-07): tap an NPC in "In this scene" when the GM spotlights them, a beam on their token like the PCs', the log names them, and during a fight it shows which adversaries haven't acted yet;
    - story threads;
    - print mode.
 

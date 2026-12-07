@@ -52,6 +52,24 @@ describe('fights', () => {
   const bruiser = makeFight(base, { type: 'bruiser', hpMax: 6, stressMax: 3, count: 1 }) as Npc;
   const thugs = makeFight(base, { type: 'minion', hpMax: 0, stressMax: 0, count: 4 }) as Npc;
 
+  it('given the rest of a stat block, when made a fight, then tier, attack, damage and thresholds are kept', () => {
+    const solo = makeFight(base, { type: 'solo', hpMax: 9, stressMax: 4, count: 1, tier: 2, attackModifier: 3, damage: '2d10 + 3', thresholds: { major: 9, severe: 17 } }) as Npc;
+    expect(solo.fight).toMatchObject({ tier: 2, attackModifier: 3, damage: '2d10+3', thresholds: { major: 9, severe: 17 } });
+  });
+
+  it('given damage that is neither dice nor a number, when made a fight, then it asks for dice', () => {
+    expect(makeFight(base, { type: 'solo', hpMax: 9, stressMax: 4, count: 1, damage: 'lots' })).toEqual({ error: expect.stringContaining('dice like') });
+  });
+
+  it('given Major at or above Severe, when made a fight, then it asks for Major below Severe', () => {
+    expect(makeFight(base, { type: 'solo', hpMax: 9, stressMax: 4, count: 1, thresholds: { major: 9, severe: 9 } })).toEqual({ error: expect.stringContaining('Major below Severe') });
+  });
+
+  it('given minions with thresholds, when made a fight, then the thresholds are left out', () => {
+    const group = makeFight(base, { type: 'minion', hpMax: 0, stressMax: 0, count: 4, thresholds: { major: 3, severe: 6 } }) as Npc;
+    expect(group.fight?.thresholds).toBeUndefined();
+  });
+
   it('given a townsfolk NPC, when made a fight, then they get the type and empty tracks', () => {
     expect(bruiser.fight).toEqual({ type: 'bruiser', hp: { marked: 0, max: 6 }, stress: { marked: 0, max: 3 } });
   });
