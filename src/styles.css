@@ -532,3 +532,11 @@ button.link { all: unset; color: var(--accent); cursor: pointer; text-decoration
 .fight-form select { max-width: 100%; }
 .fight-form input[type="number"] { width: 5em; }
 .warn-text { color: var(--hope); }
+
+/* Fight builder: adversary type cards and the "Which type is this?" helper. */
+.type-more { display: block; margin-top: 2px; }
+.type-more b { font-weight: 600; margin-right: 4px; }
+.type-helper summary { cursor: pointer; color: var(--accent); width: max-content; }
+.type-helper .helper-body { margin-top: 8px; padding: 10px 12px; border-left: 2px solid var(--accent); }
+.type-helper h3 { margin: 0 0 4px; }
+.type-helper p { margin: 0 0 8px; }

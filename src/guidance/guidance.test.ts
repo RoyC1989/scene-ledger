@@ -5,7 +5,8 @@ import { COSTS } from '../core/guide';
 import { OUTCOMES } from '../core/outcomes';
 import { CONTEXTS } from '../core/scene';
 import { TIERS } from '../core/locked';
-import { guidance, reference } from './index';
+import { THREAT_TYPES } from '../campaign/npcs';
+import { guidance, reference, typeCard } from './index';
 
 const CONSEQUENCE_OUTCOMES: readonly ConsequenceOutcome[] = ['successFear', 'failureHope', 'failureFear'];
 const OPPORTUNITY_OUTCOMES: readonly OpportunityOutcome[] = ['critical', 'successHope'];
@@ -21,12 +22,20 @@ function allText(): string[] {
   for (const cost of COSTS) texts.push(guidance.costs[cost].label, guidance.costs[cost].explain);
   for (const tier of TIERS) texts.push(...guidance.fearSpendByTier[`${tier}`]);
   texts.push(...reference.tiers, reference.conditionNote);
-  for (const t of reference.adversaryTypes) texts.push(t.name, t.gist, t.atTable);
+  for (const t of reference.adversaryTypes) texts.push(t.name, t.gist, t.atTable, t.notWhen, t.example);
   for (const c of reference.conditions) texts.push(c.name, c.text);
   return texts;
 }
 
 describe('guidance data', () => {
+  it('given every threat type, when its card is looked up, then it has all its text', () => {
+    expect(reference.adversaryTypes.map((t) => t.id).sort()).toEqual([...THREAT_TYPES].sort());
+    for (const type of THREAT_TYPES) {
+      const card = typeCard(type);
+      for (const text of [card.name, card.gist, card.atTable, card.notWhen, card.example]) expect(text, type).toBeTruthy();
+    }
+  });
+
   it('given every context, outcome and severity, when looked up, then there are at least six suggestions', () => {
     for (const context of CONTEXTS)
       for (const outcome of CONSEQUENCE_OUTCOMES)
