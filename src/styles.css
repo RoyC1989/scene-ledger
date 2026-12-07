@@ -448,3 +448,31 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .wrap-up h3 { margin: 0; font-size: 15px; }
 .wrap-up ol { margin: 0; padding-left: 1.4em; color: var(--muted); }
 .wrap-up .check { display: flex; gap: 8px; align-items: center; }
+
+/* NPC tokens (src/ui/npc-token.ts): the frame tells the threat type, bigger and heavier = more dangerous.
+   Townsfolk get a plain circle like a PC. --s is the size; .big is the card's portrait. */
+.npc { --s: 48px; --ring: rgb(255 255 255 / .16); --steel: #c9d1e0; position: relative; display: inline-block; width: var(--s); height: var(--s); flex: none; }
+.npc.big { --s: 84px; }
+.npc .disc { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--ring); }
+.npc .disc svg { display: block; width: 100%; height: 100%; }
+.npc.minion { --s: 36px; }
+.npc.minion.big { --s: 64px; }
+.npc.minion .disc { box-shadow: 0 0 0 1px var(--ring); }
+.npc.standard .disc, .npc.horde .disc, .npc.ranged .disc, .npc.support .disc, .npc.social .disc { box-shadow: 0 0 0 2px rgb(255 255 255 / .33); }
+.npc.bruiser .disc { box-shadow: 0 0 0 4px rgb(255 255 255 / .44); }
+.npc.leader .disc { box-shadow: 0 0 0 2.5px rgb(255 255 255 / .44); }
+.npc.solo { --s: 60px; }
+.npc.solo.big { --s: 96px; }
+.npc.solo .disc { box-shadow: 0 0 0 2px var(--steel), 0 0 0 4px var(--bg), 0 0 0 6px var(--steel); }
+.npc.horde { --s: 54px; }
+.npc.skulk .disc { box-shadow: none; outline: 2px dashed rgb(255 255 255 / .44); outline-offset: 1px; }
+.npc-badge { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #1a2030; border: 1.5px solid rgb(255 255 255 / .33);
+  color: var(--steel); display: grid; place-items: center; }
+.npc-badge svg { width: 12px; height: 12px; }
+.npc.leader .npc-badge { right: auto; bottom: auto; left: 50%; top: -11px; transform: translateX(-50%); }
+.npc.solo .npc-badge { right: -2px; bottom: -2px; }
+.npc-count { position: absolute; left: -6px; bottom: -5px; padding: 0 5px; border-radius: 9px; background: #1a2030; border: 1.5px solid rgb(255 255 255 / .33);
+  font-size: 11px; font-weight: 700; line-height: 16px; color: var(--text); }
+.npc.out { opacity: .45; }
+.npc.out .disc { filter: grayscale(1); }
+.npc.out::after { content: ""; position: absolute; inset: 45% -3px auto; height: 2px; background: var(--hp); transform: rotate(-35deg); }

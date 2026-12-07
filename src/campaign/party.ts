@@ -1,6 +1,5 @@
 import type { Thresholds } from '../core/locked';
 
-/** Silhouettes we can draw for placeholder portraits (more later). */
 /** The Core Set's ancestries: the five most common first, then the rest alphabetically (the order of the picker). */
 export const ANCESTRIES = [
   'human', 'elf', 'dwarf', 'orc', 'goblin',

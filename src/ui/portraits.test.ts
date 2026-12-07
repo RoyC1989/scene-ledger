@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANCESTRIES } from '../campaign/party';
-import { SHAPES, nameHash, portraitSvg } from './portraits';
+import { SHAPES, STRANGER, lookCount, nameHash, npcPortraitSvg, portraitSvg } from './portraits';
 
 describe('portraitSvg', () => {
   it('given the same name twice, when drawn, then the portrait is the same', () => {
@@ -52,8 +52,8 @@ describe('portraitSvg', () => {
   });
 
   // The design language in docs/portraits.md, checked for every ancestry, including new ones.
-  describe.each(ANCESTRIES)('the %s shape', (ancestry) => {
-    const shape = SHAPES[ancestry];
+  describe.each([...ANCESTRIES, 'stranger' as const])('the %s shape', (ancestry) => {
+    const shape = ancestry === 'stranger' ? STRANGER : SHAPES[ancestry];
     const layers = [shape.body, shape.head, shape.accent?.shape ?? '', ...shape.variants.flatMap((v) => [v.back ?? '', v.front ?? ''])];
 
     it('given the design rules, when checked, then it has at least three hair or headgear variants', () => {
@@ -72,5 +72,44 @@ describe('portraitSvg', () => {
     it('given the design rules, when drawn, then it uses no colours of its own', () => {
       expect(layers.join('')).not.toMatch(/fill=|stroke=|style=|#[0-9a-f]{3}/i);
     });
+  });
+});
+
+describe('npcPortraitSvg', () => {
+  const hesk = { name: 'Hesk', look: 'dwarf', attitude: 'wary' } as const;
+  const firstStop = (svg: string) => /<stop offset="0" stop-color="([^"]+)"/.exec(svg)?.[1];
+
+  it('given the same NPC twice, when drawn, then the portrait is the same', () => {
+    expect(npcPortraitSvg(hesk)).toBe(npcPortraitSvg(hesk));
+  });
+
+  it('given another attitude, when drawn, then the backdrop colour changes', () => {
+    expect(firstStop(npcPortraitSvg({ ...hesk, attitude: 'friendly' }))).not.toBe(firstStop(npcPortraitSvg(hesk)));
+  });
+
+  it('given hostile and friendly, when drawn, then hostile is the darker of the two', () => {
+    const lightness = (svg: string) => Number(/ (\d+)%\)$/.exec(firstStop(svg) ?? '')?.[1]);
+    expect(lightness(npcPortraitSvg({ ...hesk, attitude: 'hostile' }))).toBeLessThan(lightness(npcPortraitSvg({ ...hesk, attitude: 'friendly' })));
+  });
+
+  it('given a chosen look, when drawn, then each look gives a different portrait', () => {
+    const looks = [0, 1, 2].map((variant) => npcPortraitSvg({ ...hesk, variant }));
+    expect(new Set(looks).size).toBe(3);
+  });
+
+  it('given a horde, when drawn, then it shows three figures', () => {
+    expect(npcPortraitSvg({ ...hesk, build: 'horde' }).match(/<g transform="translate/g)).toHaveLength(3);
+  });
+
+  it('given all HP marked, when drawn, then the NPC is greyed out', () => {
+    expect(npcPortraitSvg({ ...hesk, state: { hp: { marked: 3, max: 3 }, stress: { marked: 0, max: 2 } } })).toContain('grayscale(1)');
+  });
+
+  it('given an NPC, when drawn, then the label names the attitude', () => {
+    expect(npcPortraitSvg(hesk)).toContain('aria-label="Hesk, wary"');
+  });
+
+  it('given the hooded stranger, when counted, then it has looks to choose from like an ancestry', () => {
+    expect(lookCount('stranger')).toBeGreaterThanOrEqual(3);
   });
 });

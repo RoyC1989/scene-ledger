@@ -1,3 +1,4 @@
+import type { Attitude, NpcLook } from '../campaign/npcs';
 import type { Ancestry } from '../campaign/party';
 import { esc } from './html';
 
@@ -249,17 +250,36 @@ export const SHAPES: Readonly<Record<Ancestry, Shape>> = {
   },
 };
 
+/**
+ * The hooded stranger, for NPCs whose ancestry the GM won't give away: a cloak, a hood, a face in shadow.
+ * The face's shadow is part of the hood, so it's drawn in the hair colour.
+ */
+export const STRANGER: Shape = {
+  body: 'M5 48C6 36 13 30 24 30S42 36 43 48Z',
+  head: '<circle cx="24" cy="22" r="7.5"/>',
+  variants: [
+    { back: '<path d="M12.5 25C11.5 8 36.5 8 35.5 25L38 42H10Z"/>', front: '<path d="M15 23C14.5 11 33.5 11 33 23C30 16 18 16 15 23Z"/><ellipse cx="24" cy="24" rx="5.5" ry="4.5"/>' },
+    { back: '<path d="M12.5 25C11.5 9 36.5 9 35.5 25L37 40H11Z"/>', front: '<path d="M15 23C14.5 12 33.5 12 33 23C30 17 18 17 15 23Z"/><path d="M18.5 22H29.5V27C27 29 21 29 18.5 27Z"/>' },
+    { back: '<path d="M12 26C11 7 37 7 36 26L38 42H10Z"/><path d="M22.5 8 24 2.5 25.5 8Z"/>', front: '<path d="M15 23C14.5 11 33.5 11 33 23C30 16 18 16 15 23Z"/><ellipse cx="24" cy="24" rx="5.5" ry="4.5"/>' },
+  ],
+};
+
+const shapeOf = (look: NpcLook): Shape => (look === 'stranger' ? STRANGER : (SHAPES[look] ?? SHAPES.human));
+
+/** How many looks (hair and headgear) there are to choose from. */
+export const lookCount = (look: NpcLook): number => shapeOf(look).variants.length;
+
 /** How full a track is: marked out of max. */
 interface Gauge {
   readonly marked: number;
   readonly max: number;
 }
 
-/** The PC's state, so a glance at the portrait tells how they're doing. */
+/** How the character is doing, so a glance at the portrait tells. NPCs have no Hope. */
 export interface PortraitState {
   readonly hp: Gauge;
   readonly stress: Gauge;
-  readonly hope: Gauge;
+  readonly hope?: Gauge;
 }
 
 const share = (g: Gauge | undefined) => (g && g.max > 0 ? Math.min(1, Math.max(0, g.marked / g.max)) : 0);
@@ -274,25 +294,41 @@ function hopeSparks(hope: Gauge | undefined): string {
   }).join('');
 }
 
-/**
- * An SVG portrait for a character. `lit` adds a warm light from the upper left, for the spotlight.
- * With a state: the colour drains as HP is marked (grey when all is marked), Stress shades the
- * edges, and each Hope is a gold spark above the head.
- */
-export function portraitSvg(name: string, ancestry: Ancestry, lit = false, state?: PortraitState): string {
-  const shape = SHAPES[ancestry] ?? SHAPES.human;
-  const h = nameHash(name);
+/** The character's own colours, from the name (docs/portraits.md). */
+function coloursOf(h: number) {
   const hue = h % 360;
   const hue2 = (hue + 40 + ((h >>> 9) % 80)) % 360;
-  const variant = shape.variants[(h >>> 20) % shape.variants.length] ?? {};
+  return {
+    hue,
+    hue2,
+    clothes: `hsl(${hue2} 25% 13%)`,
+    skin: `hsl(${hue} 16% 24%)`,
+    hair: `hsl(${hue} 30% 7%)`,
+    bone: `hsl(${hue2} 30% 85%)`,
+  };
+}
+type Colours = ReturnType<typeof coloursOf>;
+
+/** Layers 3 to 7: hair behind, body, head, hair in front, ancestry accent. `broad` widens the shoulders. */
+function figure(shape: Shape, variant: Variant, c: Colours, broad = false): string {
+  const body = `<path${broad ? ' transform="translate(24 0) scale(1.22 1) translate(-24 0)"' : ''} fill="${c.clothes}" d="${shape.body}"/>`;
+  const accent = shape.accent ? `<g fill="${shape.accent.colour === 'bone' ? c.bone : c.skin}">${shape.accent.shape}</g>` : '';
+  return `<g fill="${c.hair}">${variant.back ?? ''}</g>${body}<g fill="${c.skin}">${shape.head}</g><g fill="${c.hair}">${variant.front ?? ''}</g>${accent}`;
+}
+
+/** The backdrop gradient's two stops, given how hurt the character is (0 to 1). */
+type Backdrop = (hurt: number) => readonly [string, string];
+
+/**
+ * Puts a portrait together, back to front (docs/portraits.md): backdrop, spotlight, the figure(s),
+ * then the state overlays (Stress shade, Hope sparks). `key` keeps gradient ids apart between drawings.
+ */
+function compose(key: string, label: string, backdrop: Backdrop, people: string, lit: boolean, state: PortraitState | undefined): string {
   const hurt = share(state?.hp);
   const strain = share(state?.stress);
   const down = state !== undefined && state.hp.max > 0 && state.hp.marked >= state.hp.max;
-  const id = 'p' + h.toString(36) + (lit ? 'l' : '') + (state ? `h${state.hp.marked}s${state.stress.marked}` : '');
-  const clothes = `hsl(${hue2} 25% 13%)`;
-  const skin = `hsl(${hue} 16% 24%)`;
-  const hair = `hsl(${hue} 30% 7%)`;
-  const drain = 1 - 0.75 * hurt;
+  const id = key + (lit ? 'l' : '') + (state ? `h${state.hp.marked}s${state.stress.marked}` : '');
+  const [from, to] = backdrop(hurt);
   const light = lit
     ? `<radialGradient id="${id}s" cx="25%" cy="-10%" r="95%"><stop offset="0" stop-color="#fff3d6" stop-opacity=".95"/><stop offset=".55" stop-color="#f4b860" stop-opacity=".35"/><stop offset="1" stop-color="#f4b860" stop-opacity="0"/></radialGradient>`
     : '';
@@ -301,11 +337,79 @@ export function portraitSvg(name: string, ancestry: Ancestry, lit = false, state
       ? `<radialGradient id="${id}v" cx="50%" cy="50%" r="70%"><stop offset=".45" stop-color="#8fa3c7" stop-opacity="0"/><stop offset="1" stop-color="#8fa3c7" stop-opacity="${round(0.2 + 0.55 * strain)}"/></radialGradient>`
       : '';
   const filter = down ? ' style="filter:grayscale(1) brightness(.6)"' : '';
-  const accent = shape.accent ? `<g fill="${shape.accent.colour === 'bone' ? `hsl(${hue2} 30% 85%)` : skin}">${shape.accent.shape}</g>` : '';
-  // Layers, back to front (docs/portraits.md): backdrop, spotlight, hair behind, body, head, hair in front,
-  // ancestry accent, then the state overlays (Stress shade, Hope sparks).
-  return `<svg viewBox="0 0 48 48" role="img" aria-label="${esc(name)}, ${ancestry}"${filter}><defs><radialGradient id="${id}" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="hsl(${hue2} ${Math.round(55 * drain)}% ${Math.round(55 - 20 * hurt)}%)"/><stop offset="1" stop-color="hsl(${hue} ${Math.round(45 * drain)}% ${Math.round(26 - 8 * hurt)}%)"/></radialGradient>${light}${shade}</defs>` +
+  return `<svg viewBox="0 0 48 48" role="img" aria-label="${esc(label)}"${filter}><defs><radialGradient id="${id}" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></radialGradient>${light}${shade}</defs>` +
     `<rect width="48" height="48" fill="url(#${id})"/>${lit ? `<rect width="48" height="48" fill="url(#${id}s)"/>` : ''}` +
-    `<g fill="${hair}">${variant.back ?? ''}</g><path fill="${clothes}" d="${shape.body}"/><g fill="${skin}">${shape.head}</g><g fill="${hair}">${variant.front ?? ''}</g>${accent}` +
+    people +
     `${shade ? `<rect width="48" height="48" fill="url(#${id}v)"/>` : ''}<g fill="#ffe3a8">${hopeSparks(state?.hope)}</g></svg>`;
+}
+
+/**
+ * An SVG portrait for a PC. `lit` adds a warm light from the upper left, for the spotlight.
+ * With a state: the colour drains as HP is marked (grey when all is marked), Stress shades the
+ * edges, and each Hope is a gold spark above the head.
+ */
+export function portraitSvg(name: string, ancestry: Ancestry, lit = false, state?: PortraitState): string {
+  const shape = SHAPES[ancestry] ?? SHAPES.human;
+  const h = nameHash(name);
+  const c = coloursOf(h);
+  const variant = shape.variants[(h >>> 20) % shape.variants.length] ?? {};
+  // The PC's backdrop: two hues of their own, losing colour and light as HP is marked.
+  const backdrop: Backdrop = (hurt) => {
+    const drain = 1 - 0.75 * hurt;
+    return [`hsl(${c.hue2} ${Math.round(55 * drain)}% ${Math.round(55 - 20 * hurt)}%)`, `hsl(${c.hue} ${Math.round(45 * drain)}% ${Math.round(26 - 8 * hurt)}%)`];
+  };
+  return compose('p' + h.toString(36), `${name}, ${ancestry}`, backdrop, figure(shape, variant, c), lit, state);
+}
+
+/**
+ * Backdrops by attitude: a hue, and saturation and lightness at the light and dark ends.
+ * Hostile is the darkest and friendly much lighter, so the two differ without colour vision too.
+ */
+const ATTITUDE_BACKDROP: Readonly<Record<Attitude, { hue: number; sat: readonly [number, number]; light: readonly [number, number] }>> = {
+  hostile: { hue: 4, sat: [62, 50], light: [40, 13] },
+  wary: { hue: 36, sat: [70, 50], light: [50, 18] },
+  neutral: { hue: 215, sat: [8, 10], light: [52, 20] },
+  friendly: { hue: 128, sat: [42, 40], light: [56, 22] },
+  devoted: { hue: 188, sat: [58, 48], light: [60, 24] },
+};
+
+export interface NpcPortrait {
+  readonly name: string;
+  readonly look: NpcLook;
+  readonly attitude: Attitude;
+  /** The GM's pick of hair or headgear; without one, the name picks. */
+  readonly variant?: number;
+  /** Broad shoulders (a Bruiser), or three figures in one token (a Horde). */
+  readonly build?: 'broad' | 'horde';
+  readonly state?: PortraitState;
+  readonly lit?: boolean;
+}
+
+/**
+ * An SVG portrait for an NPC or adversary: the same silhouettes and state as a PC's, but the
+ * backdrop is their attitude to the party (the name only nudges the hue), so friend and foe
+ * show at a glance, and PCs (two bright hues of their own) stand apart from NPCs.
+ */
+export function npcPortraitSvg(npc: NpcPortrait): string {
+  const shape = shapeOf(npc.look);
+  const h = nameHash(npc.name);
+  const c = coloursOf(h);
+  const n = shape.variants.length;
+  const pick = (i: number) => shape.variants[((i % n) + n) % n] ?? {};
+  const chosen = npc.variant ?? h >>> 20;
+  const a = ATTITUDE_BACKDROP[npc.attitude] ?? ATTITUDE_BACKDROP.neutral;
+  const hue = (a.hue + (h % 21) - 10 + 360) % 360;
+  const backdrop: Backdrop = (hurt) => {
+    const drain = 1 - 0.75 * hurt;
+    return [`hsl(${hue} ${Math.round(a.sat[0] * drain)}% ${Math.round(a.light[0] - 18 * hurt)}%)`, `hsl(${hue} ${Math.round(a.sat[1] * drain)}% ${Math.round(a.light[1] - 6 * hurt)}%)`];
+  };
+  const people =
+    npc.build === 'horde'
+      ? // Three smaller figures: two behind, one in front with the chosen look.
+        `<g transform="translate(-6 7) scale(.8)">${figure(shape, pick(chosen + 1), c)}</g>` +
+        `<g transform="translate(15.6 7) scale(.8)">${figure(shape, pick(chosen + 2), c)}</g>` +
+        `<g transform="translate(3.8 10) scale(.84)">${figure(shape, pick(chosen), c)}</g>`
+      : figure(shape, pick(chosen), c, npc.build === 'broad');
+  const key = `n${h.toString(36)}${npc.attitude[0]}${((chosen % n) + n) % n}${npc.build?.[0] ?? ''}`;
+  return compose(key, `${npc.name}, ${npc.attitude}`, backdrop, people, npc.lit ?? false, npc.state);
 }
