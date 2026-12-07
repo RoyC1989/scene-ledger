@@ -476,3 +476,36 @@ div.token { border: 1px solid var(--line); border-radius: 9px; }
 .npc.out { opacity: .45; }
 .npc.out .disc { filter: grayscale(1); }
 .npc.out::after { content: ""; position: absolute; inset: 45% -3px auto; height: 2px; background: var(--hp); transform: rotate(-35deg); }
+
+/* ---- Cast view: NPC tiles, card and form ---- */
+.att-hostile { --att: #d2493a; } .att-wary { --att: #e0982f; } .att-neutral { --att: #8a94a6; } .att-friendly { --att: #58b865; } .att-devoted { --att: #35b9c8; }
+.cast { display: grid; gap: 14px; }
+.cast-head { gap: 12px; }
+.cast-head h1 { font-size: 24px; font-weight: 650; }
+.cast-head button { margin-left: auto; }
+.npc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.npc-tile { display: flex; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; color: var(--text); background: rgb(255 255 255 / .03);
+  border: 1px solid var(--line); border-radius: 10px; }
+.npc-tile:hover { border-color: var(--accent); }
+.npc-tile .who { display: grid; min-width: 0; }
+.npc-tile .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.npc-tile .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.attitude, .chip { display: inline-flex; align-items: center; gap: 6px; }
+.attitude i, .chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--att); flex: none; }
+.attitude { color: var(--muted); }
+.npc-card { display: grid; gap: 12px; }
+.small-head { font-size: 13px; color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; padding: 4px 12px; border-radius: 999px; color: var(--muted); background: none; border-color: var(--line); }
+.chip.on { color: var(--text); border-color: var(--att); background: color-mix(in srgb, var(--att) 18%, transparent); }
+.npc-fields { display: grid; gap: 8px; margin: 0; }
+.npc-fields div { display: grid; grid-template-columns: 9em 1fr; gap: 12px; }
+.npc-fields dt { color: var(--muted); }
+.npc-fields dd { margin: 0; white-space: pre-line; }
+.npc-fields .secret, .npc-form .secret { border-left: 2px solid var(--fear); padding-left: 8px; }
+@media (max-width: 560px) { .npc-fields div { grid-template-columns: 1fr; gap: 0; } }
+button.link { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.npc-form { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.npc-form h2, .npc-form .row, .npc-form .warn, .npc-form .wide { flex-basis: 100%; }
+.npc-form .wide { display: grid; gap: 4px; }
+.npc-form input[name="role"], .npc-form input[name="voice"] { width: min(32em, 70vw); }

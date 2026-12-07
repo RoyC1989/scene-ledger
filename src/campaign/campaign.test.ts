@@ -23,7 +23,10 @@ import {
   editEvent,
   importChoice,
   logRoll,
+  addNpc,
+  updateNpc,
 } from './campaign';
+import { createNpc, type Npc } from './npcs';
 import { firstScene } from './campaign';
 import { createCountdown } from '../core/countdowns';
 import type { TableEvent } from '../core/scene';
@@ -309,5 +312,35 @@ describe('logRoll', () => {
 
   it('given nobody in the spotlight, when a roll is logged with a note, then only the note is kept', () => {
     expect(logRoll(newCampaign('c', 'Salt', t), 'failureFear', ' jumps ', t).events.at(-1)).toEqual({ type: 'roll', outcome: 'failureFear', note: 'jumps' });
+  });
+});
+
+describe('cast', () => {
+  const hesk = createNpc('n1', { name: 'Hesk', look: 'dwarf', attitude: 'wary' }) as Npc;
+  const withHesk = () => addNpc(fresh(), hesk, t0);
+
+  it('given a new campaign, when opened, then the cast is empty', () => {
+    expect(fresh().npcs).toEqual([]);
+  });
+
+  it('given an NPC, when added, then the cast holds them', () => {
+    expect(withHesk().npcs.map((n) => n.name)).toEqual(['Hesk']);
+  });
+
+  it('given an NPC, when updated, then only that NPC changes', () => {
+    expect(updateNpc(withHesk(), 'n1', (n) => ({ ...n, attitude: 'friendly' }), t0).npcs[0]?.attitude).toBe('friendly');
+  });
+
+  it('given an NPC, when removed, then the cast no longer has them', () => {
+    expect(updateNpc(withHesk(), 'n1', () => undefined, t0).npcs).toEqual([]);
+  });
+
+  it('given a save from before the cast existed, when upgraded on import, then it gets an empty cast', () => {
+    const { npcs: _gone, ...old } = fresh();
+    expect(importCampaign(JSON.stringify({ format: 'scene-ledger/campaign', version: 3, campaign: old })).npcs).toEqual([]);
+  });
+
+  it('given a campaign with a cast, when exported and imported, then the NPCs come back', () => {
+    expect(importCampaign(exportCampaign(withHesk())).npcs).toEqual([hesk]);
   });
 });

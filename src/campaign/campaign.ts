@@ -1,6 +1,7 @@
 import type { RollEffects, Scene, TableEvent, TableRules, TableState } from '../core/scene';
 import { nextScene, replay, startTable, withText } from '../core/scene';
 import { outcomeInfo, type Outcome } from '../core/outcomes';
+import type { Npc } from './npcs';
 import { mark, type Pc } from './party';
 
 /**
@@ -24,7 +25,7 @@ export interface PastScene {
  * A campaign: the top-level save, one per group. It holds the current scene (its start
  * state plus the events since, so undo is just dropping the last event), the scenes
  * played before it, and the party.
- * NPCs, places and threads join it in later steps: bump CAMPAIGN_VERSION and extend `upgrade`.
+ * Places and threads join it in later steps: bump CAMPAIGN_VERSION and extend `upgrade`.
  */
 export interface Campaign {
   readonly id: string;
@@ -33,6 +34,8 @@ export interface Campaign {
   readonly sceneStart: TableState;
   readonly events: readonly TableEvent[];
   readonly party: readonly Pc[];
+  /** The people the party meets (the Cast view), oldest first. */
+  readonly npcs: readonly Npc[];
   /** Finished scenes, oldest first. */
   readonly scenes: readonly PastScene[];
   /** The PC in the spotlight, if any. */
@@ -46,7 +49,7 @@ export interface Campaign {
 }
 
 export const CAMPAIGN_FORMAT = 'scene-ledger/campaign';
-export const CAMPAIGN_VERSION = 3;
+export const CAMPAIGN_VERSION = 4;
 /** After this many days without an export, the app suggests one. */
 export const BACKUP_AFTER_DAYS = 7;
 
@@ -60,7 +63,7 @@ export const firstScene: Scene = {
 
 export function newCampaign(id: string, name: string, now: Date): Campaign {
   const at = now.toISOString();
-  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], scenes: [], createdAt: at, updatedAt: at };
+  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], npcs: [], scenes: [], createdAt: at, updatedAt: at };
 }
 
 function touched(campaign: Campaign, now: Date, changes: Partial<Campaign>): Campaign {
@@ -197,6 +200,15 @@ export function addPc(campaign: Campaign, pc: Pc, now: Date): Campaign {
   return touched(campaign, now, { party: [...campaign.party, pc] });
 }
 
+export function addNpc(campaign: Campaign, npc: Npc, now: Date): Campaign {
+  return touched(campaign, now, { npcs: [...campaign.npcs, npc] });
+}
+
+/** Cast changes: replace the NPC with this id (or remove it with `undefined`). */
+export function updateNpc(campaign: Campaign, id: string, update: (npc: Npc) => Npc | undefined, now: Date): Campaign {
+  return touched(campaign, now, { npcs: campaign.npcs.flatMap((npc) => (npc.id === id ? (update(npc) ?? []) : [npc])) });
+}
+
 /** Puts a PC in the spotlight, or takes it away if they already have it. */
 export function toggleSpotlight(campaign: Campaign, id: string, now: Date): Campaign {
   const { spotlightId, ...rest } = campaign;
@@ -205,7 +217,7 @@ export function toggleSpotlight(campaign: Campaign, id: string, now: Date): Camp
 
 /** Brings a campaign saved by an older version up to date. */
 export function upgrade(saved: Campaign): Campaign {
-  return { ...saved, party: saved.party ?? [], scenes: saved.scenes ?? [] };
+  return { ...saved, party: saved.party ?? [], npcs: saved.npcs ?? [], scenes: saved.scenes ?? [] };
 }
 
 export function markExported(campaign: Campaign, now: Date): Campaign {

@@ -269,6 +269,12 @@ const shapeOf = (look: NpcLook): Shape => (look === 'stranger' ? STRANGER : (SHA
 /** How many looks (hair and headgear) there are to choose from. */
 export const lookCount = (look: NpcLook): number => shapeOf(look).variants.length;
 
+/** The look the portrait shows: the GM's pick, or else the one the name picks. */
+export function shownVariant(name: string, look: NpcLook, variant?: number): number {
+  const n = lookCount(look);
+  return (((variant ?? nameHash(name) >>> 20) % n) + n) % n;
+}
+
 /** How full a track is: marked out of max. */
 interface Gauge {
   readonly marked: number;
@@ -396,7 +402,7 @@ export function npcPortraitSvg(npc: NpcPortrait): string {
   const c = coloursOf(h);
   const n = shape.variants.length;
   const pick = (i: number) => shape.variants[((i % n) + n) % n] ?? {};
-  const chosen = npc.variant ?? h >>> 20;
+  const chosen = shownVariant(npc.name, npc.look, npc.variant);
   const a = ATTITUDE_BACKDROP[npc.attitude] ?? ATTITUDE_BACKDROP.neutral;
   const hue = (a.hue + (h % 21) - 10 + 360) % 360;
   const backdrop: Backdrop = (hurt) => {
@@ -410,6 +416,6 @@ export function npcPortraitSvg(npc: NpcPortrait): string {
         `<g transform="translate(15.6 7) scale(.8)">${figure(shape, pick(chosen + 2), c)}</g>` +
         `<g transform="translate(3.8 10) scale(.84)">${figure(shape, pick(chosen), c)}</g>`
       : figure(shape, pick(chosen), c, npc.build === 'broad');
-  const key = `n${h.toString(36)}${npc.attitude[0]}${((chosen % n) + n) % n}${npc.build?.[0] ?? ''}`;
+  const key = `n${h.toString(36)}${npc.attitude[0]}${chosen}${npc.build?.[0] ?? ''}`;
   return compose(key, `${npc.name}, ${npc.attitude}`, backdrop, people, npc.lit ?? false, npc.state);
 }
