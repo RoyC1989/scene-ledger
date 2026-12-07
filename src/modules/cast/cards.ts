@@ -1,7 +1,10 @@
 import { ATTITUDES, capitalised, NPC_TEXT_FIELDS, THREAT_HINTS, THREAT_TYPES, type Attitude, type NewNpc, type Npc, type NpcLook, type NpcTextField } from '../../campaign/npcs';
 import { ANCESTRIES } from '../../campaign/party';
+import { TYPE_QUESTIONS } from '../../campaign/type-helper';
+import { typeCard } from '../../guidance';
 import { esc } from '../../ui/html';
 import { npcTokenHtml } from '../../ui/npc-token';
+import { typeCardHtml } from '../../ui/type-card';
 import { boxesHtml } from '../table/party-panel';
 
 /** Screen-only state of the Cast view. */
@@ -59,6 +62,23 @@ function stepper(npc: Npc, track: 'hp' | 'stress'): string {
   ${boxesHtml(track, t)}</div>`;
 }
 
+/**
+ * "Not sure? Which type is this?": one question at a time, then the suggested type's card.
+ * Every question and card is in the page already; a tap only shows the next (see actions.ts).
+ */
+function typeHelper(): string {
+  const steps = TYPE_QUESTIONS.map(
+    (q, i) => `<div data-helper-step="${i}"${i ? ' hidden' : ''}><p>${esc(q.ask)}</p>
+    <p class="row tight"><button type="button" data-helper-answer="yes" data-answer-step="${i}">Yes</button><button type="button" class="ghost" data-helper-answer="no" data-answer-step="${i}">No</button></p></div>`,
+  ).join('');
+  const results = THREAT_TYPES.map((t) => {
+    const card = typeCard(t);
+    return `<div data-helper-result="${t}" hidden><h3>${esc(card.name)}</h3><p class="type-card">${typeCardHtml(card)}</p>
+    <p class="row tight"><button type="button" data-use-type="${t}">Use ${esc(card.name)}</button><button type="button" class="ghost" data-helper-restart>Start over</button></p></div>`;
+  }).join('');
+  return `<details class="type-helper wide"><summary>Not sure? Which type is this?</summary><div class="helper-body" aria-live="polite">${steps}${results}</div></details>`;
+}
+
 /** The fight form: type (with a plain hint each), group size or HP and Stress, and an optional Difficulty. */
 function fightForm(npc: Npc): string {
   const f = npc.fight;
@@ -67,6 +87,7 @@ function fightForm(npc: Npc): string {
     `<label class="field">${label} <input name="${name}" type="number" min="${min}" max="999" inputmode="numeric" value="${value ?? ''}"></label>`;
   return `<form data-form="fight" data-id="${esc(npc.id)}" class="fight-form">
   <label class="field wide">Type <select name="type">${types}</select></label>
+  ${typeHelper()}
   ${num('hpMax', 'Max HP', f && !f.count ? f.hp.max : undefined, 1)}${num('stressMax', 'Max Stress', f && !f.count ? f.stress.max : undefined, 0)}
   ${num('count', 'How many (minions)', f?.count, 1)}${num('difficulty', 'Difficulty', f?.difficulty, 1)}
   <p class="row"><button>${f ? 'Save the fight' : 'Make it a fight'}</button><span class="muted small" data-fight-error role="status">Numbers from your stat block. Minions only need how many; Difficulty is optional.</span></p>

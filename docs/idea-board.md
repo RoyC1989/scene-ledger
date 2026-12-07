@@ -306,7 +306,11 @@ The short checklist of what's done and what's next is the **Roadmap in the READM
      3. **In this scene** (`npc-scene`): NPCs join and leave the current scene (scene events: logged, undoable, and the recap says who was there); someone new can be added by name straight from the table.
      4. **Make it a fight** (`npc-fight`): type, HP and Stress maximums (or a group size for minions) and an optional Difficulty, typed from the GM's own stat block; HP and Stress steppers, minions counted down.
      Not done yet: Difficulty suggestions and abilities (they come with the fight builder, which uses the locked numbers); exporting cards on their own (the campaign export already holds them); the later ancestries outside the Core Set; a creature silhouette set for beasts and monsters;
-   - fight builder;
+   - **fight builder** (block 9), in parts:
+     1. ~~**Which type is this? and type cards**~~ Done (2026-12-07, `fight-type-helper`): every type in Reference has "Not a good fit when" and an example; the NPC fight form has a "Not sure? Which type is this?" helper, one plain question at a time (`src/campaign/type-helper.ts`), the first yes decides, all no means Standard. It is screen-only: nothing is saved until the GM makes the fight.
+     2. **Quick stat block** (locked numbers): pick type and tier, get Difficulty, thresholds, attack and damage; also Difficulty suggestions on NPC fights.
+     3. **Encounter budget** (locked numbers): adversaries in a fight against the budget for the party size, with a warning when over or under.
+     4. **Hand-off:** drop a built fight into the current scene.
    - location cards;
    - spotlight tracker;
    - story threads;

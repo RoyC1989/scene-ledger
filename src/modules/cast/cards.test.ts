@@ -38,6 +38,19 @@ describe('the fight on a card', () => {
     expect(castHtml([vey()], { openId: 'a' })).toContain('<summary>Make it a fight</summary>');
   });
 
+  it('given the fight form, when drawn, then the type helper starts at the first question with every answer hidden', () => {
+    const html = castHtml([vey()], { openId: 'a' });
+    expect(html).toContain('<div data-helper-step="0">');
+    expect(html).toContain('<div data-helper-step="1" hidden>');
+    expect(html).not.toMatch(/data-helper-result="[a-z]+">/);
+  });
+
+  it('given the type helper, when drawn, then its buttons never submit the fight form', () => {
+    const buttons = castHtml([vey()], { openId: 'a' }).match(/<button[^>]*data-(helper|use)-[^>]*>/g) ?? [];
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const b of buttons) expect(b).toContain('type="button"');
+  });
+
   it('given a Bruiser, when the card opens, then HP and Stress can be marked', () => {
     const html = castHtml([vey({ type: 'bruiser', hp: { marked: 2, max: 6 }, stress: { marked: 0, max: 3 } })], { openId: 'a' });
     expect([html.includes('data-npc-mark="hp"'), html.includes('data-npc-mark="stress"')]).toEqual([true, true]);

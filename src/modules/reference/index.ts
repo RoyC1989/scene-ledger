@@ -5,6 +5,7 @@ import { TIERS, type TierBenchmarks } from '../../core/locked';
 import { guidance, reference } from '../../guidance';
 import { lockedData } from '../../locked/state';
 import { esc } from '../../ui/html';
+import { typeCardHtml } from '../../ui/type-card';
 import type { Module } from '../module';
 import { KIND_LABELS, LOOP_LABELS } from '../table/countdowns-model';
 
@@ -45,7 +46,7 @@ function html(): string {
       return [info.label, `<b>${esc(text.headline)}.</b> ${esc(text.framing)} <span class="muted">(${FRAMING[info.framing]}${info.withFear ? ', the GM gains a Fear' : ''})</span>`];
     }),
   );
-  const types = dl(reference.adversaryTypes.map((t) => [t.name, `${esc(t.gist)} <span class="muted">${esc(t.atTable)}</span>`]));
+  const types = dl(reference.adversaryTypes.map((t) => [t.name, typeCardHtml(t)]));
   const conditions = dl(reference.conditions.map((c) => [c.name, esc(c.text)])) + `<p class="muted small">${esc(reference.conditionNote)}</p>`;
   const costs = dl(COSTS.map((c) => [guidance.costs[c].label, esc(guidance.costs[c].explain) + (guidance.costs[c].fits === 'major' ? ' <span class="muted">(only on a failure with Fear)</span>' : '')]));
   const countdowns =

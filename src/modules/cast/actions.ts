@@ -1,13 +1,44 @@
 import * as active from '../../campaign/active';
 import { updateNpc } from '../../campaign/campaign';
 import { ATTITUDES, THREAT_TYPES, downMinions, endFight, makeFight, markNpc, withAttitude, withVariant, type Attitude, type ThreatType } from '../../campaign/npcs';
+import { afterAnswer } from '../../campaign/type-helper';
 import { lookCount, shownVariant } from '../../ui/portraits';
+
+/** Shows one step of the type helper: a question, or the card of the type it settled on. */
+function showHelperStep(helper: HTMLElement, next: { readonly step: number } | { readonly type: string }): void {
+  const step = 'step' in next ? String(next.step) : undefined;
+  const type = 'type' in next ? next.type : undefined;
+  for (const el of helper.querySelectorAll<HTMLElement>('[data-helper-step]')) el.hidden = el.dataset.helperStep !== step;
+  for (const el of helper.querySelectorAll<HTMLElement>('[data-helper-result]')) el.hidden = el.dataset.helperResult !== type;
+  helper.querySelector<HTMLElement>('[data-helper-step]:not([hidden]) button, [data-helper-result]:not([hidden]) button')?.focus();
+}
+
+/**
+ * Taps in the type helper. They only show and hide parts of the page (nothing is saved),
+ * and "Use …" picks that type in the fight form. Returns whether it handled the tap.
+ */
+function handleHelperTap(button: HTMLElement): boolean {
+  const helper = button.closest<HTMLDetailsElement>('details.type-helper');
+  if (!helper) return false;
+  const { helperAnswer, answerStep, useType } = button.dataset;
+  if (helperAnswer) showHelperStep(helper, afterAnswer(Number(answerStep), helperAnswer === 'yes'));
+  else if ('helperRestart' in button.dataset) showHelperStep(helper, { step: 0 });
+  else if (useType) {
+    const select = helper.closest('form')?.querySelector<HTMLSelectElement>('select[name="type"]');
+    if (select) select.value = useType;
+    helper.open = false;
+    showHelperStep(helper, { step: 0 });
+    select?.focus();
+  }
+  return true;
+}
 
 /**
  * Taps that work the same on an NPC card wherever it's open (Cast or Table): an attitude chip,
  * or Another look. Returns whether it handled the tap.
  */
 export function handleCardTap(button: HTMLElement): boolean {
+  if (handleHelperTap(button)) return true;
   const { act, id, attitude } = button.dataset;
   if (attitude && id && (ATTITUDES as readonly string[]).includes(attitude)) {
     active.change((c, now) => updateNpc(c, id, (n) => withAttitude(n, attitude as Attitude), now));
