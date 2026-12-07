@@ -45,7 +45,7 @@ export const dummyLocked: LockedData = {
   damageToHp: { belowMajor: 1, major: 4, severe: 9 },
 };
 
-/** The dummy numbers plus made-up typical stat blocks for a few types (others are missing on purpose). */
+/** The dummy numbers plus made-up typical stat blocks for a few types (others are missing on purpose) and a made-up budget. */
 export const dummyWithTypes: LockedData = {
   ...dummyLocked,
   adversaryTypes: {
@@ -56,5 +56,11 @@ export const dummyWithTypes: LockedData = {
     '2': { solo: { hp: 13, stress: 6, difficulty: 15, thresholds: { major: 12, severe: 22 }, attackModifier: 4, damage: '2d10+3' } },
     '3': {},
     '4': {},
+  },
+  battlePoints: {
+    perPc: 3,
+    base: 1,
+    costs: { minion: 1, social: 1, support: 1, horde: 2, ranged: 2, skulk: 2, standard: 2, leader: 3, bruiser: 4, solo: 5 },
+    adjust: { easier: -1, harder: 2, manySolos: -2, manySolosFrom: 2, extraDamage: -2, extraDamageDice: '1d4', extraDamageFlat: 2, lowerTier: 1, noHeavy: 1 },
   },
 };

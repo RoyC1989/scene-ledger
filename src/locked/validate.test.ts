@@ -42,4 +42,10 @@ describe('parseLocked', () => {
     const { '4': _, ...types } = dummyWithTypes.adversaryTypes!;
     expect(() => parseLocked(JSON.stringify({ ...dummyWithTypes, adversaryTypes: types }))).toThrow('adversaryTypes.4');
   });
+
+  it('given a budget with a cost that is not a number, when parsed, then the field is named', () => {
+    const broken = structuredClone(dummyWithTypes) as unknown as { battlePoints: { costs: Record<string, unknown> } };
+    broken.battlePoints.costs.solo = 'lots';
+    expect(() => parseLocked(JSON.stringify(broken))).toThrow('battlePoints.costs.solo');
+  });
 });

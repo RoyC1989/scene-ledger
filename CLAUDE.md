@@ -3,7 +3,7 @@
 Start every session by reading `docs/idea-board.md`: it holds the decisions, the open questions and the roadmap. Keep it up to date when something is decided or done.
 
 ## Hard rules (licence)
-- **Never commit Daggerheart SRD/rulebook text or numbers.** That includes benchmark values, the Fear budget table, the dynamic countdown chart and copied sentences. Our guidance is written in our own words. Numbers only exist in the `SCENE_LEDGER_DATA` and `SCENE_LEDGER_TYPES` secrets (the typical stat blocks per type, made by `scripts/derive-type-benchmarks.ts`; it prints counts, never values), and while being written, in a git-ignored `*.local.json` that is deleted afterwards.
+- **Never commit Daggerheart SRD/rulebook text or numbers.** That includes benchmark values, the Fear budget table, the dynamic countdown chart and copied sentences. Our guidance is written in our own words. Numbers only exist in the `SCENE_LEDGER_DATA` and `SCENE_LEDGER_FIGHTS` secrets (the fight builder's numbers, made by `scripts/derive-fight-numbers.ts`; it prints counts, never values), and while being written, in a git-ignored `*.local.json` that is deleted afterwards.
 - **The passphrase is the owner's alone.** Never ask for it, print it, log it, or put it in files, commits, tests or chat. The owner sets it with `gh secret set SCENE_LEDGER_PASSPHRASE`. Tests use a dummy passphrase and dummy numbers.
 - `srd/` (git-ignored) holds the SRD 2.0 and DPCGL 2.0 PDFs plus extracted text, for reference. If it's missing, re-download from the URLs in the idea board.
 - Show the DPCGL attribution (README) wherever unlocked SRD numbers are shown. Don't use "Daggerheart" in the app title; "compatible with Daggerheart" is fine.

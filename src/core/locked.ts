@@ -66,6 +66,30 @@ export interface TypeBenchmarks {
   readonly damage: string;
 }
 
+/**
+ * The encounter budget: points per PC plus a base, adjustments for how the fight is built,
+ * and what each adversary type costs (minions per group as big as the party).
+ * Adjustments are signed: negative ones lower the budget.
+ */
+export interface BattlePoints {
+  readonly perPc: number;
+  readonly base: number;
+  readonly costs: Readonly<Record<string, number>>;
+  readonly adjust: {
+    readonly easier: number;
+    readonly harder: number;
+    readonly manySolos: number;
+    /** From how many Solos the manySolos adjustment applies. */
+    readonly manySolosFrom: number;
+    readonly extraDamage: number;
+    /** The extra damage that adjustment stands for: dice, or a flat bonus instead. */
+    readonly extraDamageDice: string;
+    readonly extraDamageFlat: number;
+    readonly lowerTier: number;
+    readonly noHeavy: number;
+  };
+}
+
 export interface LockedData {
   readonly source: string;
   readonly tiers: Readonly<Record<`${Tier}`, TierBenchmarks>>;
@@ -75,6 +99,8 @@ export interface LockedData {
   };
   readonly dynamicCountdown: DynamicCountdownChart;
   readonly damageToHp: DamageToHp;
-  /** Typical stat blocks per tier and adversary type; optional, a separate secret adds it. */
+  /** Typical stat blocks per tier and adversary type; optional, the fight numbers secret adds it. */
   readonly adversaryTypes?: Readonly<Record<`${Tier}`, Readonly<Record<string, TypeBenchmarks>>>>;
+  /** The encounter budget; optional, the fight numbers secret adds it. */
+  readonly battlePoints?: BattlePoints;
 }

@@ -69,6 +69,16 @@ export function parseLocked(text: string): LockedData {
     }
   }
 
+  if (at('battlePoints') !== undefined) {
+    num('battlePoints.perPc');
+    num('battlePoints.base');
+    const costs = at('battlePoints.costs');
+    if (typeof costs !== 'object' || costs === null || !Object.keys(costs).length) problems.push('battlePoints.costs should list a cost per type');
+    else for (const type of Object.keys(costs)) num(`battlePoints.costs.${type}`);
+    for (const key of ['easier', 'harder', 'manySolos', 'manySolosFrom', 'extraDamage', 'extraDamageFlat', 'lowerTier', 'noHeavy']) num(`battlePoints.adjust.${key}`);
+    dice('battlePoints.adjust.extraDamageDice');
+  }
+
   if (problems.length) throw new Error(`The numbers file doesn't match the schema:\n- ${problems.join('\n- ')}`);
   return data as LockedData;
 }

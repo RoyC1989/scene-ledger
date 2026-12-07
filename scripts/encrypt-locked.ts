@@ -1,8 +1,8 @@
 /**
  * Deploy step: encrypts the rules numbers into <out> (dist/locked.json).
  * Reads SCENE_LEDGER_DATA (the JSON) and SCENE_LEDGER_PASSPHRASE from the environment,
- * which the deploy fills from the GitHub secrets. SCENE_LEDGER_TYPES (optional, made by
- * scripts/derive-type-benchmarks.ts) adds the typical stat blocks per type as `adversaryTypes`. Without them it does nothing, so
+ * which the deploy fills from the GitHub secrets. SCENE_LEDGER_FIGHTS (optional, made by
+ * scripts/derive-fight-numbers.ts) adds the fight builder's numbers: `adversaryTypes` and `battlePoints`. Without them it does nothing, so
  * forks, PRs and previews build fine. It never prints the data or the passphrase.
  *
  *   node scripts/encrypt-locked.ts dist/locked.json
@@ -28,18 +28,18 @@ if (passphrase.length < 12) {
   process.exit(1);
 }
 
-const types = process.env.SCENE_LEDGER_TYPES ?? '';
+const fights = process.env.SCENE_LEDGER_FIGHTS ?? '';
 let merged = data;
-if (types.trim()) {
-  let adversaryTypes: unknown;
+if (fights.trim()) {
+  let extra: { adversaryTypes?: unknown; battlePoints?: unknown };
   try {
-    adversaryTypes = JSON.parse(types);
+    extra = JSON.parse(fights);
   } catch {
-    console.error('SCENE_LEDGER_TYPES is not valid JSON.');
+    console.error('SCENE_LEDGER_FIGHTS is not valid JSON.');
     process.exit(1);
   }
-  merged = JSON.stringify({ ...parseLocked(data), adversaryTypes });
+  merged = JSON.stringify({ ...parseLocked(data), adversaryTypes: extra.adversaryTypes, battlePoints: extra.battlePoints });
 }
 parseLocked(merged);
 writeFileSync(out, JSON.stringify(await encryptText(merged, passphrase)));
-console.log(`Encrypted the rules numbers${types.trim() ? ' and the typical stat blocks' : ''} into ${out}.`);
+console.log(`Encrypted the rules numbers${fights.trim() ? ' and the fight builder numbers' : ''} into ${out}.`);

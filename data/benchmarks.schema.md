@@ -44,24 +44,37 @@ type is `LockedData` in `src/core/locked.ts`; keep the two in step:
 }
 ```
 
-Optional, as a second secret `SCENE_LEDGER_TYPES` (written by
-`node scripts/derive-type-benchmarks.ts srd/DH_SRD_2_2026_08_25.txt data/types.local.json`,
-the middle values of the SRD's own stat blocks per tier and type). The deploy adds it to the
-numbers above as `adversaryTypes`. A type with no SRD example at a tier is left out, and the
-app falls back to the tier's general numbers:
+Optional, as a second secret `SCENE_LEDGER_FIGHTS` (written by
+`node scripts/derive-fight-numbers.ts srd/DH_SRD_2_2026_08_25.txt data/fights.local.json`).
+The deploy adds both parts to the numbers above. `adversaryTypes` holds the middle values of the
+SRD's own stat blocks per tier and type; a type with no SRD example at a tier is left out, and
+the app falls back to the tier's general numbers. `battlePoints` is the encounter budget:
 
 ```jsonc
 {
-  "1": {
-    "solo": {
-      "hp": 0, "stress": 0, "difficulty": 0,
-      "thresholds": { "major": 0, "severe": 0 },   // left out for minions
-      "attackModifier": 0,
-      "damage": "XdY+Z"                            // or a flat number, e.g. "4"
+  "adversaryTypes": {
+    "1": {
+      "solo": {
+        "hp": 0, "stress": 0, "difficulty": 0,
+        "thresholds": { "major": 0, "severe": 0 },   // left out for minions
+        "attackModifier": 0,
+        "damage": "XdY+Z"                            // or a flat number, e.g. "4"
+      }
+      // other types the same
     }
-    // other types the same
+    // "2", "3", "4" the same
+  },
+  "battlePoints": {                                  // p.94
+    "perPc": 0, "base": 0,                           // budget = perPc × PCs + base
+    "costs": { "minion": 0, "social": 0, "support": 0, "horde": 0, "ranged": 0,
+               "skulk": 0, "standard": 0, "leader": 0, "bruiser": 0, "solo": 0 },  // minion: per group as big as the party
+    "adjust": {                                      // signed: negative lowers the budget
+      "easier": 0, "harder": 0,
+      "manySolos": 0, "manySolosFrom": 0,
+      "extraDamage": 0, "extraDamageDice": "XdY", "extraDamageFlat": 0,
+      "lowerTier": 0, "noHeavy": 0                   // noHeavy: no Bruisers, Hordes, Leaders or Solos
+    }
   }
-  // "2", "3", "4" the same
 }
 ```
 
