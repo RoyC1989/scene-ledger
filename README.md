@@ -12,7 +12,7 @@ Ticked by the PR that finishes the item; the details are in the [idea board](doc
 - [x] Offline use (installable web app)
 - [x] Scene recap: finished scenes kept, recap per scene or session as Markdown
 - [x] Character cards: NPCs with generated portraits, in the scene, simple fight tracking
-- [ ] Fight builder: which type is this, type cards, quick stat block, encounter budget
+- [x] Fight builder: which type is this, type cards, quick stat block, encounter budget, bring a fight to the table
 - [ ] Location cards
 - [ ] Spotlight tracker: spotlight time per session
 - [ ] Story threads

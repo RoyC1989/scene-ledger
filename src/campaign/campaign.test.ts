@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addEncounter,
+  updateEncounter,
   addEvent,
   currentTable,
   exportCampaign,
@@ -346,6 +348,23 @@ describe('cast', () => {
 
   it('given a campaign with a cast, when exported and imported, then the NPCs come back', () => {
     expect(importCampaign(exportCampaign(withHesk())).npcs).toEqual([hesk]);
+  });
+});
+
+describe('fights in the campaign', () => {
+  const ambush = { id: 'e1', name: 'Ambush', tier: 1 as const, npcIds: [] };
+
+  it('given a fight, when added, then the campaign keeps it', () => {
+    expect(addEncounter(fresh(), ambush, t0).encounters).toEqual([ambush]);
+  });
+
+  it('given a fight, when removed, then the campaign no longer has it', () => {
+    expect(updateEncounter(addEncounter(fresh(), ambush, t0), 'e1', () => undefined, t0).encounters).toEqual([]);
+  });
+
+  it('given a save from before fights existed, when upgraded on import, then it gets no fights', () => {
+    const { encounters: _gone, ...old } = fresh();
+    expect(importCampaign(JSON.stringify({ format: 'scene-ledger/campaign', version: 4, campaign: old })).encounters).toEqual([]);
   });
 });
 

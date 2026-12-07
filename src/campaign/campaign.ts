@@ -1,6 +1,7 @@
 import type { RollEffects, Scene, ScenePresence, TableEvent, TableRules, TableState } from '../core/scene';
 import { nextScene, replay, startTable, withText } from '../core/scene';
 import { outcomeInfo, type Outcome } from '../core/outcomes';
+import type { Encounter } from './encounters';
 import type { Npc } from './npcs';
 import { mark, type Pc } from './party';
 
@@ -38,6 +39,8 @@ export interface Campaign {
   readonly npcs: readonly Npc[];
   /** Finished scenes, oldest first. */
   readonly scenes: readonly PastScene[];
+  /** Fights put together in the Fights view, oldest first. */
+  readonly encounters: readonly Encounter[];
   /** The PC in the spotlight, if any. */
   readonly spotlightId?: string;
   readonly createdAt: string;
@@ -49,7 +52,7 @@ export interface Campaign {
 }
 
 export const CAMPAIGN_FORMAT = 'scene-ledger/campaign';
-export const CAMPAIGN_VERSION = 4;
+export const CAMPAIGN_VERSION = 5;
 /** After this many days without an export, the app suggests one. */
 export const BACKUP_AFTER_DAYS = 7;
 
@@ -63,7 +66,7 @@ export const firstScene: Scene = {
 
 export function newCampaign(id: string, name: string, now: Date): Campaign {
   const at = now.toISOString();
-  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], npcs: [], scenes: [], createdAt: at, updatedAt: at };
+  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], npcs: [], scenes: [], encounters: [], createdAt: at, updatedAt: at };
 }
 
 function touched(campaign: Campaign, now: Date, changes: Partial<Campaign>): Campaign {
@@ -210,6 +213,16 @@ export function updateNpc(campaign: Campaign, id: string, update: (npc: Npc) => 
 }
 
 /** The NPCs in the current scene (by id and the name they joined with). */
+export function addEncounter(campaign: Campaign, encounter: Encounter, now: Date): Campaign {
+  return touched(campaign, now, { encounters: [...campaign.encounters, encounter] });
+}
+
+/** Changes one fight; an update that returns undefined removes it. */
+export function updateEncounter(campaign: Campaign, id: string, update: (e: Encounter) => Encounter | undefined, now: Date): Campaign {
+  const encounters = campaign.encounters.flatMap((e) => (e.id === id ? (update(e) ?? []) : [e]));
+  return touched(campaign, now, { encounters });
+}
+
 export function presentNpcs(campaign: Campaign, rules: TableRules = {}): readonly ScenePresence[] {
   return currentTable(campaign, rules).present ?? [];
 }
@@ -233,7 +246,7 @@ export function toggleSpotlight(campaign: Campaign, id: string, now: Date): Camp
 
 /** Brings a campaign saved by an older version up to date. */
 export function upgrade(saved: Campaign): Campaign {
-  return { ...saved, party: saved.party ?? [], npcs: saved.npcs ?? [], scenes: saved.scenes ?? [] };
+  return { ...saved, party: saved.party ?? [], npcs: saved.npcs ?? [], scenes: saved.scenes ?? [], encounters: saved.encounters ?? [] };
 }
 
 export function markExported(campaign: Campaign, now: Date): Campaign {
