@@ -2,7 +2,21 @@
 
 A table-side companion for Game Masters of the Daggerheart TTRPG (compatible with Daggerheart; not affiliated with Darrington Press). It answers *"how hard should this hit?"* in seconds and keeps a light log of the current scene.
 
-**Status:** early build: the Table view (scene, Fear, rolls, consequence guide, countdowns, party), a Reference view and the campaign save work. The rules numbers ship encrypted once the owner sets the secrets; type the passphrase once per device in the Campaigns view. Live: https://royc1989.github.io/scene-ledger/ ; every PR gets a preview under `/scene-ledger/preview/<branch>/`. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
+**Status:** v1 is live at https://royc1989.github.io/scene-ledger/ and the v1.x blocks are being built, one at a time. Every PR gets a preview under `/scene-ledger/preview/<branch>/`. The rules numbers ship encrypted; type the passphrase once per device in the Campaigns view. The plan, the research and the open questions are in [docs/idea-board.md](docs/idea-board.md).
+
+## Roadmap
+Ticked by the PR that finishes the item; the details are in the [idea board](docs/idea-board.md#roadmap-next-sessions).
+
+- [x] v1: Table view (scene, Fear, rolls, consequence guide, countdowns, party), Reference view, campaign save with export and import
+- [x] Locked rules numbers (encrypted at deploy, unlocked per device)
+- [x] Offline use (installable web app)
+- [x] Scene recap: finished scenes kept, recap per scene or session as Markdown
+- [x] Character cards: NPCs with generated portraits, in the scene, simple fight tracking
+- [ ] Fight builder: which type is this, type cards, quick stat block, encounter budget
+- [ ] Location cards
+- [ ] Spotlight tracker: spotlight time per session
+- [ ] Story threads
+- [ ] Print mode
 
 ## Quick start
 Needs Node 26 (current LTS).
