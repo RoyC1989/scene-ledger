@@ -52,6 +52,20 @@ export interface DamageToHp {
   readonly severe: number;
 }
 
+/**
+ * A typical adversary of one type at one tier, worked out from the SRD's own stat blocks
+ * (the middle value of each). Minions have no thresholds; their damage may be a flat number.
+ */
+export interface TypeBenchmarks {
+  readonly hp: number;
+  readonly stress: number;
+  readonly difficulty: number;
+  readonly thresholds?: Thresholds;
+  readonly attackModifier: number;
+  /** Dice like "1d10+3", or a flat number like "4". */
+  readonly damage: string;
+}
+
 export interface LockedData {
   readonly source: string;
   readonly tiers: Readonly<Record<`${Tier}`, TierBenchmarks>>;
@@ -61,4 +75,6 @@ export interface LockedData {
   };
   readonly dynamicCountdown: DynamicCountdownChart;
   readonly damageToHp: DamageToHp;
+  /** Typical stat blocks per tier and adversary type; optional, a separate secret adds it. */
+  readonly adversaryTypes?: Readonly<Record<`${Tier}`, Readonly<Record<string, TypeBenchmarks>>>>;
 }

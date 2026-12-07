@@ -48,6 +48,27 @@ export function parseLocked(text: string): LockedData {
   for (const kind of ['progress', 'consequence']) for (const outcome of OUTCOMES) num(`dynamicCountdown.${kind}.${outcome}`);
   for (const key of ['belowMajor', 'major', 'severe']) num(`damageToHp.${key}`);
 
+  const types = at('adversaryTypes');
+  if (types !== undefined) {
+    for (const tier of TIERS) {
+      const byType = at(`adversaryTypes.${tier}`);
+      if (typeof byType !== 'object' || byType === null) {
+        problems.push(`adversaryTypes.${tier} should be an object`);
+        continue;
+      }
+      for (const type of Object.keys(byType)) {
+        const t = `adversaryTypes.${tier}.${type}`;
+        for (const key of ['hp', 'stress', 'difficulty', 'attackModifier']) num(`${t}.${key}`);
+        if (at(`${t}.thresholds`) !== undefined) {
+          num(`${t}.thresholds.major`);
+          num(`${t}.thresholds.severe`);
+        }
+        const damage = at(`${t}.damage`);
+        if (typeof damage !== 'string' || !/^\d+(d\d+([+-]\d+)?)?$/.test(damage)) problems.push(`${t}.damage should be dice like XdY+Z or a number`);
+      }
+    }
+  }
+
   if (problems.length) throw new Error(`The numbers file doesn't match the schema:\n- ${problems.join('\n- ')}`);
   return data as LockedData;
 }

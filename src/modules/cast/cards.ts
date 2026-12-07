@@ -1,4 +1,6 @@
-import { ATTITUDES, capitalised, NPC_TEXT_FIELDS, THREAT_HINTS, THREAT_TYPES, type Attitude, type NewNpc, type Npc, type NpcLook, type NpcTextField } from '../../campaign/npcs';
+import { ATTITUDES, capitalised, NPC_TEXT_FIELDS, THREAT_HINTS, THREAT_TYPES, type Attitude, type NewNpc, type Npc, type NpcFight, type NpcLook, type NpcTextField, type ThreatType } from '../../campaign/npcs';
+import { TIERS, type LockedData, type Thresholds, type Tier } from '../../core/locked';
+import { expectedHpFrom, formatModifier, suggestStatBlock, type StatBlock } from '../../core/stat-block';
 import { ANCESTRIES } from '../../campaign/party';
 import { TYPE_QUESTIONS } from '../../campaign/type-helper';
 import { typeCard } from '../../guidance';
@@ -79,25 +81,95 @@ function typeHelper(): string {
   return `<details class="type-helper wide"><summary>Not sure? Which type is this?</summary><div class="helper-body" aria-live="polite">${steps}${results}</div></details>`;
 }
 
-/** The fight form: type (with a plain hint each), group size or HP and Stress, and an optional Difficulty. */
-function fightForm(npc: Npc): string {
+/** What the fight form needs from outside the NPC: the scene's tier, the unlocked numbers, the party's thresholds. */
+export interface FightContext {
+  readonly tier: Tier;
+  readonly locked?: LockedData;
+  readonly party: readonly { readonly name: string; readonly thresholds: Thresholds }[];
+}
+
+const NO_CONTEXT: FightContext = { tier: 1, party: [] };
+
+/** The line under the fight form saying where its numbers came from. */
+export function suggestionNote(type: ThreatType, tier: Tier, block: StatBlock | undefined): string {
+  if (!block) return 'Numbers from your stat block. Minions only need how many; the rest is optional.';
+  const what = `a Tier ${tier} ${capitalised(type)}`;
+  if (block.fromType) return `Filled in for ${what} from the rules numbers. Change anything to match your stat block.`;
+  return `Filled in for ${what} from the tier's numbers; HP and Stress come from your stat block.`;
+}
+
+/** The form's fields, as the fight is now or as suggested: the same names the form reads back. */
+export function fightFieldValues(f: NpcFight | undefined, block: StatBlock | undefined, type?: ThreatType): Record<string, string> {
+  const str = (n: number | undefined) => (n === undefined ? '' : String(n));
+  if (f)
+    return {
+      hpMax: f.count ? '' : str(f.hp.max), stressMax: f.count ? '' : str(f.stress.max), count: str(f.count),
+      difficulty: str(f.difficulty), attack: str(f.attackModifier), damage: f.damage ?? '',
+      major: str(f.thresholds?.major), severe: str(f.thresholds?.severe),
+    };
+  // Minions only need how many; their HP and Stress would just be in the way.
+  const group = type === 'minion';
+  return {
+    hpMax: group ? '' : str(block?.hp), stressMax: group ? '' : str(block?.stress), count: '',
+    difficulty: str(block?.difficulty), attack: str(block?.attackModifier), damage: block?.damage ?? '',
+    major: str(block?.thresholds?.major), severe: str(block?.thresholds?.severe),
+  };
+}
+
+/**
+ * The fight form: tier and type (with a plain hint each), group size or HP and Stress, and the
+ * rest of the stat block. While the numbers are unlocked, a new fight starts filled in for the
+ * scene's tier, and picking another type or tier fills it in again (see actions.ts).
+ */
+function fightForm(npc: Npc, ctx: FightContext): string {
   const f = npc.fight;
-  const types = THREAT_TYPES.map((t) => `<option value="${t}"${t === (f?.type ?? 'standard') ? ' selected' : ''}>${capitalised(t)}: ${THREAT_HINTS[t]}</option>`).join('');
-  const num = (name: string, label: string, value: number | undefined, min: number) =>
-    `<label class="field">${label} <input name="${name}" type="number" min="${min}" max="999" inputmode="numeric" value="${value ?? ''}"></label>`;
-  return `<form data-form="fight" data-id="${esc(npc.id)}" class="fight-form">
+  const type = f?.type ?? 'standard';
+  const tier = f?.tier ?? ctx.tier;
+  const block = ctx.locked ? suggestStatBlock(type, tier, ctx.locked) : undefined;
+  const v = fightFieldValues(f, block, type);
+  const types = THREAT_TYPES.map((t) => `<option value="${t}"${t === type ? ' selected' : ''}>${capitalised(t)}: ${THREAT_HINTS[t]}</option>`).join('');
+  const tiers = TIERS.map((t) => `<option value="${t}"${t === tier ? ' selected' : ''}>Tier ${t}</option>`).join('');
+  const num = (name: string, label: string, min: number) =>
+    `<label class="field">${label} <input name="${name}" type="number" min="${min}" max="999" inputmode="numeric" value="${esc(v[name] ?? '')}"></label>`;
+  return `<form data-form="fight" data-id="${esc(npc.id)}" class="fight-form"${ctx.locked ? ' data-suggest' : ''}>
+  <label class="field">Tier <select name="tier">${tiers}</select></label>
   <label class="field wide">Type <select name="type">${types}</select></label>
   ${typeHelper()}
-  ${num('hpMax', 'Max HP', f && !f.count ? f.hp.max : undefined, 1)}${num('stressMax', 'Max Stress', f && !f.count ? f.stress.max : undefined, 0)}
-  ${num('count', 'How many (minions)', f?.count, 1)}${num('difficulty', 'Difficulty', f?.difficulty, 1)}
-  <p class="row"><button>${f ? 'Save the fight' : 'Make it a fight'}</button><span class="muted small" data-fight-error role="status">Numbers from your stat block. Minions only need how many; Difficulty is optional.</span></p>
+  ${num('hpMax', 'Max HP', 1)}${num('stressMax', 'Max Stress', 0)}${num('count', 'How many (minions)', 1)}
+  ${num('difficulty', 'Difficulty', 1)}
+  <label class="field">Attack <input name="attack" type="number" min="-9" max="99" step="1" value="${esc(v.attack ?? '')}"></label>
+  <label class="field">Damage <input name="damage" maxlength="12" placeholder="1d10+3" value="${esc(v.damage ?? '')}" class="dice-input"></label>
+  ${num('major', 'Major', 1)}${num('severe', 'Severe', 1)}
+  <p class="row"><button>${f ? 'Save the fight' : 'Make it a fight'}</button><span class="muted small" data-fight-error role="status">${esc(suggestionNote(type, tier, f ? undefined : block))}</span></p>
 </form>`;
 }
 
+/** The fight's stat line: tier, Difficulty, attack, damage, thresholds (whatever the GM filled in). */
+function statLine(f: NpcFight): string {
+  return [
+    f.tier ? `Tier ${f.tier}` : '',
+    f.difficulty ? `Difficulty ${f.difficulty}` : '',
+    f.attackModifier !== undefined ? `Attack ${formatModifier(f.attackModifier)}` : '',
+    f.damage ? `Damage ${f.damage}` : '',
+    f.thresholds ? `Thresholds ${f.thresholds.major} / ${f.thresholds.severe}` : '',
+  ].filter(Boolean).join(' · ');
+}
+
+/** How much a typical hit of theirs marks on each PC, once the numbers are unlocked. */
+function hitsOnParty(f: NpcFight, ctx: FightContext): string {
+  if (!f.damage || !ctx.locked) return '';
+  const table = ctx.locked.damageToHp;
+  const each = ctx.party.flatMap(({ name, thresholds }) => {
+    const hp = expectedHpFrom(f.damage!, thresholds, table);
+    return hp === undefined ? [] : [`≈ ${Math.round(hp)} HP for ${esc(name)}`];
+  });
+  return each.length ? `<p class="muted small hits">A hit marks ${each.join(' · ')}</p>` : '';
+}
+
 /** On the card: make them a fight, or track the fight they're in. */
-function fightHtml(npc: Npc): string {
+function fightHtml(npc: Npc, ctx: FightContext): string {
   const f = npc.fight;
-  if (!f) return `<details class="fight-make"><summary>Make it a fight</summary>${fightForm(npc)}</details>`;
+  if (!f) return `<details class="fight-make"><summary>Make it a fight</summary>${fightForm(npc, ctx)}</details>`;
   const id = esc(npc.id);
   const tracks = f.count !== undefined
     ? `<div class="stepper"><h2>Standing</h2><span class="row tight">
@@ -105,9 +177,11 @@ function fightHtml(npc: Npc): string {
   <b class="count">${f.count - (f.down ?? 0)}<small>/${f.count}</small></b>
   <button data-npc-down="${id}" data-delta="-1" aria-label="One back up"${(f.down ?? 0) > 0 ? '' : ' disabled'}>+</button></span></div>`
     : `${stepper(npc, 'hp')}${f.stress.max > 0 ? stepper(npc, 'stress') : ''}`;
-  return `<div class="fight"><h2 class="small-head">In a fight · ${esc(capitalised(f.type))}: ${esc(THREAT_HINTS[f.type])}${f.difficulty ? ` · Difficulty ${f.difficulty}` : ''}</h2>
+  const stats = statLine(f);
+  return `<div class="fight"><h2 class="small-head">In a fight · ${esc(capitalised(f.type))}: ${esc(THREAT_HINTS[f.type])}</h2>
+  ${stats ? `<p class="stat-line">${esc(stats)}</p>` : ''}${hitsOnParty(f, ctx)}
   <div class="steppers">${tracks}</div>
-  <details class="fight-make"><summary>Change the fight</summary>${fightForm(npc)}</details>
+  <details class="fight-make"><summary>Change the fight</summary>${fightForm(npc, ctx)}</details>
   <p><button class="ghost" data-end-fight="${id}">Not a fight any more</button></p></div>`;
 }
 
@@ -141,7 +215,12 @@ function castActions(npc: Npc): string {
 }
 
 /** An NPC's card, with the given buttons in its head (the Cast view's by default). */
-export function npcCardHtml(npc: Npc, actions = castActions(npc), editLink = '<button class="link" data-act="edit-npc">Add a look, what they want and a voice</button>'): string {
+export function npcCardHtml(
+  npc: Npc,
+  actions = castActions(npc),
+  editLink = '<button class="link" data-act="edit-npc">Add a look, what they want and a voice</button>',
+  ctx: FightContext = NO_CONTEXT,
+): string {
   const rows = NPC_TEXT_FIELDS.filter((f) => f !== 'role' && npc[f])
     .map((f) => `<div class="${f === 'secret' ? 'secret' : ''}"><dt>${FIELDS[f].label}</dt><dd>${esc(npc[f]!)}</dd></div>`)
     .join('');
@@ -154,7 +233,7 @@ export function npcCardHtml(npc: Npc, actions = castActions(npc), editLink = '<b
   </div>
   <h2 class="small-head">Attitude to the party</h2>
   ${attitudeChips(npc)}
-  ${fightHtml(npc)}
+  ${fightHtml(npc, ctx)}
   ${rows ? `<dl class="npc-fields">${rows}</dl>` : empty}
 </section>`;
 }
@@ -185,13 +264,13 @@ function npcForm(mode: 'add' | 'edit', npc: Npc | undefined, error: string | und
 }
 
 /** The Cast view: everyone the party has met, and the open card or form in a dialog. */
-export function castHtml(npcs: readonly Npc[], ui: CastUi): string {
+export function castHtml(npcs: readonly Npc[], ui: CastUi, ctx: FightContext = NO_CONTEXT): string {
   const open = npcs.find((n) => n.id === ui.openId);
   const newestFirst = [...npcs].reverse();
   const list = npcs.length
     ? `<div class="npc-grid">${newestFirst.map(tile).join('')}</div>`
     : '<p class="muted">No one yet. Add the people the party meets: townsfolk, rivals, villains. Their backdrop colour shows how they feel about the party.</p>';
-  const inside = ui.form ? npcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? npcCardHtml(open) : '';
+  const inside = ui.form ? npcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? npcCardHtml(open, undefined, undefined, ctx) : '';
   const dialog = inside ? `<dialog class="pc-dialog npc-dialog glass" aria-label="${esc(open?.name ?? 'Add an NPC')}">${inside}</dialog>` : '';
   return `<section class="glass panel cast">
   <div class="row cast-head"><h1>Cast</h1><span class="muted small">${npcs.length ? `${npcs.length} ${npcs.length === 1 ? 'person' : 'people'}` : ''}</span>

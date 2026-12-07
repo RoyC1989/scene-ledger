@@ -1,7 +1,8 @@
 /**
  * Deploy step: encrypts the rules numbers into <out> (dist/locked.json).
  * Reads SCENE_LEDGER_DATA (the JSON) and SCENE_LEDGER_PASSPHRASE from the environment,
- * which the deploy fills from the GitHub secrets. Without them it does nothing, so
+ * which the deploy fills from the GitHub secrets. SCENE_LEDGER_TYPES (optional, made by
+ * scripts/derive-type-benchmarks.ts) adds the typical stat blocks per type as `adversaryTypes`. Without them it does nothing, so
  * forks, PRs and previews build fine. It never prints the data or the passphrase.
  *
  *   node scripts/encrypt-locked.ts dist/locked.json
@@ -27,6 +28,18 @@ if (passphrase.length < 12) {
   process.exit(1);
 }
 
-parseLocked(data);
-writeFileSync(out, JSON.stringify(await encryptText(data, passphrase)));
-console.log(`Encrypted the rules numbers into ${out}.`);
+const types = process.env.SCENE_LEDGER_TYPES ?? '';
+let merged = data;
+if (types.trim()) {
+  let adversaryTypes: unknown;
+  try {
+    adversaryTypes = JSON.parse(types);
+  } catch {
+    console.error('SCENE_LEDGER_TYPES is not valid JSON.');
+    process.exit(1);
+  }
+  merged = JSON.stringify({ ...parseLocked(data), adversaryTypes });
+}
+parseLocked(merged);
+writeFileSync(out, JSON.stringify(await encryptText(merged, passphrase)));
+console.log(`Encrypted the rules numbers${types.trim() ? ' and the typical stat blocks' : ''} into ${out}.`);

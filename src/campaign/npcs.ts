@@ -1,3 +1,5 @@
+import type { Thresholds, Tier } from '../core/locked';
+import { parseDamage } from '../core/stat-block';
 import type { Ancestry } from './party';
 
 /** How an NPC feels about the party, from worst to best. The portrait's backdrop shows it. */
@@ -101,6 +103,11 @@ export interface NpcFight {
   readonly difficulty?: number;
   readonly count?: number;
   readonly down?: number;
+  /** The rest of the stat block, all optional: the tier it was built for, its attack, damage and thresholds. */
+  readonly tier?: Tier;
+  readonly attackModifier?: number;
+  readonly damage?: string;
+  readonly thresholds?: Thresholds;
 }
 
 export interface FightInput {
@@ -109,6 +116,10 @@ export interface FightInput {
   readonly stressMax: number;
   readonly difficulty?: number;
   readonly count: number;
+  readonly tier?: Tier;
+  readonly attackModifier?: number;
+  readonly damage?: string;
+  readonly thresholds?: Thresholds;
 }
 
 const whole = (n: number, min: number) => Number.isInteger(n) && n >= min;
@@ -119,6 +130,11 @@ export function makeFight(npc: Npc, input: FightInput): Npc | { readonly error: 
   if (minion && !whole(input.count, 1)) return { error: 'How many are in the group? 1 or more.' };
   if (!minion && (!whole(input.hpMax, 1) || !whole(input.stressMax, 0))) return { error: 'HP needs a maximum of 1 or more, and Stress 0 or more, from the stat block.' };
   if (input.difficulty !== undefined && !whole(input.difficulty, 1)) return { error: 'Difficulty is a whole number, 1 or more (or leave it empty).' };
+  if (input.attackModifier !== undefined && !Number.isInteger(input.attackModifier)) return { error: 'Attack is a whole number like +3 or −1 (or leave it empty).' };
+  const damage = input.damage?.trim();
+  if (damage && parseDamage(damage) === undefined) return { error: 'Damage is dice like 1d10+3, or a number (or leave it empty).' };
+  const t = minion ? undefined : input.thresholds;
+  if (t && !(whole(t.major, 1) && whole(t.severe, 1) && t.major < t.severe)) return { error: 'Thresholds need Major below Severe, both 1 or more (or leave both empty).' };
   const before = npc.fight;
   const kept = (t: NpcTrack | undefined, max: number): NpcTrack => ({ marked: Math.min(t?.marked ?? 0, max), max });
   const fight: NpcFight = {
@@ -127,6 +143,10 @@ export function makeFight(npc: Npc, input: FightInput): Npc | { readonly error: 
     stress: minion ? { marked: 0, max: 0 } : kept(before?.stress, input.stressMax),
     ...(input.difficulty !== undefined ? { difficulty: input.difficulty } : {}),
     ...(minion ? { count: input.count, down: Math.min(before?.down ?? 0, input.count) } : {}),
+    ...(input.tier !== undefined ? { tier: input.tier } : {}),
+    ...(input.attackModifier !== undefined ? { attackModifier: input.attackModifier } : {}),
+    ...(damage ? { damage: damage.replace(/\s+/g, '') } : {}),
+    ...(t ? { thresholds: { major: t.major, severe: t.severe } } : {}),
   };
   return { ...npc, fight };
 }

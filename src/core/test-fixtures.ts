@@ -44,3 +44,17 @@ export const dummyLocked: LockedData = {
   },
   damageToHp: { belowMajor: 1, major: 4, severe: 9 },
 };
+
+/** The dummy numbers plus made-up typical stat blocks for a few types (others are missing on purpose). */
+export const dummyWithTypes: LockedData = {
+  ...dummyLocked,
+  adversaryTypes: {
+    '1': {
+      solo: { hp: 11, stress: 5, difficulty: 13, thresholds: { major: 8, severe: 14 }, attackModifier: 3, damage: '1d12+2' },
+      minion: { hp: 1, stress: 1, difficulty: 9, attackModifier: -1, damage: '2' },
+    },
+    '2': { solo: { hp: 13, stress: 6, difficulty: 15, thresholds: { major: 12, severe: 22 }, attackModifier: 4, damage: '2d10+3' } },
+    '3': {},
+    '4': {},
+  },
+};

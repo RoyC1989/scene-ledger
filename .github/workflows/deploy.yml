@@ -31,5 +31,6 @@ jobs:
         env:
           SCENE_LEDGER_DATA: ${{ secrets.SCENE_LEDGER_DATA }}
           SCENE_LEDGER_PASSPHRASE: ${{ secrets.SCENE_LEDGER_PASSPHRASE }}
+          SCENE_LEDGER_TYPES: ${{ secrets.SCENE_LEDGER_TYPES }}
         run: node scripts/encrypt-locked.ts dist/locked.json
       - run: scripts/publish-pages.sh . dist

@@ -3,7 +3,7 @@ import { ANCESTRIES } from '../../campaign/party';
 import type { ScenePresence } from '../../core/scene';
 import { hrefFor } from '../../shell/router';
 import { esc } from '../../ui/html';
-import { lookLabel, npcCardHtml, npcToken } from '../cast/cards';
+import { lookLabel, npcCardHtml, npcToken, type FightContext } from '../cast/cards';
 
 /** Screen-only state of the "In this scene" strip: an NPC's card, or the picker to bring someone in. */
 export interface SceneCastUi {
@@ -47,7 +47,7 @@ function picker(away: readonly Npc[], error: string | undefined): string {
  * The NPCs in the scene, under the party: a tap opens their card (attitude, look, leave).
  * NPCs removed from the Cast since they joined are left out.
  */
-export function sceneCastHtml(npcs: readonly Npc[], present: readonly ScenePresence[], ui: SceneCastUi): string {
+export function sceneCastHtml(npcs: readonly Npc[], present: readonly ScenePresence[], ui: SceneCastUi, ctx?: FightContext): string {
   const here = present.flatMap((p) => npcs.find((n) => n.id === p.id) ?? []);
   const away = [...npcs].reverse().filter((n) => !here.includes(n));
   const tokens = here
@@ -57,7 +57,7 @@ export function sceneCastHtml(npcs: readonly Npc[], present: readonly ScenePrese
   const inside = ui.picking
     ? picker(away, ui.error)
     : open
-      ? npcCardHtml(open, tableActions(open), `<a href="${hrefFor('cast', open.id)}">Add a look, what they want and a voice in the Cast</a>`)
+      ? npcCardHtml(open, tableActions(open), `<a href="${hrefFor('cast', open.id)}">Add a look, what they want and a voice in the Cast</a>`, ctx)
       : '';
   const dialog = inside ? `<dialog class="pc-dialog npc-dialog glass" aria-label="${esc(open?.name ?? 'Who comes into the scene?')}">${inside}</dialog>` : '';
   return `<section class="scene-cast" aria-label="In this scene">

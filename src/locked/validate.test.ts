@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dummyLocked } from '../core/test-fixtures';
+import { dummyLocked, dummyWithTypes } from '../core/test-fixtures';
 import { parseLocked } from './validate';
 
 describe('parseLocked', () => {
@@ -26,5 +26,20 @@ describe('parseLocked', () => {
       message = (error as Error).message;
     }
     expect([message.includes('tiers.1.adversary.damageDice.low'), message.includes('lots-of-damage')]).toEqual([true, false]);
+  });
+
+  it('given typical stat blocks per type, when parsed, then they are accepted', () => {
+    expect(parseLocked(JSON.stringify(dummyWithTypes))).toEqual(dummyWithTypes);
+  });
+
+  it('given a typical stat block with damage that is neither dice nor a number, when parsed, then the field is named', () => {
+    const broken = structuredClone(dummyWithTypes) as unknown as { adversaryTypes: { '1': { solo: { damage: string } } } };
+    broken.adversaryTypes['1'].solo.damage = 'a lot';
+    expect(() => parseLocked(JSON.stringify(broken))).toThrow('adversaryTypes.1.solo.damage');
+  });
+
+  it('given typical stat blocks missing a tier, when parsed, then the tier is named', () => {
+    const { '4': _, ...types } = dummyWithTypes.adversaryTypes!;
+    expect(() => parseLocked(JSON.stringify({ ...dummyWithTypes, adversaryTypes: types }))).toThrow('adversaryTypes.4');
   });
 });
