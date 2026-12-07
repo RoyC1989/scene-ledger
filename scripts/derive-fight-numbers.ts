@@ -1,12 +1,14 @@
 /**
- * Works out a typical stat block per tier and adversary type from the SRD's own stat blocks
- * (the middle value of each number), for the locked data's `adversaryTypes`.
+ * The fight builder's numbers, from the local SRD text:
+ * - `adversaryTypes`: a typical stat block per tier and adversary type (the middle value of
+ *   each number across the SRD's own stat blocks);
+ * - `battlePoints`: the encounter budget (points per PC, adjustments, cost per type).
  * Reads the local, git-ignored SRD text and writes a git-ignored file; it prints only how many
- * stat blocks it found per type and tier, never a value.
+ * stat blocks it found and which budget fields it read, never a value.
  *
- *   node scripts/derive-type-benchmarks.ts srd/DH_SRD_2_2026_08_25.txt data/types.local.json
+ *   node scripts/derive-fight-numbers.ts srd/DH_SRD_2_2026_08_25.txt data/fights.local.json
  *
- * The owner then sets it with `gh secret set SCENE_LEDGER_TYPES < data/types.local.json`, and the
+ * The owner then sets it with `gh secret set SCENE_LEDGER_FIGHTS < data/fights.local.json`, and the
  * file is deleted. Nothing from it ever goes into git.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const TYPES = ['minion', 'standard', 'bruiser', 'leader', 'solo', 'horde', 'ranged', 'skulk', 'support', 'social'] as const;
 const [source, out] = process.argv.slice(2);
 if (!source || !out) {
-  console.error('usage: node scripts/derive-type-benchmarks.ts <srd.txt> <out.json>');
+  console.error('usage: node scripts/derive-fight-numbers.ts <srd.txt> <out.json>');
   process.exit(1);
 }
 
@@ -93,5 +95,49 @@ for (const type of TYPES) {
   counts.push(`${type.padEnd(9)} ${row.join(' ')}`);
 }
 
-writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
-console.log(`Stat blocks per tier (1 2 3 4):\n${counts.join('\n')}\nWrote ${out}.`);
+// The encounter budget, from the "balanced encounters" section. Each pattern is a few words of
+// the rule, enough to find its number; a missing one stops the script instead of guessing.
+const budget = text.slice(text.indexOf('ENCOUNTERS'), text.indexOf('DEFEATED ADVERSARIES')).replace(/\s+/g, ' ');
+const missing: string[] = [];
+const find = (name: string, pattern: RegExp, group = 1): number => {
+  const m = pattern.exec(budget);
+  if (!m) missing.push(name);
+  return Number(m?.[group]);
+};
+const spend = (name: string, words: string) => find(`costs.${name}`, new RegExp(`Spend (\\d+) points? for each ${words}`));
+const extra = /([+-]\d+) if you add \+(\d+d\d+) \(or a static \+(\d+)\)/.exec(budget);
+if (!extra) missing.push('adjust.extraDamage');
+const battlePoints = {
+  perPc: find('perPc', /\[\((\d+) x the number of PCs/),
+  base: find('base', /PCs in combat\) \+ (\d+)\]/),
+  costs: {
+    minion: spend('minion', 'group of Minions'),
+    social: spend('social', 'Social or Support'),
+    support: spend('support', 'Social or Support'),
+    horde: spend('horde', 'Horde, Ranged'),
+    ranged: spend('ranged', 'Horde, Ranged'),
+    skulk: spend('skulk', 'Horde, Ranged'),
+    standard: spend('standard', 'Horde, Ranged'),
+    leader: spend('leader', 'Leader'),
+    bruiser: spend('bruiser', 'Bruiser'),
+    solo: spend('solo', 'Solo'),
+  },
+  adjust: {
+    easier: find('adjust.easier', /([+-]\d+) for an easier/),
+    harder: find('adjust.harder', /([+-]\d+) for a harder/),
+    manySolos: find('adjust.manySolos', /([+-]\d+) if you.re using (\d+) or more Solo/),
+    manySolosFrom: find('adjust.manySolosFrom', /([+-]\d+) if you.re using (\d+) or more Solo/, 2),
+    extraDamage: Number(extra?.[1]),
+    extraDamageDice: extra?.[2] ?? '',
+    extraDamageFlat: Number(extra?.[3]),
+    lowerTier: find('adjust.lowerTier', /([+-]\d+) if you choose an adversary/),
+    noHeavy: find('adjust.noHeavy', /([+-]\d+) if you don.t include any Bruisers/),
+  },
+};
+if (missing.length) {
+  console.error(`Couldn't read these budget fields from the SRD text: ${missing.join(', ')}`);
+  process.exit(1);
+}
+
+writeFileSync(out, `${JSON.stringify({ adversaryTypes: result, battlePoints }, null, 2)}\n`);
+console.log(`Stat blocks per tier (1 2 3 4):\n${counts.join('\n')}\nRead the encounter budget (${Object.keys(battlePoints.costs).length} type costs, ${Object.keys(battlePoints.adjust).length} adjustment fields).\nWrote ${out}.`);

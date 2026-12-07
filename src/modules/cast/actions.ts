@@ -1,6 +1,6 @@
 import * as active from '../../campaign/active';
 import { currentTable, updateNpc } from '../../campaign/campaign';
-import { ATTITUDES, THREAT_TYPES, downMinions, endFight, makeFight, markNpc, withAttitude, withVariant, type Attitude, type ThreatType } from '../../campaign/npcs';
+import { ATTITUDES, THREAT_TYPES, downMinions, endFight, makeFight, markNpc, withAttitude, withVariant, type Attitude, type FightInput, type ThreatType } from '../../campaign/npcs';
 import { afterAnswer } from '../../campaign/type-helper';
 import { isTier } from '../../core/tiers';
 import { suggestStatBlock } from '../../core/stat-block';
@@ -25,14 +25,15 @@ export function fightContext(): FightContext {
  */
 export function handleCardChange(target: EventTarget | null): void {
   const select = target as HTMLSelectElement | null;
-  const form = select?.closest?.<HTMLFormElement>('form[data-form="fight"][data-suggest]');
+  const form = select?.closest?.<HTMLFormElement>('form[data-suggest]');
   const locked = lockedData();
   if (!form || !locked || (select!.name !== 'type' && select!.name !== 'tier')) return;
-  const type = form.querySelector<HTMLSelectElement>('select[name="type"]')!.value as ThreatType;
-  const tier = Number(form.querySelector<HTMLSelectElement>('select[name="tier"]')!.value);
+  const type = form.querySelector<HTMLSelectElement>('[name="type"]')?.value as ThreatType;
+  const tier = Number(form.querySelector<HTMLInputElement | HTMLSelectElement>('[name="tier"]')?.value);
   if (!isTier(tier) || !THREAT_TYPES.includes(type)) return;
   const block = suggestStatBlock(type, tier, locked);
-  for (const [name, value] of Object.entries(fightFieldValues(undefined, block, type))) {
+  // How many stays as the GM typed it; everything else follows the type and tier.
+  for (const [name, value] of Object.entries(fightFieldValues(undefined, block, type)).filter(([name]) => name !== 'count')) {
     const input = form.querySelector<HTMLInputElement>(`input[name="${name}"]`);
     if (input) input.value = value;
   }
@@ -111,19 +112,18 @@ export function handleCardTap(button: HTMLElement): boolean {
  * The fight form on an NPC card, wherever it's open. A problem shows in the form itself, so the
  * view doesn't need to remember it. Returns whether the form was the fight form.
  */
-export function handleCardSubmit(form: HTMLFormElement): boolean {
-  if (form.dataset.form !== 'fight') return false;
-  const id = form.dataset.id ?? '';
+/** The fight fields of a form (the card's fight form, or a new adversary), as typed. Undefined for an unknown type. */
+export function readFightInput(form: HTMLFormElement): FightInput | undefined {
   const data = new FormData(form);
   const n = (key: string) => (String(data.get(key) ?? '').trim() === '' ? Number.NaN : Number(data.get(key)));
   const type = String(data.get('type')) as ThreatType;
-  if (!THREAT_TYPES.includes(type)) return true;
+  if (!THREAT_TYPES.includes(type)) return undefined;
   const difficulty = n('difficulty');
   const attack = n('attack');
   const [major, severe] = [n('major'), n('severe')];
   const tier = Number(data.get('tier'));
   const damage = String(data.get('damage') ?? '').trim();
-  const input = {
+  return {
     type,
     hpMax: n('hpMax'),
     stressMax: Number.isNaN(n('stressMax')) ? 0 : n('stressMax'),
@@ -135,15 +135,26 @@ export function handleCardSubmit(form: HTMLFormElement): boolean {
     // One threshold without the other is passed on, so the GM is asked for both.
     ...(Number.isNaN(major) && Number.isNaN(severe) ? {} : { thresholds: { major, severe } }),
   };
+}
+
+/** Shows a problem in the form itself, where the GM is looking. */
+export function showFormError(form: HTMLFormElement, error: string): void {
+  const where = form.querySelector<HTMLElement>('[data-fight-error]');
+  if (!where) return;
+  where.textContent = error;
+  where.classList.add('warn-text');
+}
+
+export function handleCardSubmit(form: HTMLFormElement): boolean {
+  if (form.dataset.form !== 'fight') return false;
+  const id = form.dataset.id ?? '';
+  const input = readFightInput(form);
+  if (!input) return true;
   const npc = active.campaign().npcs.find((x) => x.id === id);
   if (!npc) return true;
   const result = makeFight(npc, input);
   if ('error' in result) {
-    const where = form.querySelector<HTMLElement>('[data-fight-error]');
-    if (where) {
-      where.textContent = result.error;
-      where.classList.add('warn-text');
-    }
+    showFormError(form, result.error);
     return true;
   }
   active.change((c, now) => updateNpc(c, id, () => result, now));
