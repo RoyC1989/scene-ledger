@@ -1,5 +1,7 @@
 import * as active from '../../campaign/active';
-import { addEvent, addPc, currentTable, deleteEvent, editEvent, logRoll, spotlit, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
+import { addEvent, addNpc, addPc, currentTable, deleteEvent, editEvent, joinScene, leaveScene, logRoll, presentNpcs, spotlit, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
+import { createNpc } from '../../campaign/npcs';
+import { handleCardTap } from '../cast/actions';
 import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
 import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
@@ -16,6 +18,7 @@ import type { Module } from '../module';
 import { countdownsFromForm, type CountdownForm } from './countdowns-model';
 import { countdownsHtml, readCountdownForm } from './countdowns-panel';
 import { partyHtml, readPcForm, type PartyUi } from './party-panel';
+import { readQuickNpc, sceneCastHtml, type SceneCastUi } from './scene-cast';
 import { CONSEQUENCE_LABELS, CONTEXT_LABELS, SCENE_TYPE_LABELS, lastRoll, logLines, pickIdeas, sceneSummary, type LogLine } from './model';
 
 /** Screen-only state, not saved: the severity picked for the current roll and a half-typed note. */
@@ -35,16 +38,21 @@ let editingFear = false;
 /** The scene form that's open, if any. */
 let sceneForm: 'edit' | 'next' | undefined;
 const partyUi: PartyUi = {};
+const sceneCastUi: SceneCastUi = {};
 /** The button to focus again after the next redraw (every change redraws the view, open dialog included). */
 let refocus: string | undefined;
 /** Put the cursor back in the note field after the next redraw (after logging a note, say). */
 let focusNote = false;
 let dialogWasOpen = false;
 
+/** Closes whichever dialog is open: a PC's card or form, or an NPC's card or the picker. */
 function closeParty(): void {
   partyUi.openId = undefined;
   partyUi.form = undefined;
   partyUi.error = undefined;
+  sceneCastUi.openId = undefined;
+  sceneCastUi.picking = undefined;
+  sceneCastUi.error = undefined;
 }
 
 let watchingRoute = false;
@@ -317,6 +325,7 @@ function draw(root: HTMLElement): void {
   const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
   root.innerHTML = `${setupHtml()}${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
+${sceneCastHtml(active.campaign().npcs, presentNpcs(active.campaign()), sceneCastUi)}
 <div class="work">
   <div class="col">${rollHtml(table)}</div>
   <div class="col">${guideHtml(table, rolls)}${countdownsHtml(table, countdownDraft, countdownError, tableRules().chart)}</div>
@@ -374,6 +383,43 @@ function handlePartyClick(root: HTMLElement, button: HTMLButtonElement): boolean
     return false;
   }
   return true;
+}
+
+/** Clicks on the "In this scene" strip and its dialog. Returns whether it handled the click. */
+function handleSceneCastClick(root: HTMLElement, button: HTMLButtonElement): boolean {
+  const { sceneNpc, join, leave, act } = button.dataset;
+  if (button.closest('dialog.npc-dialog')) refocus = selectorFor(button);
+  if (handleCardTap(button)) return true;
+  if (sceneNpc || act === 'scene-add-npc') {
+    closeParty();
+    if (sceneNpc) sceneCastUi.openId = sceneNpc;
+    else sceneCastUi.picking = true;
+    draw(root);
+  } else if (act === 'close-scene-npc') {
+    closeParty();
+    draw(root);
+  } else if (join) {
+    const npc = active.campaign().npcs.find((n) => n.id === join);
+    closeParty();
+    if (npc) active.change((c, now) => joinScene(c, npc, now));
+  } else if (leave) {
+    closeParty();
+    active.change((c, now) => leaveScene(c, leave, now));
+  } else {
+    return false;
+  }
+  return true;
+}
+
+/** Someone new from the picker: they join the Cast and the scene in one go. */
+function submitQuickNpc(root: HTMLElement, form: HTMLFormElement): void {
+  const made = createNpc(crypto.randomUUID(), readQuickNpc(form));
+  if ('error' in made) {
+    sceneCastUi.error = made.error;
+    return draw(root);
+  }
+  closeParty();
+  active.change((c, now) => joinScene(addNpc(c, made, now), made, now));
 }
 
 function submitPc(root: HTMLElement, form: HTMLFormElement): void {
@@ -447,7 +493,7 @@ export const table: Module = {
       const button = (event.target as HTMLElement).closest('button');
       if (!button || (button.closest('form') && button.type === 'submit')) return;
       const { roll, sev, act, idea } = button.dataset;
-      if (handlePartyClick(root, button)) return;
+      if (handleSceneCastClick(root, button) || handlePartyClick(root, button)) return;
       if (button.dataset.line) {
         editingLine = Number(button.dataset.line);
         draw(root);
@@ -519,6 +565,7 @@ export const table: Module = {
       event.preventDefault();
       const form = event.target as HTMLFormElement;
       if (form.dataset.form === 'pc') return submitPc(root, form);
+      if (form.dataset.form === 'quick-npc') return submitQuickNpc(root, form);
       if (form.dataset.form === 'consequence') {
         const text = String(new FormData(form).get('text') ?? '').trim();
         if (!text) return;

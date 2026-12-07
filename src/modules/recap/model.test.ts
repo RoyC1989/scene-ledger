@@ -120,3 +120,25 @@ describe('sessionsOf', () => {
     expect(sessionsOf(fresh())).toEqual([{ session: 1, scenes: [] }]);
   });
 });
+
+describe('who was there', () => {
+  const joined = (id: string, name: string): TableEvent => ({ type: 'npcJoined', id, name });
+
+  it('given NPCs who joined the scene, when recapped, then they are named in order, once each', () => {
+    const c = play(newCampaign('c', 'Salt', t0), joined('a', 'Hesk'), joined('b', 'Sefa'), { type: 'npcLeft', id: 'a', name: 'Hesk' }, joined('a', 'Hesk'));
+    expect(recapOf(currentRecord(c)).cast).toEqual(['Hesk', 'Sefa']);
+  });
+
+  it('given an NPC still here from the last session, when recapped, then they are named too', () => {
+    const c = startNextSession(play(newCampaign('c', 'Salt', t0), joined('a', 'Hesk'), { type: 'rest' }), t0);
+    expect(recapOf(currentRecord(play(c, { type: 'rest' }))).cast).toEqual(['Hesk']);
+  });
+
+  it('given NPCs in the scene, when copied as Markdown, then there is a "Who was there" line', () => {
+    expect(recapMarkdown(recapOf(currentRecord(play(newCampaign('c', 'Salt', t0), joined('a', 'Hesk')))))).toContain('- **Who was there:** Hesk');
+  });
+
+  it('given no NPCs, when copied as Markdown, then there is no "Who was there" line', () => {
+    expect(recapMarkdown(recapOf(currentRecord(play(newCampaign('c', 'Salt', t0), { type: 'rest' }))))).not.toContain('Who was there');
+  });
+});

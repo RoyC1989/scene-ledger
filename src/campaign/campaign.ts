@@ -1,4 +1,4 @@
-import type { RollEffects, Scene, TableEvent, TableRules, TableState } from '../core/scene';
+import type { RollEffects, Scene, ScenePresence, TableEvent, TableRules, TableState } from '../core/scene';
 import { nextScene, replay, startTable, withText } from '../core/scene';
 import { outcomeInfo, type Outcome } from '../core/outcomes';
 import type { Npc } from './npcs';
@@ -207,6 +207,22 @@ export function addNpc(campaign: Campaign, npc: Npc, now: Date): Campaign {
 /** Cast changes: replace the NPC with this id (or remove it with `undefined`). */
 export function updateNpc(campaign: Campaign, id: string, update: (npc: Npc) => Npc | undefined, now: Date): Campaign {
   return touched(campaign, now, { npcs: campaign.npcs.flatMap((npc) => (npc.id === id ? (update(npc) ?? []) : [npc])) });
+}
+
+/** The NPCs in the current scene (by id and the name they joined with). */
+export function presentNpcs(campaign: Campaign, rules: TableRules = {}): readonly ScenePresence[] {
+  return currentTable(campaign, rules).present ?? [];
+}
+
+/** Brings an NPC into the current scene; logged, so undo and the recap know. Does nothing if they're already there. */
+export function joinScene(campaign: Campaign, npc: Npc, now: Date): Campaign {
+  if (presentNpcs(campaign).some((p) => p.id === npc.id)) return campaign;
+  return addEvent(campaign, { type: 'npcJoined', id: npc.id, name: npc.name }, now);
+}
+
+export function leaveScene(campaign: Campaign, id: string, now: Date): Campaign {
+  const here = presentNpcs(campaign).find((p) => p.id === id);
+  return here ? addEvent(campaign, { type: 'npcLeft', id, name: here.name }, now) : campaign;
 }
 
 /** Puts a PC in the spotlight, or takes it away if they already have it. */

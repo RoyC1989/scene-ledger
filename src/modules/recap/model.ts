@@ -28,6 +28,8 @@ export interface Recap {
   readonly fear: { readonly gained: number; readonly spent: number; readonly budget?: readonly [number, number] };
   readonly countdownsDone: readonly string[];
   readonly party: readonly string[];
+  /** NPCs who were in the scene at some point, in the order they came in. */
+  readonly cast: readonly string[];
   readonly happened: readonly LogLine[];
   readonly note?: string;
 }
@@ -56,6 +58,13 @@ export function pcLine(pc: Pc): string {
   return `${pc.name} (${tracks}${pc.conditions.length ? `; ${pc.conditions.join(', ')}` : ''})`;
 }
 
+/** Everyone who was in the scene: there at the start, or joined later. Each name once. */
+function whoWasThere(start: SceneRecord['start'], log: readonly LogEntry[]): readonly string[] {
+  const names = new Map((start.present ?? []).map((p) => [p.id, p.name]));
+  for (const { event } of log) if (event.type === 'npcJoined' && !names.has(event.id)) names.set(event.id, event.name);
+  return [...names.values()];
+}
+
 export function recapOf(record: SceneRecord, rules: TableRules = {}, locked?: LockedData): Recap {
   const end = replay(record.start, record.events, rules);
   const log = end.log;
@@ -76,6 +85,7 @@ export function recapOf(record: SceneRecord, rules: TableRules = {}, locked?: Lo
     fear: { gained: end.fear.value - record.start.fear.value + (end.fearSpent - record.start.fearSpent), spent: end.fearSpent - record.start.fearSpent, ...(budget ? { budget } : {}) },
     countdownsDone: done,
     party: record.party.map(pcLine),
+    cast: whoWasThere(record.start, log),
     happened: lines.filter((_, i) => worthTelling(log[i]!)),
     ...(record.note ? { note: record.note } : {}),
   };
@@ -96,6 +106,7 @@ export function recapMarkdown(recap: Recap, level = 2): string {
     `- **Fear:** ${fearText(recap.fear)}`,
     recap.countdownsDone.length > 0 && `- **Countdowns that reached 0:** ${recap.countdownsDone.map(md).join(', ')}`,
     recap.party.length > 0 && `- **Party ${recap.ongoing ? 'now' : 'at the end'}:** ${recap.party.map(md).join('; ')}`,
+    recap.cast.length > 0 && `- **Who was there:** ${recap.cast.map(md).join(', ')}`,
   ].filter(Boolean);
   const happened = recap.happened.map((l) => `- ${md(l.title)}${l.detail ? `: ${md(l.detail)}` : ''}`);
   return [

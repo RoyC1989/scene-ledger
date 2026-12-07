@@ -25,6 +25,10 @@ import {
   logRoll,
   addNpc,
   updateNpc,
+  joinScene,
+  leaveScene,
+  presentNpcs,
+  startNextSession as nextSession,
 } from './campaign';
 import { createNpc, type Npc } from './npcs';
 import { firstScene } from './campaign';
@@ -342,5 +346,37 @@ describe('cast', () => {
 
   it('given a campaign with a cast, when exported and imported, then the NPCs come back', () => {
     expect(importCampaign(exportCampaign(withHesk())).npcs).toEqual([hesk]);
+  });
+});
+
+describe('NPCs in the scene', () => {
+  const hesk = createNpc('n1', { name: 'Hesk', look: 'dwarf', attitude: 'wary' }) as Npc;
+  const inScene = () => joinScene(addNpc(fresh(), hesk, t0), hesk, t0);
+
+  it('given an NPC joins, when read, then they are present by id and name', () => {
+    expect(presentNpcs(inScene())).toEqual([{ id: 'n1', name: 'Hesk' }]);
+  });
+
+  it('given an NPC already here, when they join again, then nothing is logged', () => {
+    const c = inScene();
+    expect(joinScene(c, hesk, t0)).toBe(c);
+  });
+
+  it('given an NPC joined, when undone, then they are out of the scene again', () => {
+    expect(presentNpcs(undo(inScene(), t0))).toEqual([]);
+  });
+
+  it('given an NPC leaves, when read, then the scene is empty and the log says who left', () => {
+    const c = leaveScene(inScene(), 'n1', t0);
+    expect([presentNpcs(c), c.events.at(-1)]).toEqual([[], { type: 'npcLeft', id: 'n1', name: 'Hesk' }]);
+  });
+
+  it('given an NPC who is not here, when they leave, then nothing changes', () => {
+    const c = fresh();
+    expect(leaveScene(c, 'n1', t0)).toBe(c);
+  });
+
+  it('given an NPC in the scene, when the next session starts mid-scene, then they are still here', () => {
+    expect(presentNpcs(nextSession(inScene(), t0))).toEqual([{ id: 'n1', name: 'Hesk' }]);
   });
 });

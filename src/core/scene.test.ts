@@ -188,3 +188,28 @@ describe('setting Fear', () => {
     expect(applyEvent(startTable(scene, { value: 0, max: 4 }), { type: 'fearSet', value: 9 }).fear.value).toBe(4);
   });
 });
+
+describe('NPCs in the scene', () => {
+  const start = startTable({ name: 'The toll bridge', consequenceLevel: 'typical', sceneType: 'standard', context: 'social', tier: 1 }, { value: 0 });
+  const hesk = { type: 'npcJoined', id: 'n1', name: 'Hesk' } as const;
+
+  it('given a new scene, when read, then no NPCs are in it', () => {
+    expect(replay(start, []).present ?? []).toEqual([]);
+  });
+
+  it('given an NPC joins, when replayed, then they are in the scene', () => {
+    expect(replay(start, [hesk]).present).toEqual([{ id: 'n1', name: 'Hesk' }]);
+  });
+
+  it('given an NPC joins twice, when replayed, then they are in it once', () => {
+    expect(replay(start, [hesk, hesk]).present).toHaveLength(1);
+  });
+
+  it('given an NPC leaves, when replayed, then they are out of the scene', () => {
+    expect(replay(start, [hesk, { type: 'npcLeft', id: 'n1', name: 'Hesk' }]).present).toEqual([]);
+  });
+
+  it('given NPCs in a scene, when the next scene starts, then it starts with nobody', () => {
+    expect(nextScene(replay(start, [hesk]), start.scene).present ?? []).toEqual([]);
+  });
+});

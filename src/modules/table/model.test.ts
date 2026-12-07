@@ -72,3 +72,15 @@ describe('pickIdeas', () => {
     expect(pickIdeas(['a', 'b'], 7, 2)).toEqual(['a', 'b']);
   });
 });
+
+describe('log lines for NPCs', () => {
+  const entry = (event: TableEvent): LogEntry => ({ event, triggered: [] });
+
+  it('given an NPC joined, when shown in the log, then the line names them', () => {
+    expect(logLines([entry({ type: 'npcJoined', id: 'a', name: 'Hesk' })])[0]?.title).toBe('Hesk joined the scene');
+  });
+
+  it('given an NPC left, when shown in the log, then the line names them', () => {
+    expect(logLines([entry({ type: 'npcLeft', id: 'a', name: 'Hesk' })])[0]?.title).toBe('Hesk left the scene');
+  });
+});
