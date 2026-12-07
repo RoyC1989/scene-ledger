@@ -1,7 +1,8 @@
-import { ATTITUDES, capitalised, NPC_TEXT_FIELDS, type Attitude, type NewNpc, type Npc, type NpcLook, type NpcTextField } from '../../campaign/npcs';
+import { ATTITUDES, capitalised, NPC_TEXT_FIELDS, THREAT_HINTS, THREAT_TYPES, type Attitude, type NewNpc, type Npc, type NpcLook, type NpcTextField } from '../../campaign/npcs';
 import { ANCESTRIES } from '../../campaign/party';
 import { esc } from '../../ui/html';
 import { npcTokenHtml } from '../../ui/npc-token';
+import { boxesHtml } from '../table/party-panel';
 
 /** Screen-only state of the Cast view. */
 export interface CastUi {
@@ -22,6 +23,73 @@ const FIELDS: Readonly<Record<NpcTextField, { label: string; hint: string; lines
   secret: { label: 'Secret (GM only)', hint: 'What the players must not see yet', lines: 2 },
 };
 
+/** The NPC's token everywhere: their type's frame, their state, and the count for a group of minions. */
+export function npcToken(npc: Npc, size: 'small' | 'big' = 'small'): string {
+  const f = npc.fight;
+  const group = f?.count !== undefined;
+  return npcTokenHtml(
+    {
+      name: npc.name,
+      look: npc.look,
+      attitude: npc.attitude,
+      variant: npc.variant,
+      type: f?.type,
+      count: f?.count,
+      left: group ? f.count! - (f.down ?? 0) : undefined,
+      state: f && !group ? { hp: f.hp, stress: f.stress } : undefined,
+    },
+    size,
+  );
+}
+
+/** "Bruiser · Difficulty 14", for under the name. */
+export function fightLabel(npc: Npc): string {
+  const f = npc.fight;
+  return f ? [capitalised(f.type), f.difficulty ? `Difficulty ${f.difficulty}` : ''].filter(Boolean).join(' · ') : '';
+}
+
+function stepper(npc: Npc, track: 'hp' | 'stress'): string {
+  const t = npc.fight![track];
+  const id = esc(npc.id);
+  const label = track === 'hp' ? 'HP' : 'Stress';
+  return `<div class="stepper"><h2>${label}</h2>
+  <span class="row tight"><button data-npc-mark="${track}" data-delta="-1" data-id="${id}" aria-label="${label} marked: one less"${t.marked > 0 ? '' : ' disabled'}>−</button>
+  <b class="count">${t.marked}<small>/${t.max}</small></b>
+  <button data-npc-mark="${track}" data-delta="1" data-id="${id}" aria-label="${label} marked: one more"${t.marked < t.max ? '' : ' disabled'}>+</button></span>
+  ${boxesHtml(track, t)}</div>`;
+}
+
+/** The fight form: type (with a plain hint each), group size or HP and Stress, and an optional Difficulty. */
+function fightForm(npc: Npc): string {
+  const f = npc.fight;
+  const types = THREAT_TYPES.map((t) => `<option value="${t}"${t === (f?.type ?? 'standard') ? ' selected' : ''}>${capitalised(t)}: ${THREAT_HINTS[t]}</option>`).join('');
+  const num = (name: string, label: string, value: number | undefined, min: number) =>
+    `<label class="field">${label} <input name="${name}" type="number" min="${min}" max="999" inputmode="numeric" value="${value ?? ''}"></label>`;
+  return `<form data-form="fight" data-id="${esc(npc.id)}" class="fight-form">
+  <label class="field wide">Type <select name="type">${types}</select></label>
+  ${num('hpMax', 'Max HP', f && !f.count ? f.hp.max : undefined, 1)}${num('stressMax', 'Max Stress', f && !f.count ? f.stress.max : undefined, 0)}
+  ${num('count', 'How many (minions)', f?.count, 1)}${num('difficulty', 'Difficulty', f?.difficulty, 1)}
+  <p class="row"><button>${f ? 'Save the fight' : 'Make it a fight'}</button><span class="muted small" data-fight-error role="status">Numbers from your stat block. Minions only need how many; Difficulty is optional.</span></p>
+</form>`;
+}
+
+/** On the card: make them a fight, or track the fight they're in. */
+function fightHtml(npc: Npc): string {
+  const f = npc.fight;
+  if (!f) return `<details class="fight-make"><summary>Make it a fight</summary>${fightForm(npc)}</details>`;
+  const id = esc(npc.id);
+  const tracks = f.count !== undefined
+    ? `<div class="stepper"><h2>Standing</h2><span class="row tight">
+  <button data-npc-down="${id}" data-delta="1" aria-label="One more down"${f.count - (f.down ?? 0) > 0 ? '' : ' disabled'}>−</button>
+  <b class="count">${f.count - (f.down ?? 0)}<small>/${f.count}</small></b>
+  <button data-npc-down="${id}" data-delta="-1" aria-label="One back up"${(f.down ?? 0) > 0 ? '' : ' disabled'}>+</button></span></div>`
+    : `${stepper(npc, 'hp')}${f.stress.max > 0 ? stepper(npc, 'stress') : ''}`;
+  return `<div class="fight"><h2 class="small-head">In a fight · ${esc(capitalised(f.type))}: ${esc(THREAT_HINTS[f.type])}${f.difficulty ? ` · Difficulty ${f.difficulty}` : ''}</h2>
+  <div class="steppers">${tracks}</div>
+  <details class="fight-make"><summary>Change the fight</summary>${fightForm(npc)}</details>
+  <p><button class="ghost" data-end-fight="${id}">Not a fight any more</button></p></div>`;
+}
+
 export const lookLabel = (look: NpcLook): string => (look === 'stranger' ? 'Hooded stranger' : capitalised(look));
 
 /** "Dwarf · toll keeper" */
@@ -29,8 +97,8 @@ const subtitle = (npc: Npc): string => [lookLabel(npc.look), npc.role].filter(Bo
 
 function tile(npc: Npc): string {
   return `<button class="npc-tile att-${npc.attitude}" data-npc="${esc(npc.id)}" aria-haspopup="dialog">
-  ${npcTokenHtml({ name: npc.name, look: npc.look, attitude: npc.attitude, variant: npc.variant })}
-  <span class="who"><span class="name">${esc(npc.name)}</span><span class="muted small">${subtitle(npc)}</span>
+  ${npcToken(npc)}
+  <span class="who"><span class="name">${esc(npc.name)}</span><span class="muted small">${[subtitle(npc), esc(fightLabel(npc))].filter(Boolean).join(' · ')}</span>
   <span class="small attitude"><i></i>${capitalised(npc.attitude)}</span></span>
 </button>`;
 }
@@ -59,12 +127,13 @@ export function npcCardHtml(npc: Npc, actions = castActions(npc), editLink = '<b
   const empty = `<p class="muted small">Nothing written yet. ${editLink}, so they are easy to play.</p>`;
   return `<section class="panel npc-card" aria-label="${esc(npc.name)}">
   <div class="pc-head">
-    ${npcTokenHtml({ name: npc.name, look: npc.look, attitude: npc.attitude, variant: npc.variant }, 'big')}
+    ${npcToken(npc, 'big')}
     <div><h3>${esc(npc.name)}</h3><span class="muted small">${subtitle(npc)}</span></div>
     <span class="row pc-actions">${actions}</span>
   </div>
   <h2 class="small-head">Attitude to the party</h2>
   ${attitudeChips(npc)}
+  ${fightHtml(npc)}
   ${rows ? `<dl class="npc-fields">${rows}</dl>` : empty}
 </section>`;
 }

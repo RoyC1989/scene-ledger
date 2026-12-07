@@ -31,9 +31,11 @@ export interface Npc extends Partial<Readonly<Record<NpcTextField, string>>> {
   /** The GM's pick of hair or headgear; without one, the name picks. */
   readonly variant?: number;
   readonly attitude: Attitude;
+  /** Set once the NPC is an adversary ("Make it a fight"); townsfolk have none. */
+  readonly fight?: NpcFight;
 }
 
-export type NewNpc = Omit<Npc, 'id' | 'variant'>;
+export type NewNpc = Omit<Npc, 'id' | 'variant' | 'fight'>;
 
 /** The NPC with these texts, trimmed; empty ones are left out. */
 function withTexts<T extends Partial<Record<NpcTextField, string>>>(base: T, input: Partial<Record<NpcTextField, string>>): T {
@@ -58,8 +60,93 @@ export function createNpc(id: string, input: NewNpc): Npc | { readonly error: st
 export function editNpc(npc: Npc, input: NewNpc): Npc | { readonly error: string } {
   const made = createNpc(npc.id, input);
   if ('error' in made) return made;
-  return npc.variant === undefined || input.look !== npc.look ? made : { ...made, variant: npc.variant };
+  const withFight = npc.fight ? { ...made, fight: npc.fight } : made;
+  return npc.variant === undefined || input.look !== npc.look ? withFight : { ...withFight, variant: npc.variant };
 }
 
 export const withAttitude = (npc: Npc, attitude: Attitude): Npc => ({ ...npc, attitude });
 export const withVariant = (npc: Npc, variant: number): Npc => ({ ...npc, variant });
+
+/**
+ * Each type in a few plain words of our own, for the GM picking one: what it does at the table.
+ * The fight builder (later) explains them more fully.
+ */
+export const THREAT_HINTS: Readonly<Record<ThreatType, string>> = {
+  minion: 'goes down to any hit; comes in groups',
+  standard: 'an ordinary foe with no special role',
+  bruiser: 'hits hard and can take a beating',
+  leader: 'directs the others and makes them better',
+  solo: 'takes on the whole party alone',
+  horde: 'a crowd acting as one, weaker as it is cut down',
+  ranged: 'strikes from afar, fragile up close',
+  skulk: 'ambushes, slips away, hard to pin down',
+  support: 'helps its allies or hinders the party',
+  social: 'a challenge of words rather than blows',
+};
+
+/** Tracks for a fight, like a PC's: marked out of max. */
+export interface NpcTrack {
+  readonly marked: number;
+  readonly max: number;
+}
+
+/**
+ * An NPC as an adversary. Minions are counted as a group (how many, how many are down) instead of
+ * tracking HP; everyone else marks HP and Stress. The numbers come from the GM's own stat block.
+ */
+export interface NpcFight {
+  readonly type: ThreatType;
+  readonly hp: NpcTrack;
+  readonly stress: NpcTrack;
+  readonly difficulty?: number;
+  readonly count?: number;
+  readonly down?: number;
+}
+
+export interface FightInput {
+  readonly type: ThreatType;
+  readonly hpMax: number;
+  readonly stressMax: number;
+  readonly difficulty?: number;
+  readonly count: number;
+}
+
+const whole = (n: number, min: number) => Number.isInteger(n) && n >= min;
+
+/** Turns an NPC into an adversary, or changes the fight (marks are kept, within the new maximums). */
+export function makeFight(npc: Npc, input: FightInput): Npc | { readonly error: string } {
+  const minion = input.type === 'minion';
+  if (minion && !whole(input.count, 1)) return { error: 'How many are in the group? 1 or more.' };
+  if (!minion && (!whole(input.hpMax, 1) || !whole(input.stressMax, 0))) return { error: 'HP needs a maximum of 1 or more, and Stress 0 or more, from the stat block.' };
+  if (input.difficulty !== undefined && !whole(input.difficulty, 1)) return { error: 'Difficulty is a whole number, 1 or more (or leave it empty).' };
+  const before = npc.fight;
+  const kept = (t: NpcTrack | undefined, max: number): NpcTrack => ({ marked: Math.min(t?.marked ?? 0, max), max });
+  const fight: NpcFight = {
+    type: input.type,
+    hp: minion ? { marked: 0, max: 1 } : kept(before?.hp, input.hpMax),
+    stress: minion ? { marked: 0, max: 0 } : kept(before?.stress, input.stressMax),
+    ...(input.difficulty !== undefined ? { difficulty: input.difficulty } : {}),
+    ...(minion ? { count: input.count, down: Math.min(before?.down ?? 0, input.count) } : {}),
+  };
+  return { ...npc, fight };
+}
+
+/** Back to townsfolk: the fight's numbers are dropped. */
+export function endFight<T extends Npc>(npc: T): T {
+  const { fight: _gone, ...rest } = npc;
+  return rest as T;
+}
+
+/** Marks (or clears, with a negative delta) HP or Stress, kept between 0 and the max. */
+export function markNpc<T extends Npc>(npc: T, track: 'hp' | 'stress', delta: number): T {
+  if (!npc.fight) return npc;
+  const t = npc.fight[track];
+  return { ...npc, fight: { ...npc.fight, [track]: { ...t, marked: Math.min(t.max, Math.max(0, t.marked + delta)) } } };
+}
+
+/** Minions: one more (or one fewer, with -1) down, kept between none and the whole group. */
+export function downMinions<T extends Npc>(npc: T, delta: number): T {
+  const f = npc.fight;
+  if (!f?.count) return npc;
+  return { ...npc, fight: { ...f, down: Math.min(f.count, Math.max(0, (f.down ?? 0) + delta)) } };
+}

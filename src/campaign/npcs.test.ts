@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNpc, editNpc, withAttitude, type NewNpc, type Npc } from './npcs';
+import { createNpc, downMinions, editNpc, endFight, makeFight, markNpc, withAttitude, type NewNpc, type Npc } from './npcs';
 
 const hesk: NewNpc = { name: 'Hesk', look: 'dwarf', attitude: 'wary', role: 'toll keeper' };
 
@@ -44,5 +44,52 @@ describe('editNpc', () => {
 describe('withAttitude', () => {
   it('given a wary NPC, when befriended, then they are friendly', () => {
     expect(withAttitude(createNpc('n1', hesk) as Npc, 'friendly').attitude).toBe('friendly');
+  });
+});
+
+describe('fights', () => {
+  const base = createNpc('n1', hesk) as Npc;
+  const bruiser = makeFight(base, { type: 'bruiser', hpMax: 6, stressMax: 3, count: 1 }) as Npc;
+  const thugs = makeFight(base, { type: 'minion', hpMax: 0, stressMax: 0, count: 4 }) as Npc;
+
+  it('given a townsfolk NPC, when made a fight, then they get the type and empty tracks', () => {
+    expect(bruiser.fight).toEqual({ type: 'bruiser', hp: { marked: 0, max: 6 }, stress: { marked: 0, max: 3 } });
+  });
+
+  it('given no HP maximum, when made a fight, then the GM is asked for one', () => {
+    expect(makeFight(base, { type: 'standard', hpMax: 0, stressMax: 2, count: 1 })).toHaveProperty('error');
+  });
+
+  it('given minions, when made a fight, then they are a group with none down and no HP to track', () => {
+    expect([thugs.fight?.count, thugs.fight?.down]).toEqual([4, 0]);
+  });
+
+  it('given a bruiser, when HP is marked past the max, then it stops at the max', () => {
+    expect(markNpc(bruiser, 'hp', 9).fight?.hp.marked).toBe(6);
+  });
+
+  it('given marks, when the fight is changed to a smaller max, then the marks are kept within it', () => {
+    const hurt = markNpc(bruiser, 'hp', 5);
+    expect((makeFight(hurt, { type: 'bruiser', hpMax: 4, stressMax: 3, count: 1 }) as Npc).fight?.hp).toEqual({ marked: 4, max: 4 });
+  });
+
+  it('given four minions, when two go down, then two are left', () => {
+    expect(downMinions(downMinions(thugs, 1), 1).fight?.down).toBe(2);
+  });
+
+  it('given all minions down, when one more is hit, then it stays at all down', () => {
+    expect(downMinions(downMinions(thugs, 4), 1).fight?.down).toBe(4);
+  });
+
+  it('given a fight, when it ends, then the NPC is townsfolk again', () => {
+    expect(endFight(bruiser)).not.toHaveProperty('fight');
+  });
+
+  it('given a fight, when the card is edited, then the fight stays', () => {
+    expect((editNpc(bruiser, { ...hesk, role: 'enforcer' }) as Npc).fight?.type).toBe('bruiser');
+  });
+
+  it('given a Difficulty that is not a whole number, when made a fight, then it is refused', () => {
+    expect(makeFight(base, { type: 'standard', hpMax: 3, stressMax: 1, count: 1, difficulty: 1.5 })).toHaveProperty('error');
   });
 });

@@ -30,3 +30,25 @@ describe('castHtml', () => {
     expect(castHtml([npc('a', '<b>Ada</b>')], { openId: 'a' })).not.toContain('<b>Ada');
   });
 });
+
+describe('the fight on a card', () => {
+  const vey = (fight?: Npc['fight']) => ({ ...npc('a', 'Vey'), ...(fight ? { fight } : {}) });
+
+  it('given townsfolk, when the card opens, then it offers to make them a fight', () => {
+    expect(castHtml([vey()], { openId: 'a' })).toContain('<summary>Make it a fight</summary>');
+  });
+
+  it('given a Bruiser, when the card opens, then HP and Stress can be marked', () => {
+    const html = castHtml([vey({ type: 'bruiser', hp: { marked: 2, max: 6 }, stress: { marked: 0, max: 3 } })], { openId: 'a' });
+    expect([html.includes('data-npc-mark="hp"'), html.includes('data-npc-mark="stress"')]).toEqual([true, true]);
+  });
+
+  it('given a group of minions, when the card opens, then it counts who is standing instead of HP', () => {
+    const html = castHtml([vey({ type: 'minion', hp: { marked: 0, max: 1 }, stress: { marked: 0, max: 0 }, count: 4, down: 1 })], { openId: 'a' });
+    expect([html.includes('3<small>/4</small>'), html.includes('data-npc-mark')]).toEqual([true, false]);
+  });
+
+  it('given a fight with a Difficulty, when listed, then the tile names the type and Difficulty', () => {
+    expect(castHtml([vey({ type: 'leader', hp: { marked: 0, max: 5 }, stress: { marked: 0, max: 3 }, difficulty: 14 })], {})).toContain('Leader · Difficulty 14');
+  });
+});

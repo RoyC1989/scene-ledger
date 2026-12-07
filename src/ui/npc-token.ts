@@ -43,7 +43,7 @@ export function npcTokenHtml(npc: NpcTokenInput, size: 'small' | 'big' = 'small'
   const left = npc.left ?? npc.count;
   const counted = npc.count !== undefined && npc.count > 1;
   const count = counted ? `<span class="npc-count" aria-hidden="true">${left !== undefined && left < npc.count! ? `${left}/${npc.count}` : `×${npc.count}`}</span>` : '';
-  const out = counted && left === 0 ? ' out' : '';
+  const out = npc.count !== undefined && left === 0 ? ' out' : '';
   const what = [capitalised(npc.attitude), type ? capitalised(type) : '', counted ? `${left} of ${npc.count} standing` : ''].filter(Boolean).join(', ');
   return `<span class="npc ${type ?? 'townsfolk'} ${size}${out}"><span class="disc">${svg}</span>${badge}${count}<span class="sr-only">${esc(what)}</span></span>`;
 }
