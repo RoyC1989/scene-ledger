@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createNpc, type Npc } from '../../campaign/npcs';
 import { createPlace, type NewPlace, type Place } from '../../campaign/places';
 import { placesHtml } from './view';
 
@@ -36,5 +37,28 @@ describe('placesHtml', () => {
 
   it('given a name with markup, when drawn, then it is escaped', () => {
     expect(placesHtml([place('a', '<b>Mill</b>')], { openId: 'a' })).not.toContain('<b>Mill');
+  });
+});
+
+describe("who's there", () => {
+  const mill = place('m', 'The mill');
+  const inn = place('i', 'The inn');
+  const hesk = { ...(createNpc('h', { name: 'Hesk', look: 'dwarf', attitude: 'wary', placeId: 'm' }) as Npc) };
+  const ada = { ...(createNpc('a', { name: 'Ada', look: 'human', attitude: 'friendly', placeId: 'i' }) as Npc) };
+
+  it('given someone usually at the place, when its card opens, then their token links to their card', () => {
+    expect(placesHtml([mill, inn], { openId: 'm' }, [hesk, ada])).toContain('href="#/cast/h"');
+  });
+
+  it('given someone usually elsewhere, when the card opens, then they are offered with where they are now', () => {
+    expect(placesHtml([mill, inn], { openId: 'm' }, [hesk, ada])).toContain('Ada (now at The inn)');
+  });
+
+  it('given someone already here, when the card opens, then they are not offered again', () => {
+    expect(placesHtml([mill, inn], { openId: 'm' }, [hesk, ada])).not.toContain('<option value="h">');
+  });
+
+  it('given people at a place, when the list is drawn, then its tile counts them', () => {
+    expect(placesHtml([mill], {}, [hesk])).toContain('1 person');
   });
 });

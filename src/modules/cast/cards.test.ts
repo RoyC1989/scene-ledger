@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createNpc, type Npc } from '../../campaign/npcs';
+import { createPlace, type Place } from '../../campaign/places';
 import { dummyLocked, dummyWithTypes } from '../../core/test-fixtures';
-import { castHtml, type FightContext } from './cards';
+import { castHtml, type CardContext } from './cards';
 
 const npc = (id: string, name: string, extra: Partial<Npc> = {}) => ({ ...(createNpc(id, { name, look: 'human', attitude: 'wary' }) as Npc), ...extra });
 
@@ -69,7 +70,7 @@ describe('the fight on a card', () => {
 
 describe('the fight form with the rules numbers', () => {
   const vey = (fight?: Npc['fight']) => ({ ...npc('a', 'Vey'), ...(fight ? { fight } : {}) });
-  const unlocked = (locked = dummyWithTypes, tier: FightContext['tier'] = 2): FightContext => ({ tier, locked, party: [{ name: 'Mira', thresholds: { major: 5, severe: 9 } }] });
+  const unlocked = (locked = dummyWithTypes, tier: CardContext['tier'] = 2): CardContext => ({ tier, locked, party: [{ name: 'Mira', thresholds: { major: 5, severe: 9 } }] });
 
   it('given locked numbers, when a new fight is drawn, then it starts at the scene tier', () => {
     expect(castHtml([vey()], { openId: 'a' }, unlocked())).toContain('<option value="2" selected>Tier 2</option>');
@@ -107,3 +108,24 @@ describe('the fight form with the rules numbers', () => {
   });
 });
 
+
+describe('where an NPC usually is', () => {
+  const mill = createPlace('m', { name: 'The mill', terrain: 'hills' }) as Place;
+  const ctx = { tier: 1 as const, party: [], places: [mill] };
+
+  it('given an NPC with a place, when the card opens, then it links to the place', () => {
+    expect(castHtml([npc('a', 'Ada', { placeId: 'm' })], { openId: 'a' }, ctx)).toContain('Usually at <a href="#/places/m">The mill</a>');
+  });
+
+  it('given a place that was removed, when the card opens, then no place is shown', () => {
+    expect(castHtml([npc('a', 'Ada', { placeId: 'gone' })], { openId: 'a' }, ctx)).not.toContain('Usually at');
+  });
+
+  it('given places in the campaign, when the NPC is edited, then the form preselects their place', () => {
+    expect(castHtml([npc('a', 'Ada', { placeId: 'm' })], { openId: 'a', form: 'edit' }, ctx)).toContain('<option value="m" selected>The mill</option>');
+  });
+
+  it('given no places yet, when the form opens, then it asks nothing about places', () => {
+    expect(castHtml([], { form: 'add' })).not.toContain('Usually at');
+  });
+});

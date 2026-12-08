@@ -3,7 +3,7 @@ import { addNpc, updateNpc } from '../../campaign/campaign';
 import { createNpc, editNpc } from '../../campaign/npcs';
 import { hrefFor } from '../../shell/router';
 import type { Module } from '../module';
-import { fightContext, handleCardChange, handleCardSubmit, handleCardTap } from './actions';
+import { cardContext, handleCardChange, handleCardSubmit, handleCardTap } from './actions';
 import { castHtml, readNpcForm, type CastUi } from './cards';
 
 const ui: CastUi = {};
@@ -43,7 +43,7 @@ function showDialog(root: HTMLElement): void {
 }
 
 function draw(root: HTMLElement): void {
-  root.innerHTML = castHtml(active.campaign().npcs, ui, fightContext());
+  root.innerHTML = castHtml(active.campaign().npcs, ui, cardContext());
   showDialog(root);
 }
 

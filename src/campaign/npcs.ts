@@ -35,6 +35,8 @@ export interface Npc extends Partial<Readonly<Record<NpcTextField, string>>> {
   readonly attitude: Attitude;
   /** Set once the NPC is an adversary ("Make it a fight"); townsfolk have none. */
   readonly fight?: NpcFight;
+  /** The place where they're usually found (a Places id), if any. */
+  readonly placeId?: string;
 }
 
 export type NewNpc = Omit<Npc, 'id' | 'variant' | 'fight'>;
@@ -54,7 +56,7 @@ function withTexts<T extends Partial<Record<NpcTextField, string>>>(base: T, inp
 export function createNpc(id: string, input: NewNpc): Npc | { readonly error: string } {
   const name = input.name.trim();
   if (!name) return { error: 'Give them a name, even a working one ("the toll keeper").' };
-  const base: Npc = { id, name, look: input.look, attitude: input.attitude };
+  const base: Npc = { id, name, look: input.look, attitude: input.attitude, ...(input.placeId ? { placeId: input.placeId } : {}) };
   return withTexts(base, input);
 }
 
@@ -64,6 +66,12 @@ export function editNpc(npc: Npc, input: NewNpc): Npc | { readonly error: string
   if ('error' in made) return made;
   const withFight = npc.fight ? { ...made, fight: npc.fight } : made;
   return npc.variant === undefined || input.look !== npc.look ? withFight : { ...withFight, variant: npc.variant };
+}
+
+/** Where they're usually found; undefined for nowhere in particular. */
+export function withPlace<T extends Npc>(npc: T, placeId: string | undefined): T {
+  const { placeId: _old, ...rest } = npc;
+  return (placeId ? { ...rest, placeId } : rest) as T;
 }
 
 export const withAttitude = (npc: Npc, attitude: Attitude): Npc => ({ ...npc, attitude });

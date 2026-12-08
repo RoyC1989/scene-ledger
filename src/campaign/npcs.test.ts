@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNpc, downMinions, editNpc, endFight, makeFight, markNpc, withAttitude, type NewNpc, type Npc } from './npcs';
+import { createNpc, downMinions, editNpc, endFight, makeFight, markNpc, withAttitude, withPlace, type NewNpc, type Npc } from './npcs';
 
 const hesk: NewNpc = { name: 'Hesk', look: 'dwarf', attitude: 'wary', role: 'toll keeper' };
 
@@ -109,5 +109,21 @@ describe('fights', () => {
 
   it('given a Difficulty that is not a whole number, when made a fight, then it is refused', () => {
     expect(makeFight(base, { type: 'standard', hpMax: 3, stressMax: 1, count: 1, difficulty: 1.5 })).toHaveProperty('error');
+  });
+});
+
+describe('withPlace', () => {
+  const ada = createNpc('a', { name: 'Ada', look: 'human', attitude: 'neutral' }) as Npc;
+
+  it('given a place, when set, then the NPC is usually there', () => {
+    expect(withPlace(ada, 'm').placeId).toBe('m');
+  });
+
+  it('given no place, when set, then the NPC has none', () => {
+    expect(withPlace(withPlace(ada, 'm'), undefined)).not.toHaveProperty('placeId');
+  });
+
+  it('given a place on the form, when the NPC is edited, then it is kept', () => {
+    expect(editNpc(ada, { name: 'Ada', look: 'human', attitude: 'neutral', placeId: 'm' })).toHaveProperty('placeId', 'm');
   });
 });

@@ -1,7 +1,7 @@
 import * as active from '../../campaign/active';
 import { addEvent, addNpc, addPc, currentTable, deleteEvent, editEvent, joinScene, leaveScene, logRoll, presentNpcs, spotlit, startNextScene, toggleSpotlight, undo, updateParty } from '../../campaign/campaign';
 import { createNpc } from '../../campaign/npcs';
-import { fightContext, handleCardChange, handleCardSubmit, handleCardTap } from '../cast/actions';
+import { cardContext, handleCardChange, handleCardSubmit, handleCardTap } from '../cast/actions';
 import { createPc, editPc, mark, toggleCondition, type TrackName } from '../../campaign/party';
 import { CONSEQUENCE_LEVELS, SEVERITIES, startingSeverity, type ConsequenceLevel, type Severity } from '../../core/damage';
 import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
@@ -325,7 +325,7 @@ function draw(root: HTMLElement): void {
   const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
   root.innerHTML = `${setupHtml()}${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
-${sceneCastHtml(active.campaign().npcs, presentNpcs(active.campaign()), sceneCastUi, fightContext())}
+${sceneCastHtml(active.campaign().npcs, presentNpcs(active.campaign()), sceneCastUi, cardContext())}
 <div class="work">
   <div class="col">${rollHtml(table)}</div>
   <div class="col">${guideHtml(table, rolls)}${countdownsHtml(table, countdownDraft, countdownError, tableRules().chart)}</div>

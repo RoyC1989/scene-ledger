@@ -5,17 +5,18 @@ import { afterAnswer } from '../../campaign/type-helper';
 import { isTier } from '../../core/tiers';
 import { suggestStatBlock } from '../../core/stat-block';
 import { lockedData, tableRules } from '../../locked/state';
-import { fightFieldValues, suggestionNote, type FightContext } from './cards';
+import { fightFieldValues, suggestionNote, type CardContext } from './cards';
 import { lookCount, shownVariant } from '../../ui/portraits';
 
 /** The scene's tier, the unlocked numbers and the party's thresholds, for the fight form and card. */
-export function fightContext(): FightContext {
+export function cardContext(): CardContext {
   const campaign = active.campaign();
   const locked = lockedData();
   return {
     tier: currentTable(campaign, tableRules()).scene.tier,
     ...(locked ? { locked } : {}),
     party: campaign.party.map(({ name, thresholds }) => ({ name, thresholds })),
+    places: campaign.places,
   };
 }
 
