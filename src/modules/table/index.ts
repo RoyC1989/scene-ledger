@@ -8,7 +8,9 @@ import { budgetStatus, canSpendFear, fearBudgetFor } from '../../core/fear';
 import { buildGuide, type ConsequenceGuide } from '../../core/guide';
 import { SCENE_TYPES, TIERS, type SceneType, type Tier } from '../../core/locked';
 import { OUTCOMES, outcomeInfo, type Outcome } from '../../core/outcomes';
-import { CONTEXTS, eventText, rollCounts, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
+import { CONTEXTS, eventText, rollCounts, sceneChanges, type Context, type Scene, type TableEvent, type TableState } from '../../core/scene';
+import type { Place } from '../../campaign/places';
+import { placeSvg } from '../../ui/place-picture';
 import { guidance } from '../../guidance';
 import { hideSetup, setupChecklist, type SetupStep } from '../../campaign/setup';
 import { lockStatus, lockedData, tableRules } from '../../locked/state';
@@ -130,8 +132,11 @@ function options<T extends string | number>(values: readonly T[], label: (v: T) 
 
 function sceneHtml(table: TableState, rolls: number): string {
   const { scene, fear, fearSpent } = table;
+  const place = scene.place ? active.campaign().places.find((p) => p.id === scene.place!.id) : undefined;
+  const picture = place ? `<a class="scene-place" href="${hrefFor('places', place.id)}" title="${esc(place.name)}: open the place's card">${placeSvg(place.name, place.terrain)}</a>` : '';
   return `
 <section class="scene">
+  ${picture}
   <div>
     <h1>${esc(scene.name)}</h1>
     <div class="meta">${esc(sceneSummary(scene, rolls))}</div>
@@ -152,7 +157,7 @@ function sceneHtml(table: TableState, rolls: number): string {
     <span class="of">${fearSpent} spent<br>this scene${budgetHtml(table)}</span>
   </div>
 </section>
-${sceneForm ? sceneFormHtml(scene, sceneForm) : ''}`;
+${sceneForm ? sceneFormHtml(scene, sceneForm, active.campaign().places) : ''}`;
 }
 
 const SETUP_TEXT: Readonly<Record<SetupStep, string>> = {
@@ -174,12 +179,21 @@ function setupHtml(): string {
 }
 
 /** Edit this scene, or set up the next one: a fresh name, the rest as now. */
-function sceneFormHtml(scene: Scene, mode: 'edit' | 'next'): string {
+/** The place select of the scene form; none until the campaign has places. Picking one suggests its usual kind of scene. */
+function placeField(scene: Scene, places: readonly Place[]): string {
+  if (!places.length) return '';
+  const chosen = scene.place?.id;
+  const opts = places.map((p) => `<option value="${esc(p.id)}"${p.id === chosen ? ' selected' : ''}${p.context ? ` data-context="${p.context}"` : ''}>${esc(p.name)}</option>`).join('');
+  return `<label class="field">Place <select name="placeId" data-scene-place><option value="">Nowhere in particular</option>${opts}</select></label>`;
+}
+
+function sceneFormHtml(scene: Scene, mode: 'edit' | 'next', places: readonly Place[] = []): string {
   const next = mode === 'next';
   return `<section class="glass panel">
   <form data-form="scene" data-mode="${mode}" class="scene-form">
     <h2>${next ? 'Start the next scene' : 'Edit this scene'}</h2>
     <label class="field">Name <input name="name" value="${next ? '' : esc(scene.name)}" maxlength="120" placeholder="${next ? 'Where are they now?' : ''}" autofocus></label>
+    ${placeField(scene, places)}
     <label class="field">Kind <select name="context">${options(CONTEXTS, (v) => CONTEXT_LABELS[v], scene.context)}</select></label>
     <label class="field">Size <select name="sceneType">${options(SCENE_TYPES, (v) => SCENE_TYPE_LABELS[v], scene.sceneType)}</select></label>
     <label class="field">Tier <select name="tier">${options(TIERS, (v) => `Tier ${v}`, scene.tier)}</select></label>
@@ -325,7 +339,7 @@ function draw(root: HTMLElement): void {
   const open = new Set([...root.querySelectorAll<HTMLDetailsElement>('details[data-keep]')].filter((d) => d.open).map((d) => d.dataset.keep));
   root.innerHTML = `${setupHtml()}${sceneHtml(table, rolls)}
 ${partyHtml(active.campaign(), partyUi)}
-${sceneCastHtml(active.campaign().npcs, presentNpcs(active.campaign()), sceneCastUi, cardContext())}
+${sceneCastHtml(active.campaign().npcs, presentNpcs(active.campaign()), sceneCastUi, cardContext(), table.scene.place ?? undefined)}
 <div class="work">
   <div class="col">${rollHtml(table)}</div>
   <div class="col">${guideHtml(table, rolls)}${countdownsHtml(table, countdownDraft, countdownError, tableRules().chart)}</div>
@@ -343,10 +357,12 @@ function log(event: TableEvent): void {
   active.change((c, now) => addEvent(c, event, now));
 }
 
-function sceneFrom(form: HTMLFormElement): Scene {
+function sceneFrom(form: HTMLFormElement, places: readonly Place[]): Scene {
   const data = new FormData(form);
+  const place = places.find((p) => p.id === data.get('placeId'));
   return {
-    name: String(data.get('name') ?? '').trim() || 'Untitled scene',
+    name: String(data.get('name') ?? '').trim() || place?.name || 'Untitled scene',
+    place: place ? { id: place.id, name: place.name } : null,
     context: data.get('context') as Context,
     sceneType: data.get('sceneType') as SceneType,
     tier: Number(data.get('tier')) as Tier,
@@ -385,6 +401,15 @@ function handlePartyClick(root: HTMLElement, button: HTMLButtonElement): boolean
   return true;
 }
 
+/** Picking a place in the scene form sets the kind of scene to the place's usual one (the GM can still change it). */
+function suggestKind(target: HTMLElement): void {
+  if (!target.matches('select[data-scene-place]')) return;
+  const select = target as HTMLSelectElement;
+  const context = select.selectedOptions[0]?.dataset.context;
+  const kind = select.form?.querySelector<HTMLSelectElement>('select[name="context"]');
+  if (context && kind) kind.value = context;
+}
+
 /** Clicks on the "In this scene" strip and its dialog. Returns whether it handled the click. */
 function handleSceneCastClick(root: HTMLElement, button: HTMLButtonElement): boolean {
   const { sceneNpc, join, leave, act } = button.dataset;
@@ -405,6 +430,11 @@ function handleSceneCastClick(root: HTMLElement, button: HTMLButtonElement): boo
   } else if (leave) {
     closeParty();
     active.change((c, now) => leaveScene(c, leave, now));
+  } else if (act === 'join-usual') {
+    const placeId = currentTable(active.campaign(), tableRules()).scene.place?.id;
+    const usual = active.campaign().npcs.filter((n) => placeId && n.placeId === placeId);
+    closeParty();
+    active.change((c, now) => usual.reduce((next, npc) => joinScene(next, npc, now), c));
   } else {
     return false;
   }
@@ -561,7 +591,10 @@ export const table: Module = {
       }
     });
 
-    root.addEventListener('change', (event) => handleCardChange(event.target));
+    root.addEventListener('change', (event) => {
+      handleCardChange(event.target);
+      suggestKind(event.target as HTMLElement);
+    });
 
     root.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -607,14 +640,14 @@ export const table: Module = {
         log({ type: 'countdownAdded', countdowns: result.countdowns });
         return;
       }
-      const scene = sceneFrom(form);
+      const scene = sceneFrom(form, active.campaign().places);
       severity = undefined;
       sceneForm = undefined;
       if (form.dataset.mode === 'next') {
         active.changeUndoable(`"${scene.name}" started; the last scene is filed in Recap.`, (c, now) => startNextScene(c, scene, now, tableRules()));
       } else {
         const now = currentTable(active.campaign(), tableRules()).scene;
-        const changes = Object.fromEntries(Object.entries(scene).filter(([k, v]) => now[k as keyof Scene] !== v));
+        const changes = sceneChanges(now, scene);
         if (Object.keys(changes).length) log({ type: 'sceneUpdated', changes });
         else draw(root);
       }

@@ -11,12 +11,30 @@ import { OUTCOMES, gainsFear } from './outcomes';
 export const CONTEXTS = ['combat', 'exploration', 'social', 'traversal', 'event'] as const;
 export type Context = (typeof CONTEXTS)[number];
 
+/** Where a scene happens: a place by id, and its name as it was then, for the log and the recap. */
+export interface ScenePlace {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface Scene {
   readonly name: string;
   readonly consequenceLevel: ConsequenceLevel;
   readonly sceneType: SceneType;
   readonly context: Context;
   readonly tier: Tier;
+  /** Where it happens. Null (not just missing) when a change takes the place away, so the change survives an export. */
+  readonly place?: ScenePlace | null;
+}
+
+/** Whether two scenes happen at the same place (or both nowhere in particular). */
+export const samePlace = (a: Scene['place'], b: Scene['place']): boolean => (a?.id ?? null) === (b?.id ?? null);
+
+/** The scene's settings that differ from `before`, for a `sceneUpdated` event. */
+export function sceneChanges(before: Scene, after: Scene): Partial<Scene> {
+  const keys = Object.keys(after) as (keyof Scene)[];
+  const changed = keys.filter((k) => (k === 'place' ? !samePlace(before.place, after.place) : before[k] !== after[k]));
+  return Object.fromEntries(changed.map((k) => [k, k === 'place' ? (after.place ?? null) : after[k]]));
 }
 
 /** Everything that can happen at the table. The table state is these events replayed. */
