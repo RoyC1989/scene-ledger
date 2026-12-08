@@ -1,5 +1,8 @@
 import { PLACE_CONTEXTS, PLACE_TEXT_FIELDS, TERRAINS, type NewPlace, type Place, type PlaceContext, type PlaceTextField, type Terrain } from '../../campaign/places';
+import type { Npc } from '../../campaign/npcs';
+import { hrefFor } from '../../shell/router';
 import { esc } from '../../ui/html';
+import { npcToken } from '../cast/cards';
 import { placeSvg, terrainLabel } from '../../ui/place-picture';
 import { CONTEXT_LABELS } from '../table/model';
 
@@ -24,15 +27,41 @@ function subtitle(place: Place): string {
   return [terrainLabel(place.terrain), place.context ? `usually ${CONTEXT_LABELS[place.context].toLowerCase()}` : ''].filter(Boolean).join(' · ');
 }
 
-function tile(place: Place): string {
+/** The Cast members who are usually at this place, oldest first. */
+export const peopleAt = (place: Place, npcs: readonly Npc[]): readonly Npc[] => npcs.filter((n) => n.placeId === place.id);
+
+function tile(place: Place, npcs: readonly Npc[]): string {
+  const people = peopleAt(place, npcs).length;
+  const line = [subtitle(place), people ? `${people} ${people === 1 ? 'person' : 'people'}` : '', place.mood ?? ''].filter(Boolean).join(' · ');
   return `<button class="place-tile" data-place="${esc(place.id)}" aria-haspopup="dialog">
   <span class="place-picture">${placeSvg(place.name, place.terrain)}</span>
-  <span class="who"><span class="name">${esc(place.name)}</span><span class="muted small">${esc([subtitle(place), place.mood ?? ''].filter(Boolean).join(' · '))}</span></span>
+  <span class="who"><span class="name">${esc(place.name)}</span><span class="muted small">${esc(line)}</span></span>
 </button>`;
 }
 
+/**
+ * Who's usually there: their tokens (a tap opens their card in the Cast), a way to take someone
+ * off, and a pick from the rest of the Cast. Someone usually elsewhere moves here.
+ */
+function whoIsThere(place: Place, npcs: readonly Npc[], places: readonly Place[]): string {
+  const here = peopleAt(place, npcs);
+  const tokens = here
+    .map((n) => `<span class="there"><a class="scene-npc att-${n.attitude}" href="${hrefFor('cast', n.id)}">${npcToken(n)}<span class="name">${esc(n.name)}</span></a><button class="ghost" data-unplace="${esc(n.id)}" aria-label="${esc(n.name)} is not usually here">×</button></span>`)
+    .join('');
+  const elsewhere = (n: Npc) => places.find((p) => p.id === n.placeId)?.name;
+  const others = [...npcs].reverse().filter((n) => n.placeId !== place.id);
+  const pick = others.length
+    ? `<form data-form="place-npc" class="row tight"><select name="npc" aria-label="Someone from the Cast">${others
+        .map((n) => `<option value="${esc(n.id)}">${esc(n.name)}${elsewhere(n) ? ` (now at ${esc(elsewhere(n)!)})` : ''}</option>`)
+        .join('')}</select><button>Usually here</button></form>`
+    : npcs.length ? '' : '<p class="muted small">Add people in the Cast, then place them here.</p>';
+  return `<h2 class="small-head">Who's there</h2>
+  <div class="scene-cast">${tokens || '<span class="muted small">No one yet.</span>'}</div>
+  ${pick}`;
+}
+
 /** A place's card: the picture, what it's like, and the GM's buttons. */
-export function placeCardHtml(place: Place): string {
+export function placeCardHtml(place: Place, npcs: readonly Npc[] = [], places: readonly Place[] = [place]): string {
   const id = esc(place.id);
   const rows = PLACE_TEXT_FIELDS.filter((f) => place[f])
     .map((f) => `<div class="${f === 'secret' ? 'secret' : ''}"><dt>${FIELDS[f].label}</dt><dd>${esc(place[f]!)}</dd></div>`)
@@ -49,6 +78,7 @@ export function placeCardHtml(place: Place): string {
     </span>
   </div>
   ${rows ? `<dl class="npc-fields">${rows}</dl>` : empty}
+  ${whoIsThere(place, npcs, places)}
 </section>`;
 }
 
@@ -77,12 +107,12 @@ function placeForm(mode: 'add' | 'edit', place: Place | undefined, error: string
 }
 
 /** The Places view: everywhere the party goes, and the open card or form in a dialog. */
-export function placesHtml(places: readonly Place[], ui: PlacesUi): string {
+export function placesHtml(places: readonly Place[], ui: PlacesUi, npcs: readonly Npc[] = []): string {
   const open = places.find((p) => p.id === ui.openId);
   const list = places.length
-    ? `<div class="place-grid">${[...places].reverse().map(tile).join('')}</div>`
+    ? `<div class="place-grid">${[...places].reverse().map((p) => tile(p, npcs)).join('')}</div>`
     : '<p class="muted">No places yet. Add where the party goes: towns, ruins, the road between. A few words on the mood and the dangers are enough to describe it at the table.</p>';
-  const inside = ui.form ? placeForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? placeCardHtml(open) : '';
+  const inside = ui.form ? placeForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? placeCardHtml(open, npcs, places) : '';
   const dialog = inside ? `<dialog class="pc-dialog npc-dialog place-dialog glass" aria-label="${esc(open?.name ?? 'Add a place')}">${inside}</dialog>` : '';
   return `<section class="glass panel cast">
   <div class="row cast-head"><h1>Places</h1><span class="muted small">${places.length ? `${places.length} ${places.length === 1 ? 'place' : 'places'}` : ''}</span>

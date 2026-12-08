@@ -2,6 +2,8 @@ import { ATTITUDES, capitalised, NPC_TEXT_FIELDS, THREAT_HINTS, THREAT_TYPES, ty
 import { TIERS, type LockedData, type Thresholds, type Tier } from '../../core/locked';
 import { expectedHpFrom, formatModifier, suggestStatBlock, type StatBlock } from '../../core/stat-block';
 import { ANCESTRIES } from '../../campaign/party';
+import type { Place } from '../../campaign/places';
+import { hrefFor } from '../../shell/router';
 import { TYPE_QUESTIONS } from '../../campaign/type-helper';
 import { typeCard } from '../../guidance';
 import { esc } from '../../ui/html';
@@ -82,13 +84,15 @@ function typeHelper(): string {
 }
 
 /** What the fight form needs from outside the NPC: the scene's tier, the unlocked numbers, the party's thresholds. */
-export interface FightContext {
+export interface CardContext {
   readonly tier: Tier;
   readonly locked?: LockedData;
   readonly party: readonly { readonly name: string; readonly thresholds: Thresholds }[];
+  /** The campaign's places, to show and pick where an NPC usually is. */
+  readonly places?: readonly Place[];
 }
 
-const NO_CONTEXT: FightContext = { tier: 1, party: [] };
+const NO_CONTEXT: CardContext = { tier: 1, party: [] };
 
 /** The line under the fight form saying where its numbers came from. */
 export function suggestionNote(type: ThreatType, tier: Tier, block: StatBlock | undefined): string {
@@ -121,7 +125,7 @@ export function fightFieldValues(f: NpcFight | undefined, block: StatBlock | und
  * rest of the stat block. While the numbers are unlocked, a new fight starts filled in for the
  * scene's tier, and picking another type or tier fills it in again (see actions.ts).
  */
-function fightForm(npc: Npc, ctx: FightContext): string {
+function fightForm(npc: Npc, ctx: CardContext): string {
   const f = npc.fight;
   const type = f?.type ?? 'standard';
   const tier = f?.tier ?? ctx.tier;
@@ -156,7 +160,7 @@ function statLine(f: NpcFight): string {
 }
 
 /** How much a typical hit of theirs marks on each PC, once the numbers are unlocked. */
-function hitsOnParty(f: NpcFight, ctx: FightContext): string {
+function hitsOnParty(f: NpcFight, ctx: CardContext): string {
   if (!f.damage || !ctx.locked) return '';
   const table = ctx.locked.damageToHp;
   const each = ctx.party.flatMap(({ name, thresholds }) => {
@@ -167,7 +171,7 @@ function hitsOnParty(f: NpcFight, ctx: FightContext): string {
 }
 
 /** On the card: make them a fight, or track the fight they're in. */
-function fightHtml(npc: Npc, ctx: FightContext): string {
+function fightHtml(npc: Npc, ctx: CardContext): string {
   const f = npc.fight;
   if (!f) return `<details class="fight-make"><summary>Make it a fight</summary>${fightForm(npc, ctx)}</details>`;
   const id = esc(npc.id);
@@ -183,6 +187,12 @@ function fightHtml(npc: Npc, ctx: FightContext): string {
   <div class="steppers">${tracks}</div>
   <details class="fight-make"><summary>Change the fight</summary>${fightForm(npc, ctx)}</details>
   <p><button class="ghost" data-end-fight="${id}">Not a fight any more</button></p></div>`;
+}
+
+/** Where they're usually found, linking to the place's card. */
+function usuallyAt(npc: Npc, ctx: CardContext): string {
+  const place = ctx.places?.find((p) => p.id === npc.placeId);
+  return place ? `<p class="small usually-at">Usually at <a href="${hrefFor('places', place.id)}">${esc(place.name)}</a></p>` : '';
 }
 
 export const lookLabel = (look: NpcLook): string => (look === 'stranger' ? 'Hooded stranger' : capitalised(look));
@@ -219,7 +229,7 @@ export function npcCardHtml(
   npc: Npc,
   actions = castActions(npc),
   editLink = '<button class="link" data-act="edit-npc">Add a look, what they want and a voice</button>',
-  ctx: FightContext = NO_CONTEXT,
+  ctx: CardContext = NO_CONTEXT,
 ): string {
   const rows = NPC_TEXT_FIELDS.filter((f) => f !== 'role' && npc[f])
     .map((f) => `<div class="${f === 'secret' ? 'secret' : ''}"><dt>${FIELDS[f].label}</dt><dd>${esc(npc[f]!)}</dd></div>`)
@@ -233,12 +243,20 @@ export function npcCardHtml(
   </div>
   <h2 class="small-head">Attitude to the party</h2>
   ${attitudeChips(npc)}
+  ${usuallyAt(npc, ctx)}
   ${fightHtml(npc, ctx)}
   ${rows ? `<dl class="npc-fields">${rows}</dl>` : empty}
 </section>`;
 }
 
-function npcForm(mode: 'add' | 'edit', npc: Npc | undefined, error: string | undefined): string {
+/** The place select of the NPC form; none when the campaign has no places yet. */
+function placeSelect(npc: Npc | undefined, places: readonly Place[]): string {
+  if (!places.length) return '';
+  const options = places.map((p) => `<option value="${esc(p.id)}"${p.id === npc?.placeId ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  return `<label class="field">Usually at <select name="placeId"><option value="">Nowhere in particular</option>${options}</select></label>`;
+}
+
+function npcForm(mode: 'add' | 'edit', npc: Npc | undefined, error: string | undefined, places: readonly Place[] = []): string {
   const looks: NpcLook[] = [...ANCESTRIES, 'stranger'];
   const lookOptions = looks.map((l) => `<option value="${l}"${l === (npc?.look ?? 'human') ? ' selected' : ''}>${lookLabel(l)}</option>`).join('');
   const attitude = npc?.attitude ?? 'neutral';
@@ -255,6 +273,7 @@ function npcForm(mode: 'add' | 'edit', npc: Npc | undefined, error: string | und
     <label class="field">Name <input name="name" maxlength="60" value="${esc(npc?.name ?? '')}" required autofocus></label>
     <label class="field">Portrait <select name="look">${lookOptions}</select></label>
     <label class="field">Attitude <select name="attitude">${attitudeOptions}</select></label>
+    ${placeSelect(npc, places)}
     ${NPC_TEXT_FIELDS.map(text).join('')}
     ${error ? `<p class="warn">${esc(error)}</p>` : ''}
     <p class="row"><button>${mode === 'add' ? 'Add to the cast' : 'Save'}</button><button type="button" class="ghost" data-act="cancel-npc">Cancel</button>
@@ -264,13 +283,13 @@ function npcForm(mode: 'add' | 'edit', npc: Npc | undefined, error: string | und
 }
 
 /** The Cast view: everyone the party has met, and the open card or form in a dialog. */
-export function castHtml(npcs: readonly Npc[], ui: CastUi, ctx: FightContext = NO_CONTEXT): string {
+export function castHtml(npcs: readonly Npc[], ui: CastUi, ctx: CardContext = NO_CONTEXT): string {
   const open = npcs.find((n) => n.id === ui.openId);
   const newestFirst = [...npcs].reverse();
   const list = npcs.length
     ? `<div class="npc-grid">${newestFirst.map(tile).join('')}</div>`
     : '<p class="muted">No one yet. Add the people the party meets: townsfolk, rivals, villains. Their backdrop colour shows how they feel about the party.</p>';
-  const inside = ui.form ? npcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error) : open ? npcCardHtml(open, undefined, undefined, ctx) : '';
+  const inside = ui.form ? npcForm(ui.form, ui.form === 'edit' ? open : undefined, ui.error, ctx.places) : open ? npcCardHtml(open, undefined, undefined, ctx) : '';
   const dialog = inside ? `<dialog class="pc-dialog npc-dialog glass" aria-label="${esc(open?.name ?? 'Add an NPC')}">${inside}</dialog>` : '';
   return `<section class="glass panel cast">
   <div class="row cast-head"><h1>Cast</h1><span class="muted small">${npcs.length ? `${npcs.length} ${npcs.length === 1 ? 'person' : 'people'}` : ''}</span>
@@ -283,5 +302,6 @@ export function readNpcForm(form: HTMLFormElement): NewNpc {
   const data = new FormData(form);
   const text = (key: string) => String(data.get(key) ?? '');
   const texts = Object.fromEntries(NPC_TEXT_FIELDS.map((f) => [f, text(f)]));
-  return { ...texts, name: text('name'), look: (text('look') || 'human') as NpcLook, attitude: (text('attitude') || 'neutral') as Attitude };
+  const placeId = text('placeId');
+  return { ...texts, name: text('name'), look: (text('look') || 'human') as NpcLook, attitude: (text('attitude') || 'neutral') as Attitude, ...(placeId ? { placeId } : {}) };
 }

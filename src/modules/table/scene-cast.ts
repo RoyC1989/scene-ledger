@@ -3,7 +3,7 @@ import { ANCESTRIES } from '../../campaign/party';
 import type { ScenePresence } from '../../core/scene';
 import { hrefFor } from '../../shell/router';
 import { esc } from '../../ui/html';
-import { lookLabel, npcCardHtml, npcToken, type FightContext } from '../cast/cards';
+import { lookLabel, npcCardHtml, npcToken, type CardContext } from '../cast/cards';
 
 /** Screen-only state of the "In this scene" strip: an NPC's card, or the picker to bring someone in. */
 export interface SceneCastUi {
@@ -47,7 +47,7 @@ function picker(away: readonly Npc[], error: string | undefined): string {
  * The NPCs in the scene, under the party: a tap opens their card (attitude, look, leave).
  * NPCs removed from the Cast since they joined are left out.
  */
-export function sceneCastHtml(npcs: readonly Npc[], present: readonly ScenePresence[], ui: SceneCastUi, ctx?: FightContext): string {
+export function sceneCastHtml(npcs: readonly Npc[], present: readonly ScenePresence[], ui: SceneCastUi, ctx?: CardContext): string {
   const here = present.flatMap((p) => npcs.find((n) => n.id === p.id) ?? []);
   const away = [...npcs].reverse().filter((n) => !here.includes(n));
   const tokens = here

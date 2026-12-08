@@ -1,5 +1,6 @@
 import * as active from '../../campaign/active';
-import { addPlace, updatePlace } from '../../campaign/campaign';
+import { addPlace, updateNpc, updatePlace } from '../../campaign/campaign';
+import { withPlace } from '../../campaign/npcs';
 import { createPlace, editPlace } from '../../campaign/places';
 import { hrefFor } from '../../shell/router';
 import type { Module } from '../module';
@@ -16,7 +17,8 @@ function closeCard(): void {
 
 /** Shows the card or form as a modal, animated only when it first opens. */
 function draw(root: HTMLElement): void {
-  root.innerHTML = placesHtml(active.campaign().places, ui);
+  const c = active.campaign();
+  root.innerHTML = placesHtml(c.places, ui, c.npcs);
   const dialog = root.querySelector<HTMLDialogElement>('dialog.place-dialog');
   if (dialog) {
     if (dialogWasOpen) dialog.classList.add('steady');
@@ -31,6 +33,12 @@ function open(id: string | undefined): void {
 }
 
 function submit(root: HTMLElement, form: HTMLFormElement): void {
+  if (form.dataset.form === 'place-npc') {
+    const npcId = String(new FormData(form).get('npc') ?? '');
+    const placeId = ui.openId;
+    if (npcId && placeId) active.change((c, now) => updateNpc(c, npcId, (n) => withPlace(n, placeId), now));
+    return;
+  }
   const input = readPlaceForm(form);
   const editing = form.dataset.mode === 'edit' ? active.campaign().places.find((p) => p.id === ui.openId) : undefined;
   const result = editing ? editPlace(editing, input) : createPlace(crypto.randomUUID(), input);
@@ -45,8 +53,9 @@ function submit(root: HTMLElement, form: HTMLFormElement): void {
 }
 
 function onClick(root: HTMLElement, button: HTMLButtonElement): void {
-  const { place, act, removePlace } = button.dataset;
+  const { place, act, removePlace, unplace } = button.dataset;
   if (place) open(place);
+  else if (unplace) active.change((c, now) => updateNpc(c, unplace, (n) => withPlace(n, undefined), now));
   else if (act === 'close-place') open(undefined);
   else if (act === 'add-place') {
     ui.form = 'add';
@@ -75,7 +84,7 @@ export const places: Module = {
 
     root.addEventListener('submit', (event) => {
       const form = event.target as HTMLFormElement;
-      if (form.dataset.form !== 'place') return;
+      if (form.dataset.form !== 'place' && form.dataset.form !== 'place-npc') return;
       event.preventDefault();
       submit(root, form);
     });
