@@ -16,6 +16,6 @@ describe('module list', () => {
   });
 
   it('given views that are not built yet, when the tabs are listed, then only working views get one', () => {
-    expect(modules.filter((m) => !m.hidden).map((m) => m.id)).toEqual(['table', 'recap', 'cast', 'fights', 'reference']);
+    expect(modules.filter((m) => !m.hidden).map((m) => m.id)).toEqual(['table', 'recap', 'cast', 'fights', 'places', 'reference']);
   });
 });

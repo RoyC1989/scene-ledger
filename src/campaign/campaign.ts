@@ -3,6 +3,7 @@ import { nextScene, replay, startTable, withText } from '../core/scene';
 import { outcomeInfo, type Outcome } from '../core/outcomes';
 import type { Encounter } from './encounters';
 import type { Npc } from './npcs';
+import type { Place } from './places';
 import { mark, type Pc } from './party';
 
 /**
@@ -26,7 +27,7 @@ export interface PastScene {
  * A campaign: the top-level save, one per group. It holds the current scene (its start
  * state plus the events since, so undo is just dropping the last event), the scenes
  * played before it, and the party.
- * Places and threads join it in later steps: bump CAMPAIGN_VERSION and extend `upgrade`.
+ * Threads join it in a later step: bump CAMPAIGN_VERSION and extend `upgrade`.
  */
 export interface Campaign {
   readonly id: string;
@@ -41,6 +42,8 @@ export interface Campaign {
   readonly scenes: readonly PastScene[];
   /** Fights put together in the Fights view, oldest first. */
   readonly encounters: readonly Encounter[];
+  /** The places the party goes (the Places view), oldest first. */
+  readonly places: readonly Place[];
   /** The PC in the spotlight, if any. */
   readonly spotlightId?: string;
   readonly createdAt: string;
@@ -52,7 +55,7 @@ export interface Campaign {
 }
 
 export const CAMPAIGN_FORMAT = 'scene-ledger/campaign';
-export const CAMPAIGN_VERSION = 5;
+export const CAMPAIGN_VERSION = 6;
 /** After this many days without an export, the app suggests one. */
 export const BACKUP_AFTER_DAYS = 7;
 
@@ -66,7 +69,7 @@ export const firstScene: Scene = {
 
 export function newCampaign(id: string, name: string, now: Date): Campaign {
   const at = now.toISOString();
-  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], npcs: [], scenes: [], encounters: [], createdAt: at, updatedAt: at };
+  return { id, name: name.trim() || 'New campaign', session: 1, sceneStart: startTable(firstScene, { value: 0 }), events: [], party: [], npcs: [], scenes: [], encounters: [], places: [], createdAt: at, updatedAt: at };
 }
 
 function touched(campaign: Campaign, now: Date, changes: Partial<Campaign>): Campaign {
@@ -212,7 +215,6 @@ export function updateNpc(campaign: Campaign, id: string, update: (npc: Npc) => 
   return touched(campaign, now, { npcs: campaign.npcs.flatMap((npc) => (npc.id === id ? (update(npc) ?? []) : [npc])) });
 }
 
-/** The NPCs in the current scene (by id and the name they joined with). */
 export function addEncounter(campaign: Campaign, encounter: Encounter, now: Date): Campaign {
   return touched(campaign, now, { encounters: [...campaign.encounters, encounter] });
 }
@@ -223,6 +225,16 @@ export function updateEncounter(campaign: Campaign, id: string, update: (e: Enco
   return touched(campaign, now, { encounters });
 }
 
+export function addPlace(campaign: Campaign, place: Place, now: Date): Campaign {
+  return touched(campaign, now, { places: [...campaign.places, place] });
+}
+
+/** Changes one place; an update that returns undefined removes it. */
+export function updatePlace(campaign: Campaign, id: string, update: (p: Place) => Place | undefined, now: Date): Campaign {
+  return touched(campaign, now, { places: campaign.places.flatMap((p) => (p.id === id ? (update(p) ?? []) : [p])) });
+}
+
+/** The NPCs in the current scene (by id and the name they joined with). */
 export function presentNpcs(campaign: Campaign, rules: TableRules = {}): readonly ScenePresence[] {
   return currentTable(campaign, rules).present ?? [];
 }
@@ -246,7 +258,7 @@ export function toggleSpotlight(campaign: Campaign, id: string, now: Date): Camp
 
 /** Brings a campaign saved by an older version up to date. */
 export function upgrade(saved: Campaign): Campaign {
-  return { ...saved, party: saved.party ?? [], npcs: saved.npcs ?? [], scenes: saved.scenes ?? [], encounters: saved.encounters ?? [] };
+  return { ...saved, party: saved.party ?? [], npcs: saved.npcs ?? [], scenes: saved.scenes ?? [], encounters: saved.encounters ?? [], places: saved.places ?? [] };
 }
 
 export function markExported(campaign: Campaign, now: Date): Campaign {

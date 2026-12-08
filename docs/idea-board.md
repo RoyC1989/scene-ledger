@@ -312,7 +312,11 @@ The short checklist of what's done and what's next is the **Roadmap in the READM
      3. ~~**Fights view and encounter budget**~~ Done (2026-12-07, `fight-budget`): a Fights tab (save format version 5: `encounters` in the campaign). A fight has a name, a tier, how many PCs (the party by default) and three choices (easier, harder, extra damage). Adversaries come from the Cast (NPCs with a fight) or are made on the spot: several of a kind get a number each, Minions are one group, and the stat block fills in from the tier while unlocked. While the budget numbers are unlocked, the fight shows its budget, what each adversary costs, the adjustments that apply (some automatically: many Solos, someone from a lower tier, no heavy types) and what still fits. The budget rules join the second secret, renamed `SCENE_LEDGER_FIGHTS`.
      4. ~~**Hand-off**~~ Done (2026-12-07, same PR): "Bring into this scene" (everyone joins, one Undo) or "Start as the next scene" (a combat scene named after the fight, at its tier).
      Left out: the "which type?" helper inside the new adversary form (it's on every card); copying a fight; printing fight sheets (print mode).
-   - location cards;
+   - **location cards** (block 10), in parts:
+     1. ~~**Places view**~~ Done (2026-12-07, `places-tab`): a Places tab (save format version 6: `places` in the campaign) with a card per place: name, what it's like, mood, dangers, notes, a GM-only secret, and the usual kind of scene (exploration, social, traversal or event). Each place gets a generated landscape by terrain (town, forest, hills, mountains, coast, swamp, cave, ruins, indoors), varied by the name; the rules are in `docs/portraits.md`.
+     2. **Who's there:** link Cast members to a place; the place card shows them, and the NPC card where they usually are.
+     3. **At the table:** set the scene's place; the scene's kind follows the place's usual scene, and the recap names the place.
+     4. **Fights and places:** a fight can be set at a place, and "Start as the next scene" goes there. Finishes the block.
    - spotlight tracker; also **spotlighting NPCs** (owner, 2026-12-07): tap an NPC in "In this scene" when the GM spotlights them, a beam on their token like the PCs', the log names them, and during a fight it shows which adversaries haven't acted yet;
    - story threads;
    - print mode.

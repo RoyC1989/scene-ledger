@@ -59,3 +59,10 @@ NPCs use the same silhouettes, layers and state (`npcPortraitSvg` in `src/ui/por
 
 The token around the portrait (`src/ui/npc-token.ts`, styles under `.npc`) tells the threat type: the bigger and heavier the frame, the more dangerous. Townsfolk get a plain circle like a PC; Minions are small with a thin ring and a count; a Bruiser has a thick ring; a Solo is the largest, with a double ring; the other types get a small badge. The mockup is `docs/mockups/npcs.html`.
 
+
+## Places
+Places get a landscape instead of a portrait (`placeSvg` in `src/ui/place-picture.ts`), in the same spirit: silhouettes, no detail finer than about 1.5 units, colours from the layer, never from the shape.
+- **Canvas:** a 96 × 48 box (2 : 1), shown as a rounded rectangle; the card's wider banner crops the top and bottom a little, so keep peaks and roofs below y ≈ 6 and the ground above y ≈ 44.
+- **Layers (back to front):** sky (or a lamp-lit wall for `inside` terrains), the far layer (hazy, mid-tone), the near layer (darkest, down to the bottom edge), and the details (small bright things: lit windows, snow, foam, a flame), in warm light or pale.
+- **From the name:** which view of the terrain, the time of day (day, dusk or night; always lamp-lit indoors), a mirror image, and a small nudge of the land's hue.
+- **Adding a terrain:** add its id to `TERRAINS` in `src/campaign/places.ts`, then a `TERRAIN_ART` entry with a hue, a glow and at least two views. The tests check the views and that shapes carry no colours.

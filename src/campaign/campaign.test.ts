@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addPlace,
+  updatePlace,
   addEncounter,
   updateEncounter,
   addEvent,
@@ -32,6 +34,7 @@ import {
   presentNpcs,
   startNextSession as nextSession,
 } from './campaign';
+import { createPlace, type Place } from './places';
 import { createNpc, type Npc } from './npcs';
 import { firstScene } from './campaign';
 import { createCountdown } from '../core/countdowns';
@@ -365,6 +368,28 @@ describe('fights in the campaign', () => {
   it('given a save from before fights existed, when upgraded on import, then it gets no fights', () => {
     const { encounters: _gone, ...old } = fresh();
     expect(importCampaign(JSON.stringify({ format: 'scene-ledger/campaign', version: 4, campaign: old })).encounters).toEqual([]);
+  });
+});
+
+describe('places', () => {
+  const mill = createPlace('p1', { name: 'The old mill', terrain: 'hills' }) as Place;
+  const withMill = () => addPlace(fresh(), mill, t0);
+
+  it('given a new place, when added, then the campaign has it', () => {
+    expect(withMill().places).toEqual([mill]);
+  });
+
+  it('given a place, when changed, then the campaign has the new version', () => {
+    expect(updatePlace(withMill(), 'p1', (p) => ({ ...p, mood: 'eerie' }), t0).places[0]).toHaveProperty('mood', 'eerie');
+  });
+
+  it('given a place, when removed, then the campaign no longer has it', () => {
+    expect(updatePlace(withMill(), 'p1', () => undefined, t0).places).toEqual([]);
+  });
+
+  it('given a save from before places existed, when upgraded on import, then it gets no places', () => {
+    const { places: _gone, ...old } = fresh();
+    expect(importCampaign(JSON.stringify({ format: 'scene-ledger/campaign', version: 5, campaign: old })).places).toEqual([]);
   });
 });
 
