@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCountdown } from './countdowns';
 import type { Scene, TableEvent } from './scene';
-import { applyEvent, eventText, nextScene, replay, rollCounts, startTable, undoLast, withText } from './scene';
+import { applyEvent, eventText, nextScene, replay, rollCounts, sceneChanges, startTable, undoLast, withText } from './scene';
 import { dummyLocked } from './test-fixtures';
 
 const scene: Scene = { name: 'The rope bridge', consequenceLevel: 'typical', sceneType: 'standard', context: 'traversal', tier: 1 };
@@ -87,6 +87,31 @@ describe('Fear in a scene', () => {
 
   it('given Fear gained outside a roll (a rest), when logged, then the pool goes up', () => {
     expect(applyEvent(start, { type: 'fearGained', amount: 2 }).fear.value).toBe(4);
+  });
+});
+
+describe('sceneChanges', () => {
+  const mill = { id: 'm', name: 'The mill' };
+
+  it('given only the tier changed, when compared, then only the tier is a change', () => {
+    expect(sceneChanges(scene, { ...scene, tier: 2 })).toEqual({ tier: 2 });
+  });
+
+  it('given the same place as a new object, when compared, then nothing changed', () => {
+    expect(sceneChanges({ ...scene, place: mill }, { ...scene, place: { ...mill } })).toEqual({});
+  });
+
+  it('given no place before and none after, when compared, then nothing changed', () => {
+    expect(sceneChanges(scene, { ...scene, place: null })).toEqual({});
+  });
+
+  it('given the place taken away, when compared, then the change is null so it survives an export', () => {
+    expect(JSON.parse(JSON.stringify(sceneChanges({ ...scene, place: mill }, { ...scene, place: null })))).toEqual({ place: null });
+  });
+
+  it('given a place taken away, when the change is applied, then the scene has no place', () => {
+    const there = startTable({ ...scene, place: mill }, { value: 0 });
+    expect(applyEvent(there, { type: 'sceneUpdated', changes: { place: null } }).scene.place).toBeNull();
   });
 });
 

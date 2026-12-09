@@ -7,6 +7,10 @@ import { lastRoll, logLines, pickIdeas, sceneSummary } from './model';
 const entry = (event: TableEvent): LogEntry => ({ event, triggered: [] });
 
 describe('sceneSummary', () => {
+  it('given a place, when summarised, then the line starts with where it is', () => {
+    expect(sceneSummary({ ...firstScene, place: { id: 'm', name: 'The mill' } }, 1)).toMatch(/^At The mill · Exploration/);
+  });
+
   it('given a tier 2 traversal scene with 7 rolls, when summarised, then it reads as one quiet line', () => {
     expect(sceneSummary({ ...firstScene, context: 'traversal', tier: 2 }, 7)).toBe('Traversal · standard scene · tier 2 · 7 rolls');
   });
@@ -82,5 +86,11 @@ describe('log lines for NPCs', () => {
 
   it('given an NPC left, when shown in the log, then the line names them', () => {
     expect(logLines([entry({ type: 'npcLeft', id: 'a', name: 'Hesk' })])[0]?.title).toBe('Hesk left the scene');
+  });
+});
+
+describe('a scene change in the log', () => {
+  it('given the party moved to a place, when read, then the line says where they are now', () => {
+    expect(logLines([entry({ type: 'sceneUpdated', changes: { place: { id: 'm', name: 'The mill' } } })])[0]?.title).toBe('Now at The mill');
   });
 });

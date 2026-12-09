@@ -4,6 +4,8 @@ import { sceneCastHtml } from './scene-cast';
 
 const npc = (id: string, name: string) => createNpc(id, { name, look: 'human', attitude: 'neutral' }) as Npc;
 const cast = [npc('a', 'Hesk'), npc('b', 'Sefa')];
+const mill = { id: 'm', name: 'The mill' };
+const withMiller = [...cast, { ...npc('c', 'Oona'), placeId: 'm' }];
 
 describe('sceneCastHtml', () => {
   it('given NPCs in the scene, when drawn, then each has a token to tap', () => {
@@ -22,5 +24,18 @@ describe('sceneCastHtml', () => {
   it('given an open NPC card at the table, when drawn, then it offers to leave the scene and to edit in the Cast', () => {
     const html = sceneCastHtml(cast, [{ id: 'a', name: 'Hesk' }], { openId: 'a' });
     expect([html.includes('data-leave="a"'), html.includes('href="#/cast/a"')]).toEqual([true, true]);
+  });
+
+  it('given a scene at a place, when the picker opens, then the people usually there come first', () => {
+    const html = sceneCastHtml(withMiller, [], { picking: true }, undefined, mill);
+    expect(html.indexOf('data-join="c"')).toBeLessThan(html.indexOf('data-join="a"'));
+  });
+
+  it('given a scene at a place with people usually there, when the picker opens, then it offers to bring them all', () => {
+    expect(sceneCastHtml(withMiller, [], { picking: true }, undefined, mill)).toContain('data-act="join-usual"');
+  });
+
+  it('given a scene with no place, when the picker opens, then there is no group for a place', () => {
+    expect(sceneCastHtml(withMiller, [], { picking: true })).not.toContain('Usually at');
   });
 });

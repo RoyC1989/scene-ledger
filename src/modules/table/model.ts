@@ -31,7 +31,8 @@ export const CONSEQUENCE_LABELS: Readonly<Record<ConsequenceLevel, string>> = {
 /** The quiet line under the scene name, e.g. "Traversal · standard scene · tier 2 · 7 rolls". */
 export function sceneSummary(scene: Scene, rolls: number): string {
   const rollText = rolls === 1 ? '1 roll' : `${rolls} rolls`;
-  return [CONTEXT_LABELS[scene.context], SCENE_TYPE_LABELS[scene.sceneType].toLowerCase(), `tier ${scene.tier}`, rollText].join(' · ');
+  const at = scene.place ? [`At ${scene.place.name}`] : [];
+  return [...at, CONTEXT_LABELS[scene.context], SCENE_TYPE_LABELS[scene.sceneType].toLowerCase(), `tier ${scene.tier}`, rollText].join(' · ');
 }
 
 /** The most recent roll in the log, which the consequence guide answers. */
@@ -89,6 +90,7 @@ function line({ event, triggered }: LogEntry, names: ReadonlyMap<string, string>
     case 'countdownRemoved':
       return { title: 'Countdown removed', detail: names.get(event.id), tone: 'muted' };
     case 'sceneUpdated':
+      if (event.changes.place) return { title: `Now at ${event.changes.place.name}`, tone: 'muted' };
       return { title: 'Scene changed', tone: 'muted' };
     case 'npcJoined':
       return { title: `${event.name} joined the scene`, tone: 'muted' };
